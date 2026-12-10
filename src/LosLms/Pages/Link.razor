@@ -176,8 +176,8 @@
 
     private static string Describe(string scope) => scope switch
     {
-        PartnerOAuthService.ScopeWrite => "Create and update loan applications for your company.",
-        PartnerOAuthService.ScopeRead => "Read your company's loan applications and their status.",
+        PartnerOAuthService.ScopeWrite => "Add and update loans, and record or cancel customer payments on your loans.",
+        PartnerOAuthService.ScopeRead => "Read your loans, including customer and guarantor details (PAN, last 4 digits of Aadhaar), vehicle, schedule and payments.",
         _ => scope,
     };
 }

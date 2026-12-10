@@ -111,7 +111,12 @@ else
                             <td>@r.Source</td>
                             <td>@Money(r.Amount)</td>
                             <td>@(r.Reference ?? "—")</td>
-                            <td><span class="dg-chip dg-@(r.Status == "Approved" ? "ok" : "warn")">@(r.Status == "Pending" ? "Waiting for an Admin" : r.Status)</span></td>
+                            <td><span class="dg-chip dg-@(r.Status == "Approved" ? "ok" : "warn")">@(r.Status == "Pending" ? "Waiting for an Admin" : r.Status == "Reversed" ? "Cancelled" : r.Status)</span>
+                                @if (r.CancelReason is not null)
+                                {
+                                    <span class="dg-muted">@r.CancelReason</span>
+                                }
+                            </td>
                             <td>
                                 @if (r.Status == "Approved")
                                 {
@@ -121,11 +126,26 @@ else
                                 {
                                     <button type="button" class="doc-action" @onclick="() => ApproveAsync(r)">Approve</button>
                                 }
+                                @if (_isAdmin && _account.Status == "Active" && r.Status is "Approved" or "Pending" && _cancelId != r.Id)
+                                {
+                                    <button type="button" class="doc-action" @onclick="() => AskCancel(r.Id)">@(r.Status == "Pending" ? "Reject" : "Cancel")</button>
+                                }
                             </td>
                         </tr>
                     }
                     </tbody>
                 </table>
+            }
+
+            @if (_cancelId is { } cancelId && _receipts.FirstOrDefault(r => r.Id == cancelId) is { } cancelling)
+            {
+                <div class="loan-form" role="group" aria-label="Cancel receipt">
+                    <span>Cancel receipt @cancelling.ReceiptNo (@Money(cancelling.Amount))? The EMI becomes due again.
+                        @(cancelling.ExternalReceiptId is null ? "" : "Every part of this partner payment is cancelled together.")</span>
+                    <input class="field-input" maxlength="200" placeholder="Reason" aria-label="Reason for cancelling" @bind="_cancelReason" />
+                    <button type="button" class="verify-button" @onclick="CancelAsync">Cancel the receipt</button>
+                    <button type="button" class="doc-action" @onclick="() => _cancelId = null">Keep it</button>
+                </div>
             }
 
             @if (_account.Status == "Active")
@@ -176,6 +196,8 @@ else
     private decimal _mAmount;
     private DateOnly _mDate = DateOnly.FromDateTime(DateTime.Today);
     private bool _subscribed;
+    private int? _cancelId;
+    private string? _cancelReason;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -240,6 +262,32 @@ else
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         _notice = await ReceiptService.ApproveManualAsync(db, r.Id, Tenant.UserId ?? "", db.IsElevatedUser) ?? "Approved.";
+        await LoadAsync();
+    }
+
+    private void AskCancel(int receiptId)
+    {
+        _cancelId = receiptId;
+        _cancelReason = null;
+        _notice = null;
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_cancelId is not { } id)
+        {
+            return;
+        }
+
+        await Tenant.EnsureLoadedAsync();
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var refused = await ReceiptService.CancelAsync(db, id, Tenant.UserId ?? "", db.IsElevatedUser, _cancelReason);
+        _notice = refused ?? "Cancelled.";
+        if (refused is null)
+        {
+            _cancelId = null;
+        }
+
         await LoadAsync();
     }
 

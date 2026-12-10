@@ -30,6 +30,8 @@
     <li><a href="#list">List loans</a></li>
     <li><a href="#delete">Delete a loan</a></li>
     <li><a href="#disbursals">Disbursals</a></li>
+    <li><a href="#receipts">Receipts</a></li>
+    <li><a href="#events">Loan events</a></li>
     <li><a href="#fields">Fields</a></li>
     <li><a href="#statuses">Statuses</a></li>
     <li><a href="#errors">Errors</a></li>
@@ -44,7 +46,7 @@
   <div class="tablewrap"><table>
     <tr><th>Scope</th><th>Allows</th></tr>
     <tr><td><code>loans:write</code></td><td>Push loans, delete loans.</td></tr>
-    <tr><td><code>loans:read</code></td><td>Check a loan, list loans, read disbursals.</td></tr>
+    <tr><td><code>loans:read</code></td><td>Check a loan, list loans, read disbursals and loan events.</td></tr>
   </table></div>
   <p>Ask for <code>loans:write loans:read</code> when you connect. A token is valid for about an hour; use the refresh token to get a new one. A call without the right scope is answered <code>403</code>; a missing or expired token is answered <code>401</code>.</p>
 </section>
@@ -168,7 +170,7 @@
 <section id="disbursals">
   <h2>Disbursals</h2>
   <div class="endpoint"><span class="verb get">GET</span><span class="path">/api/v1/disbursals?since=2026-09-01&amp;page=1</span><span class="scope">scope: loans:read</span></div>
-  <p>The loans this company has disbursed in LMS, so your software can open the account. Only applications whose funds were released are listed.</p>
+  <p>The loans this company has disbursed in LMS, with everything needed to open the account. Only loans whose funds were released <strong>after your software was first connected</strong> are listed; there is no back-fill.</p>
   <div class="tablewrap"><table>
     <tr><th>Query</th><th>Meaning</th></tr>
     <tr><td><code>since</code></td><td>Only loans disbursed on or after this date (<code>yyyy-MM-dd</code>). Leave out for all.</td></tr>
@@ -194,6 +196,78 @@
   ]
 }</code></pre>
   <p>Items are ordered by <code>disbursalDate</code>, then <code>applicationId</code>. To stay in step, remember the latest <code>disbursalDate</code> you have processed and send it as <code>since</code> next time; a loan can appear again on that day, so match on <code>applicationId</code>. <code>roi</code> is the yearly rate in percent, <code>tenure</code> is in months. <code>firstEmiDate</code> and <code>emiDayOfMonth</code> are <code>null</code> when not set.</p>
+  <h3>More fields on every item</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Field</th><th>Content</th></tr>
+    <tr><td><code>accountNumber</code>, <code>branch</code>, <code>product</code></td><td>The LMS loan account number (use it for receipts and events), branch and product.</td></tr>
+    <tr><td><code>customer</code>, <code>guarantors[]</code></td><td><code>type</code>, <code>name</code>, <code>fatherSpouseName</code>, <code>dateOfBirth</code>, <code>gender</code>, <code>mobile</code>, <code>altMobile</code>, <code>email</code>, <code>pan</code>, <code>aadhaarLast4</code> (never the full number), <code>address{line1,line2,city,state,pinCode}</code>. <code>guarantors</code> also holds co-applicants; read <code>type</code>.</td></tr>
+    <tr><td><code>vehicle</code></td><td><code>assetType</code>, <code>makeModel</code>, <code>mfgYear</code>, <code>regNo</code>, <code>chassisNo</code>, <code>engineNo</code>, <code>invoiceNo</code>, <code>invoiceDate</code>, <code>invoiceValue</code>, <code>insurance{provider,policyNo,expiry}</code>. <code>null</code> when there is no vehicle.</td></tr>
+    <tr><td><code>loan</code></td><td><code>principal</code>, <code>roi</code>, <code>interestMethod</code> (<code>reducing</code>), <code>tenure</code>, <code>emi</code>, <code>firstEmiDate</code>, <code>emiDayOfMonth</code>, <code>repaymentMode</code>, <code>processingFee</code>, <code>advanceEmi</code>, <code>status</code>.</td></tr>
+    <tr><td><code>schedule[]</code></td><td><code>no</code>, <code>dueDate</code>, <code>emi</code>, <code>principal</code>, <code>interest</code>, <code>status</code> (<code>Due</code>, <code>Presented</code>, <code>PartPaid</code>, <code>Paid</code>, <code>Bounced</code>, <code>Waived</code>), <code>paidAmount</code>. LMS owns the schedule: use it as given.</td></tr>
+    <tr><td><code>charges[]</code></td><td><code>head</code>, <code>amount</code>, <code>gst</code>, <code>deductedFrom</code>, <code>waived</code>.</td></tr>
+    <tr><td><code>downPayment</code>, <code>disbursal</code></td><td><code>{amount,receiptNo,date}</code> and <code>{date,mode,utr,beneficiaryName,beneficiaryBank,fromAccount}</code>, or <code>null</code>.</td></tr>
+  </table></div>
+</section>
+
+<section id="receipts">
+  <h2>Receipts</h2>
+  <p>Money your software collected from the customer. It is applied to the oldest unpaid instalment first; part payment is allowed and any excess moves to the next one. Receipts pay instalments only, not bounce or other charges.</p>
+  <div class="endpoint"><span class="verb post">POST</span><span class="path">/api/v1/receipts</span><span class="scope">scope: loans:write</span></div>
+<pre><code>{
+  "externalReceiptId": "PV-2026-000812",
+  "accountNumber": "LN-2026-004912",
+  "amount": 8500.00,
+  "receivedOn": "2026-10-22",
+  "mode": "UPI",
+  "reference": "428812345678"
+}</code></pre>
+  <div class="tablewrap"><table>
+    <tr><th>Field</th><th>Rule</th></tr>
+    <tr><td><code>externalReceiptId</code></td><td>Your own id, up to 60 characters, unique across the whole company (all branches and computers).</td></tr>
+    <tr><td><code>accountNumber</code></td><td>From Disbursals.</td></tr>
+    <tr><td><code>amount</code></td><td>Rupees, more than 0, at most 2 decimals.</td></tr>
+    <tr><td><code>receivedOn</code></td><td><code>yyyy-MM-dd</code>, not in the future.</td></tr>
+    <tr><td><code>mode</code></td><td><code>Cash</code>, <code>Cheque</code>, <code>UPI</code> or <code>BankTransfer</code>.</td></tr>
+    <tr><td><code>reference</code></td><td>Optional, up to 60 characters (UTR, cheque number).</td></tr>
+  </table></div>
+  <p>Reply <code>201</code> with how it was applied. Sending the same receipt again changes nothing and returns <code>200</code> with the same result, so retry freely after a timeout.</p>
+<pre><code>{
+  "externalReceiptId": "PV-2026-000812",
+  "accountNumber": "LN-2026-004912",
+  "results": [ { "instalmentNo": 3, "amount": 8500.00, "receiptNo": "ABC-RCPT-2026-00041" } ]
+}</code></pre>
+  <div class="tablewrap"><table>
+    <tr><th>Status</th><th><code>error</code></th><th>When</th></tr>
+    <tr><td>404</td><td><code>not_found</code></td><td>No such loan, or it was released before you connected.</td></tr>
+    <tr><td>409</td><td><code>conflict</code></td><td>The id was used before with different values, or that receipt was reversed. Use a new id.</td></tr>
+    <tr><td>409</td><td><code>needs_attention</code></td><td>Cannot be applied: loan closed, more than the outstanding amount, an auto-debit is in progress on the instalment, or an LMS receipt is waiting for approval. <code>message</code> says which. Nothing was saved; show it to a person.</td></tr>
+  </table></div>
+  <h3>Cancel a receipt</h3>
+  <div class="endpoint"><span class="verb delete">DELETE</span><span class="path">/api/v1/receipts/{externalReceiptId}</span><span class="scope">scope: loans:write</span></div>
+  <p>Reverses it: the instalments open again and LMS keeps the receipt marked <code>Reversed</code>. To correct a receipt, cancel it and post the new one under a new id.</p>
+</section>
+
+<section id="events">
+  <h2>Loan events</h2>
+  <div class="endpoint"><span class="verb get">GET</span><span class="path">/api/v1/loan-events?cursor=0&amp;limit=200</span><span class="scope">scope: loans:read</span></div>
+  <p>What happened to the listed loans in LMS, oldest first. Start at <code>cursor=0</code>, store <code>nextCursor</code>, send it next time; call again while <code>more</code> is <code>true</code>. Polling once a minute is fine. An event appears a few seconds after it happens. Your own receipts are not sent back to you.</p>
+<pre><code>{
+  "events": [
+    { "eventId": "0f8b...", "cursor": 41, "type": "receipt.recorded", "accountNumber": "LN-2026-004912",
+      "instalmentNo": 3, "amount": 8500.00, "date": "2026-10-22", "mode": "NACH", "reference": "UTR...",
+      "receiptNo": "ABC-RCPT-2026-00041", "origin": "lms", "externalReceiptId": null }
+  ],
+  "nextCursor": 41,
+  "more": false
+}</code></pre>
+  <div class="tablewrap"><table>
+    <tr><th><code>type</code></th><th>Meaning</th></tr>
+    <tr><td><code>receipt.recorded</code></td><td>Money received in LMS (auto-debit, cash/cheque after approval, or the advance EMI booked when the loan is released, <code>mode</code> <code>Advance</code>).</td></tr>
+    <tr><td><code>receipt.reversed</code></td><td>A receipt was cancelled. Includes your own receipt when an Admin cancels it in LMS (<code>externalReceiptId</code> is set; one event per instalment it had paid).</td></tr>
+    <tr><td><code>debit.failed</code></td><td>An auto-debit bounced; <code>reference</code> holds the bank's reason.</td></tr>
+    <tr><td><code>charge.raised</code></td><td>A charge was added; <code>amount</code> includes GST, <code>reference</code> is its kind.</td></tr>
+    <tr><td><code>loan.closed</code></td><td>The loan was closed or foreclosed (<code>reference</code> says which).</td></tr>
+  </table></div>
 </section>
 
 <section id="fields">

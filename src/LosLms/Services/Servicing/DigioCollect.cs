@@ -170,6 +170,16 @@ public sealed class DigioCollect(
         }
 
         var instalment = await db.Instalments.IgnoreQueryFilters().Include(i => i.LoanAccount).FirstAsync(i => i.Id == p.InstalmentId);
+        // Paid (cash, partner or otherwise) since this debit was prepared: never send the old amount.
+        if (p.Amount > instalment.Emi - instalment.PaidAmount)
+        {
+            p.Status = CollectLifecycle.Cancelled;
+            p.FailureReason = "The instalment was paid another way before the debit was sent.";
+            p.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return (false, p.FailureReason);
+        }
+
         var mandate = await db.EnachMandates.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(m => m.Id == instalment.LoanAccount!.MandateId);
         var customer = await db.Parties.IgnoreQueryFilters().AsNoTracking()
             .Where(x => x.ApplicationId == instalment.LoanAccount!.ApplicationId && x.PartyType == "Applicant").Select(x => x.FullName).FirstOrDefaultAsync();
