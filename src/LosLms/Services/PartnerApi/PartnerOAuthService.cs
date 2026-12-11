@@ -71,6 +71,8 @@ public sealed class PartnerOAuthService(
 
     public static readonly TimeSpan AccessLifetime = TimeSpan.FromHours(1);
     public static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(90); // renewed on every refresh
+    /// <summary>How long a just-used refresh token may be retried because the app never received the answer.</summary>
+    public static readonly TimeSpan RefreshGrace = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan DeviceLifetime = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan DeviceKeep = TimeSpan.FromHours(1); // late polls still hear expired_token
 
@@ -335,7 +337,7 @@ public sealed class PartnerOAuthService(
                          where t.RefreshHash == hash && k.ClientId == client.Id
                          select new
                          {
-                             t.Id, t.RevokedAt, t.RefreshExpiresAt, TokenScopes = t.Scopes, Connection = k,
+                             t.Id, t.RevokedAt, t.ReplacedById, t.RefreshExpiresAt, TokenScopes = t.Scopes, Connection = k,
                              ApproverOk = admins.Any(u => u.Id == k.ApprovedByUserId && u.CompanyId == k.CompanyId),
                          }).FirstOrDefaultAsync();
         if (row is null || row.Connection.RevokedAt is not null)
@@ -343,9 +345,12 @@ public sealed class PartnerOAuthService(
             throw InvalidGrant("refresh token is invalid");
         }
 
-        // A used refresh token coming back was copied; an approver who lost Admin can't keep a connection:
-        // either way cut the whole connection.
-        if (row.RevokedAt is not null || !row.ApproverOk)
+        // A used refresh token coming back was copied, unless it is the app retrying: moments after the first use
+        // (the window runs from that use and never slides), with the pair it was given still unused (checked below).
+        var retry = row.ReplacedById is not null && row.RevokedAt is { } usedAt && now - usedAt <= RefreshGrace;
+
+        // Reuse, or an approver who lost Admin and so can't keep a connection: either way cut the whole connection.
+        if ((row.RevokedAt is not null && !retry) || !row.ApproverOk)
         {
             await RevokeConnectionAsync(db, row.Connection.Id, now);
             throw InvalidGrant("refresh token is invalid");
@@ -356,27 +361,51 @@ public sealed class PartnerOAuthService(
             throw InvalidGrant("refresh token has expired");
         }
 
-        var won = await db.PartnerTokens.Where(t => t.Id == row.Id && t.RevokedAt == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
-        if (won != 1)
+        // One transaction: a used token always points at a pair that exists.
+        var nextId = NewTokenId();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        if (retry)
         {
-            throw InvalidGrant("refresh token is invalid"); // a concurrent refresh got there first
+            // The pair that never arrived dies here; presenting it later is reuse and cuts the connection.
+            var unused = await db.PartnerTokens.Where(t => t.Id == row.ReplacedById && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+            if (unused != 1)
+            {
+                await RevokeConnectionAsync(db, row.Connection.Id, now);
+                await tx.CommitAsync();
+                throw InvalidGrant("refresh token is invalid");
+            }
+
+            await db.PartnerTokens.Where(t => t.Id == row.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.ReplacedById, nextId));
+        }
+        else
+        {
+            var won = await db.PartnerTokens.Where(t => t.Id == row.Id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now).SetProperty(t => t.ReplacedById, nextId));
+            if (won != 1)
+            {
+                throw InvalidGrant("refresh token is invalid"); // a concurrent refresh got there first
+            }
         }
 
         var allowed = Split(row.Connection.Scopes);
         var connection = await db.PartnerConnections.FirstAsync(k => k.Id == row.Connection.Id);
-        return await IssueAsync(db, connection, Split(row.TokenScopes).Where(allowed.Contains).ToArray(), now);
+        var pair = await IssueAsync(db, connection, Split(row.TokenScopes).Where(allowed.Contains).ToArray(), now, nextId);
+        await tx.CommitAsync();
+        return pair;
     }
 
+    private static string NewTokenId() => $"tok-{Guid.NewGuid():N}";
+
     // Saves the connection (new or changed) and a fresh token pair in one SaveChanges.
-    private static async Task<TokenResponse> IssueAsync(LosDbContext db, PartnerConnection connection, string[] scopes, DateTime now)
+    private static async Task<TokenResponse> IssueAsync(LosDbContext db, PartnerConnection connection, string[] scopes, DateTime now, string? id = null)
     {
         var access = Token(AccessPrefix);
         var refresh = Token(RefreshPrefix);
         var scope = string.Join(' ', scopes);
         db.PartnerTokens.Add(new PartnerToken
         {
-            Id = $"tok-{Guid.NewGuid():N}", ConnectionId = connection.Id,
+            Id = id ?? NewTokenId(), ConnectionId = connection.Id,
             AccessHash = Hash(access), AccessExpiresAt = now + AccessLifetime,
             RefreshHash = Hash(refresh), RefreshExpiresAt = now + RefreshLifetime,
             Scopes = scope, CreatedAt = now,

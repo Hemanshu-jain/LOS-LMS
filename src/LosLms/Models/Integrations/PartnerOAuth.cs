@@ -81,6 +81,10 @@ public class PartnerToken
     public DateTime CreatedAt { get; set; }
 
     public DateTime? RevokedAt { get; set; }
+
+    /// <summary>Set when this refresh token was used: the pair that replaced it. Lets a lost response be retried briefly.</summary>
+    [MaxLength(40)]
+    public string? ReplacedById { get; set; }
 }
 
 /// <summary>RFC 8628 device authorization. Status: pending → approved|denied → used.</summary>
