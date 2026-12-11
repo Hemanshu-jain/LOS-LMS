@@ -2593,6 +2593,9 @@ namespace LosLms.Migrations
                     b.Property<int>("No")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("OriginalDueDate")
+                        .HasColumnType("date");
+
                     b.Property<decimal>("PaidAmount")
                         .IsConcurrencyToken()
                         .HasPrecision(18, 2)

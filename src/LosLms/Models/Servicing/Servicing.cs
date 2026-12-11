@@ -59,6 +59,9 @@ public class Instalment
 
     public DateOnly DueDate { get; set; }
 
+    /// <summary>The date this EMI first had, once it has been moved (DueDateMove). Null = never moved.</summary>
+    public DateOnly? OriginalDueDate { get; set; }
+
     public decimal Emi { get; set; }
 
     public decimal Principal { get; set; }
@@ -239,7 +242,7 @@ public class LoanEvent
     [MaxLength(36)]
     public string EventId { get; set; } = string.Empty;
 
-    /// <summary>receipt.recorded, receipt.reversed, debit.failed, charge.raised or loan.closed.</summary>
+    /// <summary>receipt.recorded, receipt.reversed, debit.failed, emi.rescheduled, charge.raised or loan.closed.</summary>
     [MaxLength(20)]
     public string Type { get; set; } = string.Empty;
 

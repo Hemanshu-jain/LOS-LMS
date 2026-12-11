@@ -38,7 +38,7 @@ public static class CollectLifecycle
 public sealed partial class DigioCollect(
     IDbContextFactory<LosDbContext> dbFactory, DigioClient digio, DigioStatusNotifier notifier, IBounceHandler bounces) : IPresentationStarter
 {
-    private static DateOnly TodayIst(DateTime? nowUtc = null) => DateOnly.FromDateTime((nowUtc ?? DateTime.UtcNow).AddHours(5.5));
+    internal static DateOnly TodayIst(DateTime? nowUtc = null) => DateOnly.FromDateTime((nowUtc ?? DateTime.UtcNow).AddHours(5.5));
 
     /// <summary>
     /// Creates a presentation for every due instalment whose date falls in [today+1, today+lead] (IST), for each company with the Debits
@@ -69,7 +69,15 @@ public sealed partial class DigioCollect(
             {
                 // An early / part debit that never took money does not cancel the normal one: the EMI is still debited on its date.
                 var tried = await db.Presentations.IgnoreQueryFilters().AsNoTracking().Where(p => p.InstalmentId == i.Id).ToListAsync();
-                if (tried.Any(p => p.RequestId == null || p.Status is not (CollectLifecycle.Failed or CollectLifecycle.NotPresented or CollectLifecycle.Cancelled)))
+                // once an EMI's date has been moved, a dead debit for the old date does not stop the one for the new date
+                if (tried.Any(p => p.Status is not (CollectLifecycle.Failed or CollectLifecycle.NotPresented or CollectLifecycle.Cancelled)
+                        || (p.RequestId == null && (i.OriginalDueDate == null || p.SettlementDate == i.DueDate))))
+                {
+                    continue;
+                }
+
+                // the list was read before the earlier EMIs were sent: this one may have been moved or paid since
+                if (!await db.Instalments.IgnoreQueryFilters().AnyAsync(x => x.Id == i.Id && x.Status == "Due" && x.DueDate == i.DueDate))
                 {
                     continue;
                 }

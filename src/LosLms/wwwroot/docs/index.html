@@ -267,6 +267,7 @@
     <tr><td><code>debit.failed</code></td><td>An auto-debit bounced; <code>reference</code> holds the bank's reason.</td></tr>
     <tr><td><code>charge.raised</code></td><td>A charge was added; <code>amount</code> includes GST, <code>reference</code> is its kind.</td></tr>
     <tr><td><code>loan.closed</code></td><td>The loan was closed or foreclosed (<code>reference</code> says which).</td></tr>
+    <tr><td><code>emi.rescheduled</code></td><td>An instalment's due date was moved; <code>date</code> is the new date, <code>reference</code> is <code>was yyyy-MM-dd</code>. No money moved. Skip types you do not know: new ones may be added.</td></tr>
   </table></div>
 </section>
 
