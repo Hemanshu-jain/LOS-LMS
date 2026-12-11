@@ -543,10 +543,11 @@ else
                                                     <tbody>
                                                         @foreach (var row in Schedule)
                                                         {
-                                                            var overdue = DaysOverdue(row.DueDate);
+                                                            var due = DueOn(row);
+                                                            var overdue = DaysOverdue(due);
                                                             <tr class="@(overdue > 0 ? "is-overdue" : null)">
                                                                 <td>@row.Month</td>
-                                                                <td>@(row.DueDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</td>
+                                                                <td>@(due?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</td>
                                                                 <td class="align-right">@FormatInr(row.Emi)</td>
                                                                 <td class="align-right">@FormatInr(row.Principal)</td>
                                                                 <td class="align-right">@FormatInr(row.Interest)</td>
@@ -1065,6 +1066,8 @@ else
         var companyId = _application?.CompanyId ?? 0;
         _isElevated = db.IsElevatedUser;
         _loanAccountId = await db.LoanAccounts.AsNoTracking().Where(a => a.ApplicationId == ApplicationId).Select(a => (int?)a.Id).FirstOrDefaultAsync();
+        _movedDates = await db.Instalments.AsNoTracking().Where(x => x.LoanAccountId == _loanAccountId && x.OriginalDueDate != null)
+            .ToDictionaryAsync(x => x.No, x => x.DueDate);
         _digioNach = Digio.Credentials(companyId) is not null
             && await db.DigioSettings.AsNoTracking().AnyAsync(s => s.CompanyId == companyId && s.Enach);
         _digioGate = await DigioReleaseGate.CheckAsync(db, ApplicationId, await IsProductionAsync());
@@ -1328,9 +1331,14 @@ else
         return days > 0 ? days : 0;
     }
 
-    private int OverdueCount => Schedule.Count(r => DaysOverdue(r.DueDate) > 0);
+    /// <summary>EMIs whose date was moved on the loan account, by number. The generated schedule above never changes.</summary>
+    private Dictionary<int, DateOnly> _movedDates = new();
 
-    private int MaxDaysOverdue => Schedule.Select(r => DaysOverdue(r.DueDate)).DefaultIfEmpty(0).Max();
+    private DateOnly? DueOn(AmortizationRow row) => _movedDates.TryGetValue(row.Month, out var moved) ? moved : row.DueDate;
+
+    private int OverdueCount => Schedule.Count(r => DaysOverdue(DueOn(r)) > 0);
+
+    private int MaxDaysOverdue => Schedule.Select(r => DaysOverdue(DueOn(r))).DefaultIfEmpty(0).Max();
 
     /// <summary>The standard computed EMI, shown as the First-EMI field's placeholder.</summary>
     private decimal StandardEmi => LoanMath.Emi(SanctionedAmount, _decision?.SanctionedRoi, SanctionedTenure);

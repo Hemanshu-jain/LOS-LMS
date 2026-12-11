@@ -51,6 +51,16 @@ internal static class LoanEventCapture
 
                     break;
 
+                case Instalment i when entry.State == EntityState.Modified && entry.Property("DueDate").IsModified
+                        && entry.Property("DueDate").OriginalValue is DateOnly was && was != i.DueDate:
+                    events.Add(new LoanEvent
+                    {
+                        Type = "emi.rescheduled", CompanyId = i.CompanyId, LoanAccountNo = await AccountNoAsync(db, i.LoanAccountId, ct),
+                        InstalmentNo = i.No, Amount = i.Emi, Date = i.DueDate,
+                        Reference = "was " + was.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    });
+                    break;
+
                 case LoanCharge c when added:
                     events.Add(new LoanEvent
                     {

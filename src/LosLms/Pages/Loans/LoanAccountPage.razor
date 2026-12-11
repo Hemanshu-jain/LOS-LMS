@@ -87,7 +87,7 @@ else
 
                     @foreach (var q in _requests.Where(q => q.Status == AdminRequest.Pending))
                     {
-                        <div class="loan-form loan-ask" role="group" aria-label="Collection request waiting">
+                        <div class="loan-form loan-ask" role="group" aria-label="Request waiting">
                             <span><strong>Waiting for Admin:</strong> @Describe(q) · by @NameOf(q.RequestedByUserId) · "@q.RequestReason"</span>
                             @if (_isAdmin && q.RequestedByUserId != Tenant.UserId)
                             {
@@ -95,6 +95,20 @@ else
                                 <button type="button" class="setup-save" disabled="@_busy" @onclick="() => DecideAsync(q.Id, true)">Approve</button>
                                 <button type="button" class="row-action" disabled="@_busy" @onclick="() => DecideAsync(q.Id, false)">Deny</button>
                             }
+                        </div>
+                    }
+
+                    @if (_account.Instalments.FirstOrDefault(x => x.Id == _moveFor) is { } moving && _tab == "Repayment sheet")
+                    {
+                        var (from, to) = DueDateMove.Window(_account.Instalments, moving, _today);
+                        <div class="loan-form loan-ask" role="group" aria-label="Move due date">
+                            <strong>EMI @moving.No, due @Day(moving.DueDate)</strong>
+                            <label>New date <input class="field-input" type="date" min="@from.ToString("yyyy-MM-dd")" max="@to.ToString("yyyy-MM-dd")" @bind="_moveOn" /></label>
+                            <input class="field-input" maxlength="500" placeholder="Reason" aria-label="Reason" @bind="_askReason" />
+                            <label><input type="checkbox" @bind="_askAgreed" /> Customer has agreed</label>
+                            <button type="button" class="setup-save" disabled="@_busy" @onclick="MoveAsync">Send for Admin approval</button>
+                            <button type="button" class="row-action" @onclick="() => _moveFor = 0">Close</button>
+                            <span class="dg-muted">@Day(from) to @Day(to). Only this date changes: amounts, interest and other EMIs stay the same.</span>
                         </div>
                     }
 
@@ -141,7 +155,7 @@ else
                                 <span class="dg-muted">Anything not collected stays due on EMI @asking.No and is not debited on its own. Loan terms do not change.</span>
                             </div>
                         }
-                        else if (_account.Status == "Active" && !_hasMandate)
+                        else if (_moveFor == 0 && _account.Status == "Active" && !_hasMandate)
                         {
                             <p class="dg-muted">Collecting early or in part needs a registered e-NACH mandate. Cash and cheque are recorded on Overview.</p>
                         }
@@ -156,7 +170,13 @@ else
                                 var paid = _receipts.Where(r => r.InstalmentId == i.Id && r.Status == "Approved").OrderBy(r => r.ReceivedOn).ThenBy(r => r.Id).ToList();
                                 <tr class="@(overdue ? "loan-overdue" : null)">
                                     <td>@i.No</td>
-                                    <td>@Day(i.DueDate)</td>
+                                    <td>
+                                        @if (i.OriginalDueDate is { } first && first != i.DueDate)
+                                        {
+                                            <s class="dg-muted" style="margin-right:6px" title="First due date">@Day(first)</s>
+                                        }
+                                        @Day(i.DueDate)
+                                    </td>
                                     <td>@Money(i.Emi)</td>
                                     <td>@(i.PaidAmount > 0 ? Money(i.PaidAmount) : "—")</td>
                                     <td>
@@ -178,6 +198,10 @@ else
                                         @if (_hasMandate && _account.Status == "Active" && i.Status is "Due" or "PartPaid" && !_presentations.Any(p => p.InstalmentId == i.Id && !CollectLifecycle.IsFinal(p.Status)))
                                         {
                                             <button type="button" class="row-action" @onclick="() => OpenAsk(i)">Collect early / part</button>
+                                        }
+                                        @if (_account.Status == "Active" && i.Status is "Due" or "PartPaid" && !_presentations.Any(p => p.InstalmentId == i.Id && !CollectLifecycle.IsFinal(p.Status)))
+                                        {
+                                            <button type="button" class="row-action" @onclick="() => OpenMove(i)">Move date</button>
                                         }
                                     </td>
                                 </tr>
@@ -310,6 +334,8 @@ else
     private decimal _askAmount;
     private DateOnly _askOn;
     private string? _askReason, _decisionNote;
+    private int _moveFor;
+    private DateOnly _moveOn;
     private int? _cancelId;
     private string? _cancelReason;
 
@@ -357,7 +383,7 @@ else
             _vehicle = security?.RegNo is { Length: > 0 } reg ? reg : security?.MakeModel;
             _hasMandate = _mandate is { DigioState: NachLifecycle.Registered, Umrn.Length: > 0 };
             _requests = await db.AdminRequests.AsNoTracking()
-                .Where(q => q.ApplicationId == _account.ApplicationId && q.RequestType == AdminRequest.EarlyCollection)
+                .Where(q => q.ApplicationId == _account.ApplicationId && AdminRequest.LoanPageTypes.Contains(q.RequestType))
                 .OrderBy(q => q.Id).ToListAsync();
             var who = _requests.SelectMany(q => new[] { q.RequestedByUserId, q.ReviewedByUserId }).Where(x => x != null).ToList();
             _names = await db.Users.AsNoTracking().Where(x => who.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.DisplayName);
@@ -473,16 +499,60 @@ else
 
     private string NameOf(string? userId) => userId is not null && _names.TryGetValue(userId, out var name) ? name : "—";
 
-    /// <summary>"EMI 3: ₹5,000.00 on 7 Jan 2027".</summary>
+    /// <summary>"EMI 3: ₹5,000.00 on 7 Jan 2027" or "EMI 3: move due date from 7 Jan 2027 to 20 Jan 2027".</summary>
     private string Describe(AdminRequest q)
     {
+        string No(int id) => "EMI " + _account!.Instalments.FirstOrDefault(i => i.Id == id)?.No;
+        if (q.RequestType == AdminRequest.DueDateMove)
+        {
+            var move = DueDateMove.Parse(q.SubjectKey!);
+            return $"{No(move.InstalmentId)}: move due date from {Day(move.Was)} to {Day(move.On)}";
+        }
+
         var (instalmentId, amount, on) = DigioCollect.ParseEarlyKey(q.SubjectKey!);
-        return $"EMI {_account!.Instalments.FirstOrDefault(i => i.Id == instalmentId)?.No}: {Money(amount)} on {Day(on)}";
+        return $"{No(instalmentId)}: {Money(amount)} on {Day(on)}";
+    }
+
+    /// <summary>The money a request is about: what would be debited, or the EMI whose date moves.</summary>
+    private decimal AmountOf(AdminRequest q) => q.RequestType == AdminRequest.DueDateMove
+        ? _account!.Instalments.FirstOrDefault(i => i.Id == DueDateMove.Parse(q.SubjectKey!).InstalmentId)?.Emi ?? 0m
+        : DigioCollect.ParseEarlyKey(q.SubjectKey!).Amount;
+
+    private void OpenMove(Instalment i)
+    {
+        _moveFor = i.Id;
+        _askFor = 0;
+        var (from, to) = DueDateMove.Window(_account!.Instalments, i, _today);
+        var week = i.DueDate.AddDays(7);
+        _moveOn = week < from ? from : week > to ? to : week;
+        _askReason = null;
+        _askAgreed = false;
+        _notice = null;
+    }
+
+    private async Task MoveAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Tenant.EnsureLoadedAsync();
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var refused = await DueDateMove.RequestAsync(db, _moveFor, _moveOn, _askReason, _askAgreed, Tenant.UserId ?? "");
+            _notice = refused ?? "Sent. The date does not change until an Admin approves it.";
+            if (refused is null)
+            {
+                _moveFor = 0;
+                await Requests.NotifyAsync(_account!.CompanyId);
+                await LoadAsync();
+            }
+        }
+        finally { _busy = false; }
     }
 
     private void OpenAsk(Instalment i)
     {
         _askFor = i.Id;
+        _moveFor = 0;
         _askAmount = i.Emi - i.PaidAmount;
         _askOn = _today.AddDays(1);
         _askReason = null;
@@ -514,7 +584,18 @@ else
         try
         {
             await Tenant.EnsureLoadedAsync();
-            var (ok, message) = await Collect.DecideEarlyAsync(requestId, approve, _decisionNote, Tenant.UserId ?? "");
+            bool ok;
+            string message;
+            if (_requests.Any(q => q.Id == requestId && q.RequestType == AdminRequest.DueDateMove))
+            {
+                await using var db = await DbFactory.CreateDbContextAsync();
+                (ok, message) = await DueDateMove.DecideAsync(db, requestId, approve, _decisionNote, Tenant.UserId ?? "");
+            }
+            else
+            {
+                (ok, message) = await Collect.DecideEarlyAsync(requestId, approve, _decisionNote, Tenant.UserId ?? "");
+            }
+
             _notice = message;
             if (ok)
             {
@@ -540,7 +621,7 @@ else
             null, p));
         var asked = _requests.Where(q => q.Status != AdminRequest.Pending).Select(q => new HistoryRow(
             DateOnly.FromDateTime((q.ReviewedAt ?? q.RequestedAt).AddHours(5.5)), "Request · " + Describe(q) + " · asked by " + NameOf(q.RequestedByUserId),
-            DigioCollect.ParseEarlyKey(q.SubjectKey!).Amount, q.RequestReason ?? "", null, null, q));
+            AmountOf(q), q.RequestReason ?? "", null, null, q));
         return received.Concat(debits).Concat(asked).OrderByDescending(x => x.On);
     }
 

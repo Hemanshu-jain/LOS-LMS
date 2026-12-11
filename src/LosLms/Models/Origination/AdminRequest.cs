@@ -114,6 +114,12 @@ public class AdminRequest
     /// </summary>
     public const string EarlyCollection = "EarlyCollection";
 
+    /// <summary>Move one unpaid EMI's due date (Services/Servicing/DueDateMove.cs). Decided on the loan page.</summary>
+    public const string DueDateMove = "DueDateMove";
+
+    /// <summary>Raised and decided on the loan page, never on a stage page.</summary>
+    public static readonly string[] LoanPageTypes = { EarlyCollection, DueDateMove };
+
     // ---- Statuses ----
 
     public const string Pending = "Pending";
@@ -134,6 +140,7 @@ public class AdminRequest
         SanctionApproval => "Sanction approval",
         DigioReleaseBypass => "Release without signed agreement / mandate",
         EarlyCollection => "Early / part collection",
+        DueDateMove => "Move EMI due date",
         RcuReview => "RCU outcome for review",
         DisbursementApproval => "Payment approval (disbursement)",
         ProceedApproval => "Approval to proceed to Verification",

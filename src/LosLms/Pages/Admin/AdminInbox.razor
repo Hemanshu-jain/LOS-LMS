@@ -243,7 +243,7 @@
     /// <summary>Opens the stage the request came from, where the approve/deny controls live.</summary>
     private async Task OpenAsync(AdminRequest request)
     {
-        if (request.RequestType == AdminRequest.EarlyCollection)
+        if (AdminRequest.LoanPageTypes.Contains(request.RequestType))
         {
             Navigation.NavigateTo($"/loans/for/{request.ApplicationId}");
             return;
