@@ -61,14 +61,26 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
     private static DateTime MonthStartUtc(DateOnly month) =>
         DateTime.SpecifyKind(month.ToDateTime(TimeOnly.MinValue) - IstOffset, DateTimeKind.Utc);
 
+    /// <summary>True when Digio bills this company itself; see <see cref="Company.PaysDigioDirectly"/>.</summary>
+    public async Task<bool> PaysDigioDirectlyAsync(int companyId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Companies.AsNoTracking().AnyAsync(c => c.Id == companyId && c.PaysDigioDirectly);
+    }
+
     /// <summary>Records a provider call. Unknown codes throw — a typo must never bill nothing.</summary>
     public async Task RecordAsync(
         int companyId, string apiCode, bool success,
         string? applicationId = null, string? providerRef = null, DateTime? nowUtc = null, decimal? unitRateOverride = null, string? detail = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        var rate = await db.ApiRates.AsNoTracking().FirstOrDefaultAsync(r => r.Code == apiCode)
-            ?? throw new InvalidOperationException($"Unknown API code '{apiCode}'.");
+        // Every code but our own in-house Video KYC is a Digio call. A company that pays Digio itself is charged nothing for those.
+        var direct = apiCode != DigioRates.VideoKycInhouse && await PaysDigioDirectlyAsync(companyId);
+        var rate = await db.ApiRates.AsNoTracking().FirstOrDefaultAsync(r => r.Code == apiCode);
+        if (rate is null && !direct)
+        {
+            throw new InvalidOperationException($"Unknown API code '{apiCode}'.");
+        }
 
         db.ApiUsageLogs.Add(new ApiUsageLog
         {
@@ -77,7 +89,7 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
             ApplicationId = applicationId,
             ProviderRef = providerRef,
             IsSuccess = success,
-            UnitRate = unitRateOverride ?? rate.UnitRate,
+            UnitRate = direct ? 0m : unitRateOverride ?? rate!.UnitRate,
             Detail = detail,
             CreatedAt = nowUtc ?? DateTime.UtcNow,
         });
@@ -175,7 +187,8 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
 
         await using var db = await dbFactory.CreateDbContextAsync();
 
-        var logs = db.ApiUsageLogs.AsNoTracking().Where(l => l.IsSuccess && l.CreatedAt < closedBefore);
+        // A month of free calls raises no bill.
+        var logs = db.ApiUsageLogs.AsNoTracking().Where(l => l.IsSuccess && l.UnitRate > 0 && l.CreatedAt < closedBefore);
         var existing = db.ApiInvoices.AsNoTracking().AsQueryable();
         if (companyId is { } id)
         {

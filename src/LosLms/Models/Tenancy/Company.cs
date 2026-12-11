@@ -42,6 +42,12 @@ public class Company
     /// </summary>
     public bool PropertyEnabled { get; set; }
 
+    /// <summary>
+    /// The company holds its own Digio contract and Digio bills it. Its Digio calls are logged at zero, never paused for an unpaid
+    /// bill of ours and need no price on our rate card. Set by a SuperAdmin on the Digio keys page; off by default.
+    /// </summary>
+    public bool PaysDigioDirectly { get; set; }
+
     // ---- Profile ----
 
     [MaxLength(400)] public string? Address { get; set; }
