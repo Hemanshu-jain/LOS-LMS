@@ -28,14 +28,20 @@ public static class LoanMath
     /// Monthly instalment on a reducing balance. Returns zero when any term is missing, which also
     /// avoids dividing by (factor - 1) when the rate is zero.
     /// </summary>
-    public static decimal Emi(decimal principal, decimal annualRatePct, int months)
+    public static decimal Emi(decimal principal, decimal? annualRatePct, int months)
     {
-        if (principal <= 0 || annualRatePct <= 0 || months <= 0)
+        // A blank rate gives no figure; 0% is a real rate and repays the principal in equal parts.
+        if (principal <= 0 || annualRatePct is null or < 0 || months <= 0)
         {
             return 0m;
         }
 
-        var monthlyRate = (double)annualRatePct / 12d / 100d;
+        if (annualRatePct == 0)
+        {
+            return principal / months;
+        }
+
+        var monthlyRate = (double)annualRatePct.Value / 12d / 100d;
         var factor = Math.Pow(1 + monthlyRate, months);
 
         if (factor <= 1d)
@@ -51,7 +57,7 @@ public static class LoanMath
     /// Used by Eligibility to turn a FOIR headroom figure into a lendable amount.
     /// </summary>
     /// <remarks>
-    /// Guards mirror <see cref="Emi"/> exactly, so the pair round-trips: feeding an EMI produced by
+    /// Above 0% the pair round-trips: feeding an EMI produced by
     /// <see cref="Emi"/> back through this returns the original principal.
     /// </remarks>
     public static decimal InverseEmi(decimal emi, decimal annualRatePct, int months)

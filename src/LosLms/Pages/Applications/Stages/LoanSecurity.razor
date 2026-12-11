@@ -1185,29 +1185,10 @@ else
     /// <summary>
     /// Reducing-balance EMI from the current, possibly unsaved, Loan Details terms.
     /// </summary>
-    private decimal ProposedEmi => CalculateEmi(
+    private decimal ProposedEmi => LoanMath.Emi(
         _application?.LoanAmount ?? 0m,
-        _application?.Roi ?? 0m,
+        _application?.Roi,
         _application?.Tenure ?? 0);
-
-    private static decimal CalculateEmi(decimal principal, decimal annualRatePct, int months)
-    {
-        // A blank or zero term also protects the divide by (factor - 1) below.
-        if (principal <= 0 || annualRatePct <= 0 || months <= 0)
-        {
-            return 0m;
-        }
-
-        var monthlyRate = (double)annualRatePct / 12d / 100d;
-        var factor = Math.Pow(1 + monthlyRate, months);
-
-        if (factor <= 1d)
-        {
-            return 0m;
-        }
-
-        return (decimal)((double)principal * monthlyRate * factor / (factor - 1d));
-    }
 
     // ---------------------------------------------------------------------
     // References

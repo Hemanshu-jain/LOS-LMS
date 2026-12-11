@@ -417,7 +417,7 @@ else
     {
         <RepaymentScheduleModal Principal="_application!.LoanAmount"
                                 AnnualRatePct="@(_application.Roi ?? 0m)"
-                                Months="@(_application.Tenure ?? 0)"
+                                Months="@(_application.Roi is null ? 0 : _application.Tenure ?? 0)"
                                 OnClose="() => _showSchedule = false" />
     }
 
@@ -659,7 +659,7 @@ else
 
     private decimal Emi => _application is null
         ? 0m
-        : LoanMath.Emi(_application.LoanAmount, _application.Roi ?? 0m, _application.Tenure ?? 0);
+        : LoanMath.Emi(_application.LoanAmount, _application.Roi, _application.Tenure ?? 0);
 
     /// <summary>Display-only. Never stored — the fee itself comes from Loan &amp; Security.</summary>
     private decimal? ProcessingFeePercent =>

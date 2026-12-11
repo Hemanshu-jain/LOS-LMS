@@ -731,7 +731,7 @@ else
 
     /// <summary>EMI on the requested amount, for the CAM recap tiles.</summary>
     private decimal RequestedEmi =>
-        LoanMath.Emi(_application!.LoanAmount, _application.Roi ?? 0m, _application.Tenure ?? 0);
+        LoanMath.Emi(_application!.LoanAmount, _application.Roi, _application.Tenure ?? 0);
 
     private string LtvDisplay =>
         _onRoadCost is > 0 ? LtvPct.ToString("0", CultureInfo.InvariantCulture) + "%" : "—";

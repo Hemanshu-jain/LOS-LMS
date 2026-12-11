@@ -1275,7 +1275,7 @@ else
     private decimal NetDisbursement => SanctionedAmount - ChargesTotal - (_disbursement.TradeAdvance ?? 0m);
 
     private List<AmortizationRow> Schedule =>
-        _disbursement.FirstEmiDate is { } firstDue
+        _disbursement.FirstEmiDate is { } firstDue && _decision?.SanctionedRoi is not null
             ? LoanMath.Schedule(
                 SanctionedAmount, SanctionedRoi, SanctionedTenure, firstDue,
                 _disbursement.FirstEmiOverride, _disbursement.EmiRoundedTo)
@@ -1333,7 +1333,7 @@ else
     private int MaxDaysOverdue => Schedule.Select(r => DaysOverdue(r.DueDate)).DefaultIfEmpty(0).Max();
 
     /// <summary>The standard computed EMI, shown as the First-EMI field's placeholder.</summary>
-    private decimal StandardEmi => LoanMath.Emi(SanctionedAmount, SanctionedRoi, SanctionedTenure);
+    private decimal StandardEmi => LoanMath.Emi(SanctionedAmount, _decision?.SanctionedRoi, SanctionedTenure);
 
     /// <summary>
     /// The first month's instalment as the schedule actually renders it (override if set, else
