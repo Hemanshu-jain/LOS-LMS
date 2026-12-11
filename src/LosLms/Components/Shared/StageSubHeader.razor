@@ -352,7 +352,7 @@
 
         _pending = _isAdmin
             ? await db.AdminRequests.AsNoTracking()
-                .Where(r => r.ApplicationId == ApplicationId && r.Status == AdminRequest.Pending)
+                .Where(r => r.ApplicationId == ApplicationId && r.Status == AdminRequest.Pending && r.RequestType != AdminRequest.EarlyCollection) // decided on the loan page
                 .OrderBy(r => r.Id)
                 .ToListAsync()
             : new List<AdminRequest>();

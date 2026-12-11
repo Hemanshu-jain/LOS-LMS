@@ -108,6 +108,12 @@ public class AdminRequest
     /// </summary>
     public const string ProceedApproval = "ProceedApproval";
 
+    /// <summary>
+    /// Debit one EMI early, or only part of it this once (Services/Servicing/CollectEarly.cs). Decided on the loan page, because approving
+    /// it creates the debit.
+    /// </summary>
+    public const string EarlyCollection = "EarlyCollection";
+
     // ---- Statuses ----
 
     public const string Pending = "Pending";
@@ -127,6 +133,7 @@ public class AdminRequest
         Reject => "Reject application",
         SanctionApproval => "Sanction approval",
         DigioReleaseBypass => "Release without signed agreement / mandate",
+        EarlyCollection => "Early / part collection",
         RcuReview => "RCU outcome for review",
         DisbursementApproval => "Payment approval (disbursement)",
         ProceedApproval => "Approval to proceed to Verification",

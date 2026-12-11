@@ -1139,6 +1139,7 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
             entity.HasIndex(p => new { p.InstalmentId, p.Attempt }).IsUnique();   // one row per attempt: a re-run of the scheduler cannot add a second
             entity.HasIndex(p => new { p.CompanyId, p.DigioTxnId });
             entity.HasIndex(p => new { p.Status, p.UpdatedAt });
+            entity.HasIndex(p => p.RequestId).IsUnique();                          // one approval makes one debit
             entity.Property(p => p.Amount).HasPrecision(18, 2);
             entity.HasQueryFilter(p => _isSuperAdmin || p.CompanyId == _companyId);
         });

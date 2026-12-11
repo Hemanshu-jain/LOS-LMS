@@ -1,4 +1,4 @@
-@page "/loans/{Id:int}"
+﻿@page "/loans/{Id:int}"
 @page "/loans/for/{ApplicationId}"
 @using System.Globalization
 @using LosLms.Components.Shared
@@ -13,6 +13,8 @@
 @inject IJSRuntime Js
 @inject TenantContext Tenant
 @inject DigioStatusNotifier DigioNotifier
+@inject DigioCollect Collect
+@inject AdminRequestNotifier Requests
 @implements IDisposable
 
 <PageTitle>Loan account · LOS/LMS</PageTitle>
@@ -83,6 +85,19 @@ else
                         <p class="inline-notice" role="status">@_notice</p>
                     }
 
+                    @foreach (var q in _requests.Where(q => q.Status == AdminRequest.Pending))
+                    {
+                        <div class="loan-form loan-ask" role="group" aria-label="Collection request waiting">
+                            <span><strong>Waiting for Admin:</strong> @Describe(q) · by @NameOf(q.RequestedByUserId) · "@q.RequestReason"</span>
+                            @if (_isAdmin && q.RequestedByUserId != Tenant.UserId)
+                            {
+                                <input class="field-input" maxlength="1000" placeholder="Note (needed to deny)" aria-label="Admin note" @bind="_decisionNote" />
+                                <button type="button" class="setup-save" disabled="@_busy" @onclick="() => DecideAsync(q.Id, true)">Approve</button>
+                                <button type="button" class="row-action" disabled="@_busy" @onclick="() => DecideAsync(q.Id, false)">Deny</button>
+                            }
+                        </div>
+                    }
+
                     @if (_tab == "Overview")
                     {
                         <div class="loan-cards">
@@ -113,6 +128,24 @@ else
                     }
                     else if (_tab == "Repayment sheet")
                     {
+                        if (_account.Instalments.FirstOrDefault(x => x.Id == _askFor) is { } asking)
+                        {
+                            <div class="loan-form loan-ask" role="group" aria-label="Collect early or part">
+                                <strong>EMI @asking.No, due @Day(asking.DueDate)</strong>
+                                <label>Collect ₹ <input class="field-input" type="number" step="0.01" min="0" @bind="_askAmount" /></label>
+                                <label>On <input class="field-input" type="date" @bind="_askOn" /></label>
+                                <input class="field-input" maxlength="500" placeholder="Reason" aria-label="Reason" @bind="_askReason" />
+                                <label><input type="checkbox" @bind="_askAgreed" /> Customer has agreed</label>
+                                <button type="button" class="setup-save" disabled="@_busy" @onclick="AskAsync">Send for Admin approval</button>
+                                <button type="button" class="row-action" @onclick="() => _askFor = 0">Close</button>
+                                <span class="dg-muted">Anything not collected stays due on EMI @asking.No and is not debited on its own. Loan terms do not change.</span>
+                            </div>
+                        }
+                        else if (_account.Status == "Active" && !_hasMandate)
+                        {
+                            <p class="dg-muted">Collecting early or in part needs a registered e-NACH mandate. Cash and cheque are recorded on Overview.</p>
+                        }
+
                         <div class="loan-scroll">
                         <table class="dg-signers">
                             <thead><tr><th>#</th><th>Due</th><th>EMI</th><th>Received</th><th>How and bank reference</th><th>Status</th><th></th></tr></thead>
@@ -131,7 +164,7 @@ else
                                         {
                                             <div>@How(r)</div>
                                         }
-                                        @if (paid.Count == 0)
+                                        @if (paid.Count == 0 || _presentations.Any(p => p.InstalmentId == i.Id && !CollectLifecycle.IsFinal(p.Status)))
                                         {
                                             @(DebitNote(i.Id))
                                         }
@@ -141,6 +174,10 @@ else
                                         @foreach (var r in paid)
                                         {
                                             <button type="button" class="row-action" aria-label="@($"Receipt PDF {r.ReceiptNo}")" @onclick="() => PdfAsync(r)">Receipt</button>
+                                        }
+                                        @if (_hasMandate && _account.Status == "Active" && i.Status is "Due" or "PartPaid" && !_presentations.Any(p => p.InstalmentId == i.Id && !CollectLifecycle.IsFinal(p.Status)))
+                                        {
+                                            <button type="button" class="row-action" @onclick="() => OpenAsk(i)">Collect early / part</button>
                                         }
                                     </td>
                                 </tr>
@@ -189,9 +226,14 @@ else
                                                 <span class="dg-muted">@rc.CancelReason</span>
                                             }
                                         }
-                                        else if (row.Debit is { } p)
+                                        else if (row.Request is { } q)
+                                {
+                                    <span class="dg-chip dg-@(q.Status == AdminRequest.Approved ? "ok" : "warn")">@q.Status</span>
+                                    <span class="dg-muted">by @NameOf(q.ReviewedByUserId)@(q.ReviewNote is { Length: > 0 } note ? ": " + note : "")</span>
+                                }
+                                else if (row.Debit is { } p)
                                         {
-                                            <span class="dg-chip dg-@(p.Status == "Succeeded" ? "ok" : p.Status is "Failed" or "NotPresented" ? "bad" : "info")">@p.Status</span>
+                                            <span class="dg-chip dg-@(p.Status == "Succeeded" ? "ok" : p.Status is "Failed" or "NotPresented" ? "bad" : "info")">@(p.Status == CollectLifecycle.Created ? "Scheduled" : p.Status)</span>
                                             @if (p.FailureReason is { Length: > 0 } why)
                                             {
                                                 <span class="dg-muted">@why</span>
@@ -261,7 +303,13 @@ else
     private int _mInstalment;
     private decimal _mAmount;
     private DateOnly _mDate = DateOnly.FromDateTime(DateTime.Today);
-    private bool _subscribed;
+    private bool _subscribed, _hasMandate, _busy, _askAgreed;
+    private List<AdminRequest> _requests = new();
+    private Dictionary<string, string> _names = new();
+    private int _askFor;
+    private decimal _askAmount;
+    private DateOnly _askOn;
+    private string? _askReason, _decisionNote;
     private int? _cancelId;
     private string? _cancelReason;
 
@@ -307,6 +355,12 @@ else
             _guarantor = parties.FirstOrDefault(p => p.PartyType == "Guarantor")?.FullName;
             var security = await db.SecurityDetails.AsNoTracking().FirstOrDefaultAsync(s => s.ApplicationId == _account.ApplicationId);
             _vehicle = security?.RegNo is { Length: > 0 } reg ? reg : security?.MakeModel;
+            _hasMandate = _mandate is { DigioState: NachLifecycle.Registered, Umrn.Length: > 0 };
+            _requests = await db.AdminRequests.AsNoTracking()
+                .Where(q => q.ApplicationId == _account.ApplicationId && q.RequestType == AdminRequest.EarlyCollection)
+                .OrderBy(q => q.Id).ToListAsync();
+            var who = _requests.SelectMany(q => new[] { q.RequestedByUserId, q.ReviewedByUserId }).Where(x => x != null).ToList();
+            _names = await db.Users.AsNoTracking().Where(x => who.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.DisplayName);
             var ids = _account.Instalments.Select(i => i.Id).ToList();
             _presentations = await db.Presentations.AsNoTracking().Where(p => ids.Contains(p.InstalmentId)).OrderBy(p => p.SettlementDate).ThenBy(p => p.Attempt).ToListAsync();
         }
@@ -412,10 +466,66 @@ else
         null => "—",
         { Status: "Failed" or "NotPresented" } p => "Debit failed" + (p.FailureReason is { Length: > 0 } why ? ": " + why : ""),
         { Status: "Cancelled" } => "—",
-        var p => "Debit scheduled " + Day(p.SettlementDate),
+        var p => "Debit of " + Money(p.Amount) + " scheduled " + Day(p.SettlementDate),
     };
 
-    private sealed record HistoryRow(DateOnly On, string What, decimal Amount, string Reference, Receipt? Receipt, Presentation? Debit);
+    private sealed record HistoryRow(DateOnly On, string What, decimal Amount, string Reference, Receipt? Receipt, Presentation? Debit, AdminRequest? Request = null);
+
+    private string NameOf(string? userId) => userId is not null && _names.TryGetValue(userId, out var name) ? name : "—";
+
+    /// <summary>"EMI 3: ₹5,000.00 on 7 Jan 2027".</summary>
+    private string Describe(AdminRequest q)
+    {
+        var (instalmentId, amount, on) = DigioCollect.ParseEarlyKey(q.SubjectKey!);
+        return $"EMI {_account!.Instalments.FirstOrDefault(i => i.Id == instalmentId)?.No}: {Money(amount)} on {Day(on)}";
+    }
+
+    private void OpenAsk(Instalment i)
+    {
+        _askFor = i.Id;
+        _askAmount = i.Emi - i.PaidAmount;
+        _askOn = _today.AddDays(1);
+        _askReason = null;
+        _askAgreed = false;
+        _notice = null;
+    }
+
+    private async Task AskAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Tenant.EnsureLoadedAsync();
+            var refused = await Collect.RequestEarlyAsync(_askFor, _askAmount, _askOn, _askReason, _askAgreed, Tenant.UserId ?? "");
+            _notice = refused ?? "Sent. Nothing is debited until an Admin approves it.";
+            if (refused is null)
+            {
+                _askFor = 0;
+                await Requests.NotifyAsync(_account!.CompanyId);
+                await LoadAsync();
+            }
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task DecideAsync(int requestId, bool approve)
+    {
+        _busy = true;
+        try
+        {
+            await Tenant.EnsureLoadedAsync();
+            var (ok, message) = await Collect.DecideEarlyAsync(requestId, approve, _decisionNote, Tenant.UserId ?? "");
+            _notice = message;
+            if (ok)
+            {
+                _decisionNote = null;
+                await Requests.NotifyAsync(_account!.CompanyId);
+            }
+
+            await LoadAsync();
+        }
+        finally { _busy = false; }
+    }
 
     /// <summary>Every receipt and every auto-debit attempt, newest first.</summary>
     private IEnumerable<HistoryRow> History()
@@ -428,7 +538,10 @@ else
             "Auto-debit" + Emi(p.InstalmentId) + (p.Attempt > 1 ? " · attempt " + p.Attempt : ""), p.Amount,
             string.Join(" · ", new[] { p.Utr is { Length: > 0 } ? "UTR " + p.Utr : null, p.DigioTxnId is { Length: > 0 } ? "Txn " + p.DigioTxnId : null }.Where(x => x is not null)),
             null, p));
-        return received.Concat(debits).OrderByDescending(x => x.On);
+        var asked = _requests.Where(q => q.Status != AdminRequest.Pending).Select(q => new HistoryRow(
+            DateOnly.FromDateTime((q.ReviewedAt ?? q.RequestedAt).AddHours(5.5)), "Request · " + Describe(q) + " · asked by " + NameOf(q.RequestedByUserId),
+            DigioCollect.ParseEarlyKey(q.SubjectKey!).Amount, q.RequestReason ?? "", null, null, q));
+        return received.Concat(debits).Concat(asked).OrderByDescending(x => x.On);
     }
 
     private static string Money(decimal v) => "₹" + v.ToString("N2", Indian);

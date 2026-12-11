@@ -3509,6 +3509,9 @@ namespace LosLms.Migrations
                     b.Property<int>("InstalmentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RequestId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly>("SettlementDate")
                         .HasColumnType("date");
 
@@ -3529,6 +3532,9 @@ namespace LosLms.Migrations
                         .HasColumnType("varchar(40)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
 
                     b.HasIndex("CompanyId", "DigioTxnId");
 

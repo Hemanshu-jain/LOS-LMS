@@ -243,6 +243,12 @@
     /// <summary>Opens the stage the request came from, where the approve/deny controls live.</summary>
     private async Task OpenAsync(AdminRequest request)
     {
+        if (request.RequestType == AdminRequest.EarlyCollection)
+        {
+            Navigation.NavigateTo($"/loans/for/{request.ApplicationId}");
+            return;
+        }
+
         await using var db = await DbFactory.CreateDbContextAsync();
         var stage = await db.Applications.AsNoTracking()
             .Where(a => a.Id == request.ApplicationId)

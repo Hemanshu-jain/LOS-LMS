@@ -121,6 +121,9 @@ public class Presentation
     [MaxLength(12)]
     public string Environment { get; set; } = "Sandbox";
 
+    /// <summary>The Admin-approved early / part collection that made this debit; null for a scheduled one.</summary>
+    public int? RequestId { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
