@@ -91,7 +91,9 @@ public sealed record DigioCall(
     bool ExpectBinary = false,
     TimeSpan? Timeout = null,
     string SuccessStatus = "Succeeded",
-    string? Free = null);
+    // EvenWhenUnpaid: cancellations and status re-reads (a GET is always let through).
+    string? Free = null,
+    bool EvenWhenUnpaid = false);
 
 /// <summary>
 /// Every call to Digio goes through <see cref="SendAsync"/>: no credentials → NotConfigured (nothing sent); an overdue
@@ -161,7 +163,8 @@ public sealed class DigioClient(
 
         // A company that pays Digio itself is never held back by our bill or our rate card.
         var direct = await billing.PaysDigioDirectlyAsync(call.CompanyId);
-        if (!direct && await billing.CheckAccessAsync(call.CompanyId) is { Allowed: false } access)
+        // Money already moving is never stranded by our bill: status reads and cancellations go through.
+        if (!direct && call.Method != HttpMethod.Get && !call.EvenWhenUnpaid && await billing.CheckAccessAsync(call.CompanyId) is { Allowed: false } access)
         {
             return new DigioResult(DigioStatus.Paused, null, access.Reason);
         }

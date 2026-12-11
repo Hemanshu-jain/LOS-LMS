@@ -100,6 +100,26 @@ public sealed partial class DigioCollectTests : IDisposable
     }
 
     [Fact]
+    public async Task Scheduler_MakesNoDebitForAnUnpaidCompany_AndCatchesUpOncePaid()
+    {
+        using (var db = Anonymous())
+        {
+            db.ApiInvoices.Add(new ApiInvoice { CompanyId = 1, PeriodStart = new DateOnly(2020, 1, 1), Subtotal = 10m, DueDate = new DateOnly(2020, 2, 8) });
+            db.SaveChanges();
+        }
+
+        Assert.Equal(0, await Collect().PresentDueAsync(_now));
+        using (var db = Anonymous())
+        {
+            Assert.Empty(db.Presentations.IgnoreQueryFilters().ToList());
+            db.ApiInvoices.IgnoreQueryFilters().Single().PaidAt = _now;
+            db.SaveChanges();
+        }
+
+        Assert.True(await Collect().PresentDueAsync(_now) > 0);
+    }
+
+    [Fact]
     public async Task Scheduler_PresentsNothing_WhenTheMandateIsNotRegistered_TheSwitchIsOff_OrTheDateIsOutsideTheWindow()
     {
         using (var db = Anonymous()) { db.EnachMandates.IgnoreQueryFilters().Single().DigioState = "AuthSuccess"; db.SaveChanges(); }

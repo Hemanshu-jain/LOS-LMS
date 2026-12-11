@@ -171,7 +171,7 @@ public sealed class DigioEsignService(
     {
         var result = await digio.SendAsync(new DigioCall(companyId, HttpMethod.Post, $"/v2/client/document/{Uri.EscapeDataString(docId)}/cancel", new { },
             Product: "ESIGN", Operation: "CANCEL_SIGN_REQUEST", ApplicationId: applicationId, RequestedByUserId: userId,
-            Free: "cancelling an open sign request (UNSURE: no price in the quote)"));
+            EvenWhenUnpaid: true, Free: "cancelling an open sign request (UNSURE: no price in the quote)"));
         if (result.Status != DigioStatus.Ok)
         {
             return new(false, result.Error ?? "Digio did not cancel the request.");

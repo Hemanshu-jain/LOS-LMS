@@ -116,6 +116,24 @@ public sealed class DigioClientTests : IDisposable
         Assert.Equal(bills, after.ApiInvoices.IgnoreQueryFilters().Count());
     }
 
+    [Fact]
+    public async Task AnUnpaidCompany_IsPausedWithNoSignedInUser_ButStatusReadsAndCancellationsGoThrough()
+    {
+        using (var db = Anonymous())
+        {
+            db.ApiInvoices.Add(new ApiInvoice { CompanyId = 1, PeriodStart = new DateOnly(2020, 1, 1), Subtotal = 10m, DueDate = new DateOnly(2020, 2, 8) });
+            db.SaveChanges();
+        }
+
+        var start = new DigioCall(1, HttpMethod.Post, "/x", new { }, ApplicationId: "A1", Free: "test call");
+        Assert.Equal(DigioStatus.Paused, (await Client().SendAsync(start)).Status);
+        Assert.Equal(0, _digio.Calls);
+
+        Assert.Equal(DigioStatus.Ok, (await Client().SendAsync(start with { Method = HttpMethod.Get, Json = null })).Status);
+        Assert.Equal(DigioStatus.Ok, (await Client().SendAsync(start with { EvenWhenUnpaid = true })).Status);
+        Assert.Equal(2, _digio.Calls);
+    }
+
     private DigioClient Client(bool configured = true, bool production = false)
     {
         var client = _provider.CreateScope().ServiceProvider.GetRequiredService<DigioClient>();

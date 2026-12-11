@@ -68,10 +68,10 @@ public sealed class LoanClosureService(IDbContextFactory<LosDbContext> dbFactory
                 var r = p.DigioTxnId is not null
                     ? await digio.SendAsync(new DigioCall(account.CompanyId, HttpMethod.Post, "/v3/client/nach_debit/transaction/action",
                         new { transaction_id = p.DigioTxnId, action = "cancel" }, Product: "NACH_DEBIT", Operation: "DEBIT_CANCEL", ApplicationId: account.ApplicationId, RequestedByUserId: adminUserId,
-                        Free: "cancelling a debit not yet taken (UNSURE: no price in the quote)"))
+                        EvenWhenUnpaid: true, Free: "cancelling a debit not yet taken (UNSURE: no price in the quote)"))
                     : await digio.SendAsync(new DigioCall(account.CompanyId, HttpMethod.Post, "/v3/client/nach_debit/scheduled/action",
                         new { scheduled_plan_id = p.DigioPlanId, action = "cancel" }, Product: "NACH_DEBIT", Operation: "DEBIT_CANCEL", ApplicationId: account.ApplicationId, RequestedByUserId: adminUserId,
-                        Free: "cancelling a debit plan not yet taken (UNSURE: no price in the quote)"));
+                        EvenWhenUnpaid: true, Free: "cancelling a debit plan not yet taken (UNSURE: no price in the quote)"));
                 if (r.Status != DigioStatus.Ok)
                 {
                     await db.SaveChangesAsync(); // keep the ones already cancelled
@@ -88,7 +88,7 @@ public sealed class LoanClosureService(IDbContextFactory<LosDbContext> dbFactory
         if (mandate is { DigioMandateId: not null, Umrn: not null } && mandate.DigioState == NachLifecycle.Registered)
         {
             var r = await digio.SendAsync(new DigioCall(account.CompanyId, HttpMethod.Post, "/v3/client/mandate/registration_cancel",
-                new { digio_mandate_id = mandate.DigioMandateId, umrn = mandate.Umrn, reason = reasonCode }, ApiCode: DigioRates.MandateCancel, Product: "MANDATE", Operation: "MANDATE_CANCEL",
+                new { digio_mandate_id = mandate.DigioMandateId, umrn = mandate.Umrn, reason = reasonCode }, ApiCode: DigioRates.MandateCancel, EvenWhenUnpaid: true, Product: "MANDATE", Operation: "MANDATE_CANCEL",
                 ApplicationId: account.ApplicationId, RequestedByUserId: adminUserId));
             if (r.Status != DigioStatus.Ok)
             {
