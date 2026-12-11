@@ -1,6 +1,7 @@
 @page "/loans/{Id:int}"
 @page "/loans/for/{ApplicationId}"
 @using System.Globalization
+@using LosLms.Components.Shared
 @using LosLms.Components.Shared.Servicing
 @using LosLms.Data
 @using LosLms.Models
@@ -18,11 +19,11 @@
 
 @if (_loading)
 {
-    <div class="loan-page"><p class="loading-note">Loading loan account…</p></div>
+    <div class="stage-page"><p class="loading-note">Loading loan account…</p></div>
 }
 else if (_account is null)
 {
-    <div class="loan-page">
+    <div class="stage-page">
         <div class="not-found">
             <h1 class="not-found-title">Loan account not found</h1>
             <p class="not-found-body">There is no loan account here. One is opened when funds are released on Post Sanction.</p>
@@ -31,148 +32,205 @@ else if (_account is null)
 }
 else
 {
-    <div class="loan-page">
-        <div class="loan-sheet">
-            <a class="file-link" href="/applications/@_account.ApplicationId/post-sanction">← Application @_account.ApplicationId</a>
-            <h1 class="dk-title" style="margin-top:6px;">Loan account @_account.LoanAccountNo
-                <span class="dg-chip dg-@(_account.Status == "Active" ? "ok" : "off")">@_account.Status</span>
-            </h1>
+    var history = History().ToList();
+    <div class="stage-page">
+        <div class="stage-card">
 
-            <div class="loan-cards">
-                <div class="loan-card"><span class="loan-label">Principal</span><strong>@Money(_account.Principal)</strong><span class="dg-muted">@_account.Roi% · @_account.Tenure months</span></div>
-                <div class="loan-card"><span class="loan-label">Outstanding principal</span><strong>@Money(_standing.OutstandingPrincipal)</strong><span class="dg-muted">Paid so far @Money(_standing.TotalPaid)</span></div>
-                <div class="loan-card @(_standing.DaysPastDue > 0 ? "loan-bad" : null)"><span class="loan-label">Days past due</span><strong>@_standing.DaysPastDue</strong><span class="dg-muted">Overdue @Money(_standing.OverdueAmount)</span></div>
-                <div class="loan-card"><span class="loan-label">Next EMI</span><strong>@(_standing.NextDue is { } n ? Money(n.Emi) : "—")</strong><span class="dg-muted">@(_standing.NextDue is { } d ? "due " + d.DueDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "all paid")</span></div>
-                <div class="loan-card"><span class="loan-label">EMI mandate</span>
-                    <strong>@(_mandate?.DigioState ?? _mandate?.Status ?? "None")</strong>
-                    <span class="dg-muted">@(_mandate?.Umrn is { Length: > 0 } u ? "UMRN ••••" + (u.Length > 4 ? u[^4..] : u) : "no UMRN yet")</span></div>
+            <div class="loan-top">
+                <div>
+                    <a class="back-link" href="/applications">← Applications</a>
+                    <h1 class="loan-name">@(_app?.CustomerName ?? "Customer")
+                        <span class="dg-chip dg-@(_account.Status == "Active" ? "ok" : "off")">@_account.Status</span>
+                    </h1>
+                    <span class="dg-muted">@HeaderLine()</span>
+                </div>
+                <div class="loan-head-side">
+                    <span>EMI mandate: <span class="dg-chip dg-@(_mandate?.DigioState == NachLifecycle.Registered ? "ok" : "off")">@(_mandate?.DigioState ?? _mandate?.Status ?? "None")</span>
+                        @(_mandate?.Umrn is { Length: > 0 } u ? "UMRN ••••" + (u.Length > 4 ? u[^4..] : u) : "")</span>
+                    <span class="dg-muted">@(_standing.NextDue is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : "All EMIs paid")</span>
+                </div>
             </div>
 
-            <h2 class="loan-h">Repayment schedule <span class="dg-muted">(snapshot taken when funds were released)</span></h2>
-            <table class="dg-signers">
-                <thead><tr><th>#</th><th>Due</th><th>EMI</th><th>Principal</th><th>Interest</th><th>Status</th><th>Paid</th></tr></thead>
-                <tbody>
-                @foreach (var i in _account.Instalments.OrderBy(x => x.No))
-                {
-                    var overdue = i.DueDate < _today && i.Status is not ("Paid" or "Waived");
-                    <tr class="@(overdue ? "loan-overdue" : null)">
-                        <td>@i.No</td>
-                        <td>@i.DueDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
-                        <td>@Money(i.Emi)</td>
-                        <td>@Money(i.Principal)</td>
-                        <td>@Money(i.Interest)</td>
-                        <td><span class="dg-chip dg-@ChipFor(i.Status, overdue)">@(overdue && i.Status == "Due" ? "Overdue" : i.Status)</span></td>
-                        <td>@(i.PaidAmount > 0 ? Money(i.PaidAmount) + (i.PaidOn is { } on ? " on " + on.ToString("d MMM", CultureInfo.InvariantCulture) : "") : "—")</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            @* The application's own sections, one click away. CurrentStep past the end = every section shows as done. *@
+            <div class="stepper-band">
+                <StageStepper CurrentStep="LoanStages.Count + 1" ApplicationId="@_account.ApplicationId" />
+            </div>
 
-            <h2 class="loan-h">Debits (e-NACH presentations)</h2>
-            @if (_presentations.Count == 0)
-            {
-                <p class="dg-muted">No debit has been presented yet. EMIs are presented automatically a couple of days before they fall due, once the mandate is registered.</p>
-            }
-            else
-            {
-                <table class="dg-signers">
-                    <thead><tr><th>EMI</th><th>Attempt</th><th>Amount</th><th>Debit date</th><th>Status</th><th>Detail</th></tr></thead>
-                    <tbody>
-                    @foreach (var p in _presentations)
+            <div class="stage-body">
+                <div class="stage-rail">
+                    @if (_app is not null)
                     {
-                        <tr>
-                            <td>@(_account.Instalments.FirstOrDefault(i => i.Id == p.InstalmentId)?.No)</td>
-                            <td>@p.Attempt</td>
-                            <td>@Money(p.Amount)</td>
-                            <td>@p.SettlementDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
-                            <td><span class="dg-chip dg-@(p.Status == "Succeeded" ? "ok" : p.Status is "Failed" ? "bad" : p.Status is "NotPresented" or "Cancelled" ? "warn" : "info")">@p.Status</span></td>
-                            <td>@(p.Status == "Succeeded" ? (p.Utr is { Length: > 0 } utr ? "UTR " + utr : "") : p.FailureReason ?? p.FailureCode)</td>
-                        </tr>
+                        <ApplicationSummaryRail Application="_app" />
                     }
-                    </tbody>
-                </table>
-            }
-
-            <h2 class="loan-h">Receipts</h2>
-            @if (_receipts.Count == 0)
-            {
-                <p class="dg-muted">No receipts yet.</p>
-            }
-            else
-            {
-                <table class="dg-signers">
-                    <thead><tr><th>Receipt</th><th>Date</th><th>Source</th><th>Amount</th><th>Reference</th><th>Status</th><th></th></tr></thead>
-                    <tbody>
-                    @foreach (var r in _receipts)
-                    {
-                        <tr>
-                            <td>@r.ReceiptNo</td>
-                            <td>@r.ReceivedOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</td>
-                            <td>@r.Source</td>
-                            <td>@Money(r.Amount)</td>
-                            <td>@(r.Reference ?? "—")</td>
-                            <td><span class="dg-chip dg-@(r.Status == "Approved" ? "ok" : "warn")">@(r.Status == "Pending" ? "Waiting for an Admin" : r.Status == "Reversed" ? "Cancelled" : r.Status)</span>
-                                @if (r.CancelReason is not null)
-                                {
-                                    <span class="dg-muted">@r.CancelReason</span>
-                                }
-                            </td>
-                            <td>
-                                @if (r.Status == "Approved")
-                                {
-                                    <button type="button" class="doc-action" @onclick="() => PdfAsync(r)">Receipt PDF</button>
-                                }
-                                else if (r.Status == "Pending" && _isAdmin)
-                                {
-                                    <button type="button" class="doc-action" @onclick="() => ApproveAsync(r)">Approve</button>
-                                }
-                                @if (_isAdmin && _account.Status == "Active" && r.Status is "Approved" or "Pending" && _cancelId != r.Id)
-                                {
-                                    <button type="button" class="doc-action" @onclick="() => AskCancel(r.Id)">@(r.Status == "Pending" ? "Reject" : "Cancel")</button>
-                                }
-                            </td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            }
-
-            @if (_cancelId is { } cancelId && _receipts.FirstOrDefault(r => r.Id == cancelId) is { } cancelling)
-            {
-                <div class="loan-form" role="group" aria-label="Cancel receipt">
-                    <span>Cancel receipt @cancelling.ReceiptNo (@Money(cancelling.Amount))? The EMI becomes due again.
-                        @(cancelling.ExternalReceiptId is null ? "" : "Every part of this partner payment is cancelled together.")</span>
-                    <input class="field-input" maxlength="200" placeholder="Reason" aria-label="Reason for cancelling" @bind="_cancelReason" />
-                    <button type="button" class="verify-button" @onclick="CancelAsync">Cancel the receipt</button>
-                    <button type="button" class="doc-action" @onclick="() => _cancelId = null">Keep it</button>
                 </div>
-            }
 
-            @if (_account.Status == "Active")
-            {
-                <h2 class="loan-h">Record a cash / cheque receipt <span class="dg-muted">(an Admin approves it before it counts)</span></h2>
-                <div class="loan-form">
-                    <select class="field-input" aria-label="Mode" @bind="_mSource"><option>Cash</option><option>Cheque</option><option>Manual</option></select>
-                    <select class="field-input" aria-label="Against EMI" @bind="_mInstalment">
-                        <option value="0">On account</option>
-                        @foreach (var i in _account.Instalments.Where(i => i.Status is not ("Paid" or "Waived")).OrderBy(i => i.No))
+                <div class="stage-main">
+                    <div class="stage-title">
+                        <span class="stage-title-text">LOAN ACCOUNT — @_account.LoanAccountNo</span>
+                        <span class="stage-title-of">@_account.ApplicationId</span>
+                    </div>
+
+                    <div class="ap-tabs" role="tablist" aria-label="Loan pages">
+                        @foreach (var tab in Tabs)
                         {
-                            <option value="@i.Id">EMI @i.No · @Money(i.Emi - i.PaidAmount) due @i.DueDate.ToString("d MMM", CultureInfo.InvariantCulture)</option>
+                            <button type="button" role="tab" class="ap-tab @(_tab == tab ? "is-active" : null)"
+                                    aria-selected="@(_tab == tab)" @onclick="() => _tab = tab">@tab</button>
                         }
-                    </select>
-                    <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
-                    <input class="field-input" type="date" aria-label="Received on" @bind="_mDate" />
-                    <input class="field-input" placeholder="Cheque no. / reference" aria-label="Reference" @bind="_mRef" />
-                    <button type="button" class="verify-button" @onclick="RecordAsync">Record receipt</button>
+                    </div>
+
+                    @if (_notice is not null)
+                    {
+                        <p class="inline-notice" role="status">@_notice</p>
+                    }
+
+                    @if (_tab == "Overview")
+                    {
+                        <div class="loan-cards">
+                            <div class="loan-card"><span class="loan-label">Loan</span><strong>@Money(_account.Principal)</strong><span class="dg-muted">@(_account.Roi.ToString("0.##", CultureInfo.InvariantCulture))% · @_account.Tenure months</span></div>
+                            <div class="loan-card"><span class="loan-label">Collected</span><strong>@Money(_standing.TotalPaid)</strong><span class="dg-muted">@_account.Instalments.Count(i => i.Status == "Paid") of @_account.Instalments.Count EMIs paid</span></div>
+                            <div class="loan-card"><span class="loan-label">Principal left</span><strong>@Money(_standing.OutstandingPrincipal)</strong><span class="dg-muted">as on today</span></div>
+                            <div class="loan-card @(_standing.DaysPastDue > 0 ? "loan-bad" : null)"><span class="loan-label">Overdue</span><strong>@Money(_standing.OverdueAmount)</strong><span class="dg-muted">@(_standing.DaysPastDue > 0 ? _standing.DaysPastDue + " days past due" : "nothing past due")</span></div>
+                        </div>
+
+                        @if (_account.Status == "Active")
+                        {
+                            <h2 class="loan-h">Record a cash / cheque receipt <span class="dg-muted">(an Admin approves it before it counts)</span></h2>
+                            <div class="loan-form">
+                                <select class="field-input" aria-label="Mode" @bind="_mSource"><option>Cash</option><option>Cheque</option><option>Manual</option></select>
+                                <select class="field-input" aria-label="Against EMI" @bind="_mInstalment">
+                                    <option value="0">On account</option>
+                                    @foreach (var i in _account.Instalments.Where(i => i.Status is not ("Paid" or "Waived")).OrderBy(i => i.No))
+                                    {
+                                        <option value="@i.Id">EMI @i.No · @Money(i.Emi - i.PaidAmount) due @i.DueDate.ToString("d MMM", CultureInfo.InvariantCulture)</option>
+                                    }
+                                </select>
+                                <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
+                                <input class="field-input" type="date" aria-label="Received on" @bind="_mDate" />
+                                <input class="field-input" placeholder="Cheque no. / reference" aria-label="Reference" @bind="_mRef" />
+                                <button type="button" class="setup-save" @onclick="RecordAsync">Record receipt</button>
+                            </div>
+                        }
+                    }
+                    else if (_tab == "Repayment sheet")
+                    {
+                        <div class="loan-scroll">
+                        <table class="dg-signers">
+                            <thead><tr><th>#</th><th>Due</th><th>EMI</th><th>Received</th><th>How and bank reference</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                            @foreach (var i in _account.Instalments.OrderBy(x => x.No).Skip(_sheetPage * SheetSize).Take(SheetSize))
+                            {
+                                var overdue = i.DueDate < _today && i.Status is not ("Paid" or "Waived");
+                                var paid = _receipts.Where(r => r.InstalmentId == i.Id && r.Status == "Approved").OrderBy(r => r.ReceivedOn).ThenBy(r => r.Id).ToList();
+                                <tr class="@(overdue ? "loan-overdue" : null)">
+                                    <td>@i.No</td>
+                                    <td>@Day(i.DueDate)</td>
+                                    <td>@Money(i.Emi)</td>
+                                    <td>@(i.PaidAmount > 0 ? Money(i.PaidAmount) : "—")</td>
+                                    <td>
+                                        @foreach (var r in paid)
+                                        {
+                                            <div>@How(r)</div>
+                                        }
+                                        @if (paid.Count == 0)
+                                        {
+                                            @(DebitNote(i.Id))
+                                        }
+                                    </td>
+                                    <td><span class="dg-chip dg-@ChipFor(i.Status, overdue)">@(i.Status == "PartPaid" ? "Part paid" : overdue && i.Status == "Due" ? "Overdue" : i.Status)</span></td>
+                                    <td>
+                                        @foreach (var r in paid)
+                                        {
+                                            <button type="button" class="row-action" aria-label="@($"Receipt PDF {r.ReceiptNo}")" @onclick="() => PdfAsync(r)">Receipt</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                        </div>
+                        @Pager(_sheetPage, _account.Instalments.Count, SheetSize, p => _sheetPage = p)
+                    }
+                    else if (_tab == "History")
+                    {
+                    @if (_cancelId is { } cancelId && _receipts.FirstOrDefault(r => r.Id == cancelId) is { } cancelling)
+                    {
+                        <div class="loan-form" role="group" aria-label="Cancel receipt">
+                            <span>Cancel receipt @cancelling.ReceiptNo (@Money(cancelling.Amount))? The EMI becomes due again.
+                                @(cancelling.ExternalReceiptId is null ? "" : "Every part of this partner payment is cancelled together.")</span>
+                            <input class="field-input" maxlength="200" placeholder="Reason" aria-label="Reason for cancelling" @bind="_cancelReason" />
+                            <button type="button" class="setup-save" @onclick="CancelAsync">Cancel the receipt</button>
+                            <button type="button" class="row-action" @onclick="() => _cancelId = null">Keep it</button>
+                        </div>
+                    }
+
+                    @if (history.Count == 0)
+                    {
+                        <p class="dg-muted">No receipts or debits yet. EMIs are presented automatically a couple of days before they fall due, once the mandate is registered.</p>
+                    }
+                    else
+                    {
+                        <div class="loan-scroll">
+                        <table class="dg-signers">
+                            <thead><tr><th>Date</th><th>What</th><th>Amount</th><th>UTR / reference / txn</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                            @foreach (var row in history.Skip(_historyPage * HistorySize).Take(HistorySize))
+                            {
+                                <tr>
+                                    <td>@Day(row.On)</td>
+                                    <td>@row.What</td>
+                                    <td>@Money(row.Amount)</td>
+                                    <td>@(row.Reference.Length > 0 ? row.Reference : "—")</td>
+                                    <td>
+                                        @if (row.Receipt is { } rc)
+                                        {
+                                            <span class="dg-chip dg-@(rc.Status == "Approved" ? "ok" : "warn")">@(rc.Status == "Pending" ? "Waiting for an Admin" : rc.Status == "Reversed" ? "Cancelled" : rc.Status)</span>
+                                            @if (rc.CancelReason is not null)
+                                            {
+                                                <span class="dg-muted">@rc.CancelReason</span>
+                                            }
+                                        }
+                                        else if (row.Debit is { } p)
+                                        {
+                                            <span class="dg-chip dg-@(p.Status == "Succeeded" ? "ok" : p.Status is "Failed" or "NotPresented" ? "bad" : "info")">@p.Status</span>
+                                            @if (p.FailureReason is { Length: > 0 } why)
+                                            {
+                                                <span class="dg-muted">@why</span>
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (row.Receipt is { } r)
+                                        {
+                                            @if (r.Status == "Approved")
+                                            {
+                                                <button type="button" class="row-action" @onclick="() => PdfAsync(r)">Receipt PDF</button>
+                                            }
+                                            else if (r.Status == "Pending" && _isAdmin)
+                                            {
+                                                <button type="button" class="row-action" @onclick="() => ApproveAsync(r)">Approve</button>
+                                            }
+                                            @if (_isAdmin && _account.Status == "Active" && r.Status is "Approved" or "Pending" && _cancelId != r.Id)
+                                            {
+                                                <button type="button" class="row-action" @onclick="() => AskCancel(r.Id)">@(r.Status == "Pending" ? "Reject" : "Cancel")</button>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                        </div>
+                    }
+                        @Pager(_historyPage, history.Count, HistorySize, p => _historyPage = p)
+                    }
+                    else
+                    {
+                        <div class="loan-charges">
+                            <LoanCollectionsPanel LoanAccountId="_account.Id" OnChanged="LoadAsync" />
+                        </div>
+                    }
                 </div>
-            }
-
-            @if (_notice is not null)
-            {
-                <p class="inline-notice" role="status">@_notice</p>
-            }
-
-            <LoanCollectionsPanel LoanAccountId="_account.Id" OnChanged="LoadAsync" />
+            </div>
         </div>
     </div>
 }
@@ -190,6 +248,14 @@ else
     private LoanStanding _standing = LoanStanding.Compute([], DateOnly.MinValue);
     private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
     private List<Presentation> _presentations = new();
+    private Application? _app;
+    private string? _mobile, _guarantor, _vehicle;
+
+    // Each tab and each table page is sized to fit a laptop screen, so the page itself does not scroll.
+    private const int SheetSize = 12, HistorySize = 8;
+    private static readonly string[] Tabs = { "Overview", "Repayment sheet", "History", "Charges & closure" };
+    private string _tab = "Overview";
+    private int _sheetPage, _historyPage;
     private bool _isAdmin;
     private string? _notice, _mSource = "Cash", _mRef;
     private int _mInstalment;
@@ -209,6 +275,9 @@ else
         }
 
         await LoadAsync();
+        // open the sheet on the page holding the first EMI still to be collected
+        _sheetPage = Math.Max(0, _account?.Instalments.OrderBy(i => i.No).ToList().FindIndex(i => i.Status is not ("Paid" or "Waived")) ?? 0) / SheetSize;
+        _historyPage = 0;
         _loading = false;
     }
 
@@ -232,6 +301,12 @@ else
             _mandate = await db.EnachMandates.AsNoTracking().FirstOrDefaultAsync(m => m.Id == _account.MandateId);
             _receipts = await db.Receipts.AsNoTracking().Where(r => r.LoanAccountId == _account.Id).OrderByDescending(r => r.ReceivedOn).ThenByDescending(r => r.Id).ToListAsync();
             _standing = LoanStanding.Compute(_account.Instalments, _today);
+            _app = await db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == _account.ApplicationId);
+            var parties = await db.Parties.AsNoTracking().Where(p => p.ApplicationId == _account.ApplicationId).ToListAsync();
+            _mobile = parties.FirstOrDefault(p => p.PartyType == "Applicant")?.Mobile;
+            _guarantor = parties.FirstOrDefault(p => p.PartyType == "Guarantor")?.FullName;
+            var security = await db.SecurityDetails.AsNoTracking().FirstOrDefaultAsync(s => s.ApplicationId == _account.ApplicationId);
+            _vehicle = security?.RegNo is { Length: > 0 } reg ? reg : security?.MakeModel;
             var ids = _account.Instalments.Select(i => i.Id).ToList();
             _presentations = await db.Presentations.AsNoTracking().Where(p => ids.Contains(p.InstalmentId)).OrderBy(p => p.SettlementDate).ThenBy(p => p.Attempt).ToListAsync();
         }
@@ -302,6 +377,59 @@ else
     }
 
     public void Dispose() => DigioNotifier.Changed -= OnDigioChangedAsync;
+
+    /// <summary>Loan account no. · mobile · vehicle · guarantor — whatever the file holds.</summary>
+    private string HeaderLine() => string.Join(" · ", new[]
+    {
+        _account!.LoanAccountNo, _mobile, _vehicle, _guarantor is { Length: > 0 } ? "Guarantor: " + _guarantor : null,
+    }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    private RenderFragment Pager(int page, int total, int size, Action<int> go) => @<text>
+        @if (total > size)
+        {
+            <div class="loan-pager">
+                <button type="button" class="row-action" disabled="@(page == 0)" @onclick="() => go(page - 1)">← Previous</button>
+                <span class="dg-muted">@(page * size + 1)–@Math.Min(total, (page + 1) * size) of @total</span>
+                <button type="button" class="row-action" disabled="@((page + 1) * size >= total)" @onclick="() => go(page + 1)">Next →</button>
+            </div>
+        }
+    </text>;
+
+    private static string Day(DateOnly d) => d.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    private static string Mode(Receipt r) => r.Source switch { "NACH" => "e-NACH", "Partner" => "Partner " + r.PaymentMode, _ => r.Source };
+
+    /// <summary>"e-NACH · UTR X", "Cheque · 000123".</summary>
+    private static string How(Receipt r)
+    {
+        var how = Mode(r);
+        return string.IsNullOrWhiteSpace(r.Reference) ? how : how + (r.Source == "NACH" ? " · UTR " : " · ") + r.Reference;
+    }
+
+    /// <summary>For an EMI with no money yet: what its latest auto-debit is doing.</summary>
+    private string DebitNote(int instalmentId) => _presentations.LastOrDefault(p => p.InstalmentId == instalmentId) switch
+    {
+        null => "—",
+        { Status: "Failed" or "NotPresented" } p => "Debit failed" + (p.FailureReason is { Length: > 0 } why ? ": " + why : ""),
+        { Status: "Cancelled" } => "—",
+        var p => "Debit scheduled " + Day(p.SettlementDate),
+    };
+
+    private sealed record HistoryRow(DateOnly On, string What, decimal Amount, string Reference, Receipt? Receipt, Presentation? Debit);
+
+    /// <summary>Every receipt and every auto-debit attempt, newest first.</summary>
+    private IEnumerable<HistoryRow> History()
+    {
+        string Emi(int? instalmentId) => _account!.Instalments.FirstOrDefault(i => i.Id == instalmentId) is { } i ? " · EMI " + i.No : " · on account";
+
+        var received = _receipts.Select(r => new HistoryRow(r.ReceivedOn,
+            "Receipt " + r.ReceiptNo + " · " + Mode(r) + Emi(r.InstalmentId), r.Amount, r.Reference ?? "", r, null));
+        var debits = _presentations.Select(p => new HistoryRow(p.SettlementDate,
+            "Auto-debit" + Emi(p.InstalmentId) + (p.Attempt > 1 ? " · attempt " + p.Attempt : ""), p.Amount,
+            string.Join(" · ", new[] { p.Utr is { Length: > 0 } ? "UTR " + p.Utr : null, p.DigioTxnId is { Length: > 0 } ? "Txn " + p.DigioTxnId : null }.Where(x => x is not null)),
+            null, p));
+        return received.Concat(debits).OrderByDescending(x => x.On);
+    }
 
     private static string Money(decimal v) => "₹" + v.ToString("N2", Indian);
 

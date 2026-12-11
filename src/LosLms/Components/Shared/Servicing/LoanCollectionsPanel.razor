@@ -29,7 +29,7 @@
                         @if (_admin && c.Status == "Open")
                         {
                             <input class="field-input" placeholder="Why waive" maxlength="150" @bind="_waiveNote[c.Id]" @bind:event="oninput" />
-                            <button type="button" class="verify-button" @onclick="() => WaiveAsync(c.Id)">Waive</button>
+                            <button type="button" class="setup-save" @onclick="() => WaiveAsync(c.Id)">Waive</button>
                         }
                     </td>
                 </tr>
@@ -49,7 +49,7 @@
             </select>
             <label><input type="checkbox" @bind="_foreclose" /> Foreclosure (instalments are still unpaid)</label>
             <label><input type="checkbox" @bind="_confirm" /> I confirm</label>
-            <button type="button" class="verify-button" disabled="@(!_confirm || _reason == "" || _busy)" @onclick="CloseAsync">Close loan</button>
+            <button type="button" class="setup-save" disabled="@(!_confirm || _reason == "" || _busy)" @onclick="CloseAsync">Close loan</button>
         </div>
         @if (_message is not null) { <p class="dg-muted" role="status">@_message</p> }
     }

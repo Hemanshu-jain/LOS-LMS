@@ -936,8 +936,14 @@
         Navigation.NavigateTo($"/applications/{id}/customer-details");
     }
 
-    private void OpenFullApplication(string applicationId) =>
-        Navigation.NavigateTo($"/applications/{applicationId}/customer-details");
+    /// <summary>A disbursed application opens on its loan page; the application sections are one click away from there.</summary>
+    private async Task OpenFullApplication(string applicationId)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        Navigation.NavigateTo(await db.LoanAccounts.AnyAsync(a => a.ApplicationId == applicationId)
+            ? $"/loans/for/{applicationId}"
+            : $"/applications/{applicationId}/customer-details");
+    }
 
     /// <remarks>
     /// ponytail: highest-sequence-plus-one. Two officers creating an application in the same
