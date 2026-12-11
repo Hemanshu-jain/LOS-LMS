@@ -156,6 +156,8 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
 
     public DbSet<LoanCharge> LoanCharges => Set<LoanCharge>();
 
+    public DbSet<LoanEvent> LoanEvents => Set<LoanEvent>();
+
     public DbSet<CollectionTask> CollectionTasks => Set<CollectionTask>();
 
     public DbSet<SettlementCheck> SettlementChecks => Set<SettlementCheck>();
@@ -1120,6 +1122,8 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         {
             entity.ToTable("Instalment");
             entity.HasIndex(i => new { i.LoanAccountId, i.No }).IsUnique();
+            // two payments saved at once must not overwrite each other's total: the second save fails instead
+            entity.Property(i => i.PaidAmount).IsConcurrencyToken();
             entity.HasIndex(i => new { i.Status, i.DueDate });
             foreach (var p in new[] { nameof(Instalment.Emi), nameof(Instalment.Principal), nameof(Instalment.Interest), nameof(Instalment.PaidAmount) })
             {
@@ -1145,7 +1149,17 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
             entity.HasIndex(r => new { r.CompanyId, r.ReceiptNo }).IsUnique();
             entity.HasIndex(r => r.PresentationId).IsUnique();                      // a replayed success webhook cannot make a second receipt
             entity.Property(r => r.Amount).HasPrecision(18, 2);
+            // one partner payment may span instalments; two concurrent posts of it cannot both take the same one
+            entity.HasIndex(r => new { r.CompanyId, r.ExternalReceiptId, r.InstalmentId }).IsUnique();
             entity.HasQueryFilter(r => _isSuperAdmin || r.CompanyId == _companyId);
+        });
+
+        modelBuilder.Entity<LoanEvent>(entity =>
+        {
+            entity.ToTable("LoanEvent");
+            entity.HasIndex(e => new { e.CompanyId, e.Id });
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.HasQueryFilter(e => _isSuperAdmin || e.CompanyId == _companyId);
         });
 
         modelBuilder.Entity<CollectionTask>(entity =>
@@ -1263,14 +1277,16 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     {
         StampTimestamps();
         StampTenant();
+        LoanEventCapture.AddAsync(this).GetAwaiter().GetResult();
         return base.SaveChanges();
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         StampTimestamps();
         StampTenant();
-        return base.SaveChangesAsync(cancellationToken);
+        await LoanEventCapture.AddAsync(this, cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

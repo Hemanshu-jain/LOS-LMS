@@ -459,6 +459,12 @@ public static partial class DisbursementWorkflow
 
         var account = await LoanAccountService.OpenAsync(db, application, principal, roi, tenure, d.FirstEmiDate, d.EmiDayOfMonth,
             d.FirstEmiOverride, d.EmiRoundedTo, now);
+        if (account is not null && application.AdvanceEmi is > 0)
+        {
+            await db.SaveChangesAsync(); // the receipt needs the account and instalment ids; still inside the transaction
+            await ReceiptService.RecordAdvanceAsync(db, account, application.AdvanceEmi.Value, paid, adminUserId, now);
+        }
+
         Log(db, applicationId, "Released", adminUserId, adminName,
             $"{Inr(amount)} paid on {paid:d MMM yyyy} · ref {refText}" + (account is null ? " · loan account NOT opened (check first EMI date)" : ""), now);
 

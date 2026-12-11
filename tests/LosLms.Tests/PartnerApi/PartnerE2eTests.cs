@@ -202,6 +202,9 @@ public sealed class PartnerE2eTests : IAsyncLifetime
             Id = id, CompanyId = company, CustomerName = "E2E Customer", LoanAmount = 100000m, Roi = 12m, Tenure = 24,
             Disbursed = true, DisbursalDate = new DateOnly(2026, 9, 15), FirstEmiDate = new DateOnly(2026, 10, 10), EmiDayOfMonth = 10,
         });
+        // released after the partner connected, with its repayment account
+        db.Disbursements.Add(new Disbursement { ApplicationId = id, ReleasedAt = DateTime.UtcNow });
+        db.LoanAccounts.Add(new LoanAccount { CompanyId = company, ApplicationId = id, LoanAccountNo = id, OpenedAt = DateTime.UtcNow });
         db.SaveChanges();
     }
 

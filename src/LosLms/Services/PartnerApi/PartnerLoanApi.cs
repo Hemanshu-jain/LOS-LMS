@@ -18,7 +18,7 @@ namespace LosLms.Services;
 /// body — and every query filters on it explicitly with <c>IgnoreQueryFilters</c>, because the global
 /// tenant filter keys off the cookie claim a partner token does not carry.
 /// </remarks>
-public static class PartnerLoanApi
+public static partial class PartnerLoanApi
 {
     public const string ReadPolicy = "loans:read";
     public const string WritePolicy = "loans:write";
@@ -98,6 +98,7 @@ public static class PartnerLoanApi
         api.MapGet("/loans/{**accountNumber}", GetAsync).RequireAuthorization(ReadPolicy);
         api.MapDelete("/loans/{**accountNumber}", DeleteAsync).RequireAuthorization(WritePolicy);
         api.MapGet("/disbursals", DisbursalsAsync).RequireAuthorization(ReadPolicy);
+        MapSync(api);
         return routes;
     }
 
@@ -311,48 +312,6 @@ public static class PartnerLoanApi
     }
 
     // ---- GET /disbursals --------------------------------------------------------------------------
-
-    private static async Task<IResult> DisbursalsAsync(
-        HttpContext http, IDbContextFactory<LosDbContext> dbFactory, string? since, int? page, int? pageSize)
-    {
-        if (!TryCompany(http, out var companyId)) return Err(401, "unauthorized", "Token has no company.");
-        DateOnly? from = null;
-        if (!string.IsNullOrWhiteSpace(since))
-        {
-            if (!DateOnly.TryParseExact(since, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
-            {
-                return Err(422, "validation_failed", "since must be a date like 2026-09-30.",
-                    new[] { new RowError(0, "since", "must be a date like 2026-09-30") });
-            }
-
-            from = d;
-        }
-
-        var (p, size) = Paging(page, pageSize);
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var q = db.Applications.IgnoreQueryFilters().AsNoTracking()
-            .Where(a => a.CompanyId == companyId && a.Disbursed && a.DisbursalDate != null);
-        if (from is { } f) q = q.Where(a => a.DisbursalDate >= f);
-
-        var total = await q.CountAsync();
-        var items = await q.OrderBy(a => a.DisbursalDate).ThenBy(a => a.Id)
-            .Skip((p - 1) * size).Take(size).ToListAsync();
-        return Results.Ok(new
-        {
-            page = p, pageSize = size, total,
-            items = items.Select(a => new
-            {
-                applicationId = a.Id,
-                customerName = a.CustomerName,
-                loanAmount = a.LoanAmount,
-                roi = a.Roi,
-                tenure = a.Tenure,
-                disbursalDate = a.DisbursalDate?.ToString("yyyy-MM-dd"),
-                firstEmiDate = a.FirstEmiDate?.ToString("yyyy-MM-dd"),
-                emiDayOfMonth = a.EmiDayOfMonth,
-            }),
-        });
-    }
 
     // ---- helpers ----------------------------------------------------------------------------------
 

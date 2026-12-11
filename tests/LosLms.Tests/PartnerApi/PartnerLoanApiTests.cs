@@ -274,6 +274,23 @@ public sealed class PartnerLoanApiTests : IAsyncLifetime
             Disbursed = disbursed, DisbursalDate = disbursedOn,
             FirstEmiDate = disbursedOn?.AddMonths(1).AddDays(2), EmiDayOfMonth = disbursed ? 12 : null,
         });
+        if (!db.PartnerConnections.Any(c => c.CompanyId == company))
+        {
+            if (!db.PartnerClients.Any())
+            {
+                db.PartnerClients.Add(new PartnerClient { Id = "lc_t", Name = "T", Scopes = "loans:read", CreatedByUserId = "u" });
+            }
+
+            // the test handler says connection "c1"
+            db.PartnerConnections.Add(new PartnerConnection { Id = company == A ? "c1" : "c2", CompanyId = company, ClientId = "lc_t", ApprovedByUserId = "u", Scopes = "loans:read" });
+        }
+
+        if (disbursed)
+        {
+            db.Disbursements.Add(new Disbursement { ApplicationId = id, ReleasedAt = DateTime.UtcNow });
+            db.LoanAccounts.Add(new LoanAccount { CompanyId = company, ApplicationId = id, LoanAccountNo = id, OpenedAt = DateTime.UtcNow });
+        }
+
         db.SaveChanges();
     }
 

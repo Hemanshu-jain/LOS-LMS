@@ -171,6 +171,27 @@ public class Receipt
     /// <summary>IFileStore key of the receipt PDF, once generated.</summary>
     [MaxLength(400)]
     public string? PdfPath { get; set; }
+
+    /// <summary>Cash / Cheque / UPI / BankTransfer, as a partner sent it. Null for receipts made in LMS.</summary>
+    [MaxLength(12)]
+    public string? PaymentMode { get; set; }
+
+    /// <summary>The partner's own receipt id: the idempotency key, shared by the rows one partner payment was split into.</summary>
+    [MaxLength(60)]
+    public string? ExternalReceiptId { get; set; }
+
+    /// <summary>The partner app that sent it, so its own events are not echoed back.</summary>
+    [MaxLength(40)]
+    public string? PartnerClientId { get; set; }
+
+    /// <summary>Set when an Admin cancelled it in LMS (a partner's own cancel leaves these empty, so it is not echoed back).</summary>
+    [MaxLength(450)]
+    public string? CancelledByUserId { get; set; }
+
+    [MaxLength(200)]
+    public string? CancelReason { get; set; }
+
+    public DateTime? CancelledAt { get; set; }
 }
 
 /// <summary>A charge on the loan (bounce charge, slice 3). Separate from the Stage 7 Charge table, which belongs to the application.</summary>
@@ -198,6 +219,50 @@ public class LoanCharge
 
     [MaxLength(200)]
     public string? Note { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// One thing that happened to a loan account, in order (<see cref="Id"/> is the partner's read cursor). Written by LosDbContext itself
+/// whenever a receipt, bounce, charge or closure is saved, so no write path can forget it.
+/// </summary>
+public class LoanEvent
+{
+    public long Id { get; set; }
+
+    public int CompanyId { get; set; }
+
+    [MaxLength(36)]
+    public string EventId { get; set; } = string.Empty;
+
+    /// <summary>receipt.recorded, receipt.reversed, debit.failed, charge.raised or loan.closed.</summary>
+    [MaxLength(20)]
+    public string Type { get; set; } = string.Empty;
+
+    [MaxLength(30)]
+    public string LoanAccountNo { get; set; } = string.Empty;
+
+    public int? InstalmentNo { get; set; }
+
+    public decimal? Amount { get; set; }
+
+    public DateOnly? Date { get; set; }
+
+    [MaxLength(12)]
+    public string? Mode { get; set; }
+
+    [MaxLength(300)]
+    public string? Reference { get; set; }
+
+    [MaxLength(30)]
+    public string? ReceiptNo { get; set; }
+
+    [MaxLength(60)]
+    public string? ExternalReceiptId { get; set; }
+
+    [MaxLength(40)]
+    public string? OriginClientId { get; set; }
 
     public DateTime CreatedAt { get; set; }
 }

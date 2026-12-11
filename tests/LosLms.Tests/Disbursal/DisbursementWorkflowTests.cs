@@ -32,7 +32,7 @@ public sealed class DisbursementWorkflowTests : IDisposable
             db.Users.Add(new ApplicationUser { Id = id, UserName = id, NormalizedUserName = id.ToUpperInvariant(), DisplayName = id, CompanyId = 1 });
         }
 
-        db.Applications.Add(new Application { Id = "A1", CompanyId = 1 });
+        db.Applications.Add(new Application { Id = "A1", CompanyId = 1, AdvanceEmi = 5_000m });
         db.Applications.Add(new Application { Id = "A2", CompanyId = 1, Disbursed = true });
         db.ApprovalDecisions.Add(new ApprovalDecision { ApplicationId = "A1", SanctionedAmount = 500_000m, SanctionedRoi = 14m, SanctionedTenure = 36 });
         db.Charges.Add(new Charge { ApplicationId = "A1", Head = "Processing fee", Amount = 5_000m, Gst = 900m });
@@ -107,6 +107,11 @@ public sealed class DisbursementWorkflowTests : IDisposable
         Assert.Equal("admin", released.ReleasedByUserId);
         Assert.True((await read.Applications.SingleAsync(a => a.Id == "A1")).Disbursed);
         Assert.Single(read.LoanAccounts.Where(a => a.ApplicationId == "A1"));
+        // the advance EMI is booked against the first instalment as part of the release
+        var advance = await read.Receipts.SingleAsync();
+        Assert.Equal(("Advance", 5_000m, "Approved"), (advance.Source, advance.Amount, advance.Status));
+        var firstEmi = await read.Instalments.SingleAsync(i => i.No == 1);
+        Assert.Equal((5_000m, "PartPaid"), (firstEmi.PaidAmount, firstEmi.Status));
         Assert.Equal(new[] { "Submitted", "Approved", "Released" },
             await read.DisbursementEvents.Where(e => e.ApplicationId == "A1").OrderBy(e => e.Id).Select(e => e.Action).ToListAsync());
     }
