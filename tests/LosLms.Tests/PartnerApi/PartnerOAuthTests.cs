@@ -260,6 +260,52 @@ public sealed class PartnerOAuthTests : IDisposable
     }
 
     [Fact]
+    public async Task Refresh_RetriedAtOnceBecauseTheAnswerWasLost_GetsAFreshPair_AndTheLostOneIsDead()
+    {
+        var first = await ConnectAsync();
+        var lost = await RefreshAsync(first.RefreshToken, T0.AddMinutes(1));
+
+        var again = await RefreshAsync(first.RefreshToken, T0.AddMinutes(1).AddSeconds(20));
+        Assert.NotNull(await _svc.AuthenticateAsync(again.AccessToken, T0.AddMinutes(2)));
+        Assert.Null(await _svc.AuthenticateAsync(lost.AccessToken, T0.AddMinutes(2)));
+
+        // Whoever turns up with the discarded pair is a second holder: cut, window or not.
+        Assert.Equal("invalid_grant", (await ErrorOf(RefreshAsync(lost.RefreshToken, T0.AddMinutes(1).AddSeconds(25)))).Name);
+        Assert.Null(await _svc.AuthenticateAsync(again.AccessToken, T0.AddMinutes(2)));
+    }
+
+    [Theory]
+    [InlineData(31, false, false)]  // outside the window
+    [InlineData(10, true, false)]   // inside, but the new pair was already used
+    [InlineData(10, false, true)]   // inside, but the connection was disconnected
+    public async Task Refresh_OldTokenOutsideTheRetryRules_IsRefused_AndNothingStaysAlive(int seconds, bool newPairUsed, bool disconnected)
+    {
+        var first = await ConnectAsync();
+        var used = T0.AddMinutes(1);
+        var second = await RefreshAsync(first.RefreshToken, used);
+        var latest = newPairUsed ? await RefreshAsync(second.RefreshToken, used.AddSeconds(1)) : second;
+        if (disconnected)
+        {
+            await _svc.RevokeAsync(_clientId, latest.RefreshToken, used.AddSeconds(2));
+        }
+
+        Assert.Equal("invalid_grant", (await ErrorOf(RefreshAsync(first.RefreshToken, used.AddSeconds(seconds)))).Name);
+        Assert.Null(await _svc.AuthenticateAsync(latest.AccessToken, used.AddSeconds(seconds)));
+    }
+
+    [Fact]
+    public async Task Refresh_RetryWindow_RunsFromTheFirstUse_AndDoesNotSlide()
+    {
+        var first = await ConnectAsync();
+        var used = T0.AddMinutes(1);
+        await RefreshAsync(first.RefreshToken, used);
+        var retried = await RefreshAsync(first.RefreshToken, used.AddSeconds(20));
+
+        Assert.Equal("invalid_grant", (await ErrorOf(RefreshAsync(first.RefreshToken, used.AddSeconds(40)))).Name);
+        Assert.Null(await _svc.AuthenticateAsync(retried.AccessToken, used.AddSeconds(40)));
+    }
+
+    [Fact]
     public async Task AccessToken_ExpiresAfterAnHour_RefreshStillWorks()
     {
         var tokens = await ConnectAsync();
@@ -497,7 +543,10 @@ public sealed class PartnerOAuthTests : IDisposable
         var refresh = success.Json.GetProperty("refresh_token").GetString()!;
         var rotated = await Post(services, "/oauth/token", $"grant_type=refresh_token&refresh_token={refresh}&client_id={_clientId}");
         Assert.Equal(200, rotated.Status);
-        var reuse = await Post(services, "/oauth/token", $"grant_type=refresh_token&refresh_token={refresh}&client_id={_clientId}");
+        // At once again is the app retrying a lost answer; the pair it never received is what then counts as reuse.
+        Assert.Equal(200, (await Post(services, "/oauth/token", $"grant_type=refresh_token&refresh_token={refresh}&client_id={_clientId}")).Status);
+        var discarded = rotated.Json.GetProperty("refresh_token").GetString()!;
+        var reuse = await Post(services, "/oauth/token", $"grant_type=refresh_token&refresh_token={discarded}&client_id={_clientId}");
         _output.WriteLine($"token (refresh reuse) -> {reuse.Status} {reuse.Body}");
         Assert.Equal("invalid_grant", reuse.Json.GetProperty("error").GetString());
 
