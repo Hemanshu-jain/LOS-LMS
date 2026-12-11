@@ -65,6 +65,8 @@
                         }
                     </div>
 
+                    <label class="dk-check dk-muted"><input type="checkbox" @bind="r.PaysDigioDirectly" /> Pays Digio directly (we do not charge or pause its Digio calls; usage is still logged)</label>
+
                     <fieldset class="dk-products">
                         <legend>Products switched on for this company</legend>
                         @foreach (var name in ProductNames)
@@ -164,7 +166,7 @@
         public int Id; public string Name = ""; public string? Code;
         public bool Configured; public bool HasWebhookSecret;
         public string ClientId = ""; public string ClientSecret = ""; public string WebhookSecret = "";
-        public bool Production, WasProduction; public string? Message;
+        public bool Production, WasProduction, PaysDigioDirectly; public string? Message;
         public DateTime? LastReceived, LastProblemAt; public string? Problem;
         public string ConfirmCode = ""; public bool Testing; public string? TestResult;
         public Dictionary<string, bool> Products = new();
@@ -202,7 +204,7 @@
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         var companies = await db.Companies.AsNoTracking().Where(c => c.Name != "").OrderBy(c => c.Name)
-            .Select(c => new { c.Id, c.Name, c.Code }).ToListAsync();
+            .Select(c => new { c.Id, c.Name, c.Code, c.PaysDigioDirectly }).ToListAsync();
 
         var settings = await db.DigioSettings.AsNoTracking().ToListAsync();
         var lastWebhook = await db.DigioWebhookInbox.GroupBy(i => i.CompanyId)
@@ -221,7 +223,7 @@
                 LeadDays = row?.DebitLeadDays ?? 2, MaxAttempts = row?.MaxAttempts ?? 2, RepresentDays = row?.RepresentAfterDays ?? 3,
                 HasSignature = !string.IsNullOrEmpty(row?.LenderSignaturePath),
                 Products = ProductNames.ToDictionary(n => n, n => row is not null && (bool)typeof(DigioSettings).GetProperty(n)!.GetValue(row)!),
-                Id = c.Id, Name = c.Name, Code = c.Code,
+                Id = c.Id, Name = c.Name, Code = c.Code, PaysDigioDirectly = c.PaysDigioDirectly,
                 Configured = saved is not null,
                 HasWebhookSecret = !string.IsNullOrEmpty(saved?.WebhookSecret),
                 ClientId = saved?.ClientId ?? "",
@@ -272,6 +274,8 @@
             row = new DigioSettings { CompanyId = r.Id };
             db.DigioSettings.Add(row);
         }
+
+        (await db.Companies.FirstAsync(c => c.Id == r.Id)).PaysDigioDirectly = r.PaysDigioDirectly;
 
         foreach (var (name, on) in r.Products)
         {

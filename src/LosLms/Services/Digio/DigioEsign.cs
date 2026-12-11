@@ -269,7 +269,10 @@ public sealed class DigioEsignService(
     /// </summary>
     private async Task<Dictionary<string, Dictionary<string, object[]>>?> CoordinatesAsync(LosDbContext db, string applicationId, List<(string PartyType, string Identifier)> signers)
     {
-        if (boxes is null || signers.Count == 0 || !await db.ApiRates.AsNoTracking().AnyAsync(r => r.Code == DigioRates.EsignCoordinates && r.IsActive))
+        if (boxes is null || signers.Count == 0
+            || (!await db.ApiRates.AsNoTracking().AnyAsync(r => r.Code == DigioRates.EsignCoordinates && r.IsActive)
+                && !await db.Applications.IgnoreQueryFilters().AnyAsync(a => a.Id == applicationId
+                    && db.Companies.Any(x => x.Id == a.CompanyId && x.PaysDigioDirectly))))
         {
             return null;
         }

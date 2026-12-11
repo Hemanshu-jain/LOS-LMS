@@ -159,14 +159,15 @@ public sealed class DigioClient(
             }
         }
 
-        var access = await billing.CheckAccessAsync(call.CompanyId);
-        if (!access.Allowed)
+        // A company that pays Digio itself is never held back by our bill or our rate card.
+        var direct = await billing.PaysDigioDirectlyAsync(call.CompanyId);
+        if (!direct && await billing.CheckAccessAsync(call.CompanyId) is { Allowed: false } access)
         {
             return new DigioResult(DigioStatus.Paused, null, access.Reason);
         }
 
         // No price, no call: never use an unpriced product at a loss.
-        if (call.ApiCode is not null && !await IsPricedAsync(call.ApiCode))
+        if (!direct && call.ApiCode is not null && !await IsPricedAsync(call.ApiCode))
         {
             log.LogWarning("Digio call {Path} refused: no active price for {Code}", call.Path.Split('?')[0], call.ApiCode);
             return new DigioResult(DigioStatus.Failed, null, $"Price not set for {call.ApiCode}; ask the vendor admin.");

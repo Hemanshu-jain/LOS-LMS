@@ -25,6 +25,7 @@ public sealed class DigioClientTests : IDisposable
     private readonly DbContextOptions<LosDbContext> _options;
     private readonly ServiceProvider _provider;
     private readonly FakeDigio _digio = new();
+    private bool _signedIn; // the billing tables are tenant-filtered: a bill is only visible to a signed-in user of that company
 
     public DigioClientTests()
     {
@@ -66,6 +67,53 @@ public sealed class DigioClientTests : IDisposable
         var approved = await Client().SendAsync(new DigioCall(1, HttpMethod.Post, "/x", new { }, ApplicationId: "A1", Free: "test call"));
         Assert.Equal(DigioStatus.Ok, approved.Status);
         Assert.Equal(1, _digio.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACompanyThatPaysDigioDirectly_IsNeverPausedOrBlockedOnPrice_AndIsNotCharged(bool direct)
+    {
+        _signedIn = true;
+        using (var db = Anonymous())
+        {
+            db.Companies.Single(c => c.Id == 1).PaysDigioDirectly = direct;
+            db.ApiInvoices.Add(new ApiInvoice { CompanyId = 1, PeriodStart = new DateOnly(2020, 1, 1), Subtotal = 10m, DueDate = new DateOnly(2020, 2, 8) });
+            db.SaveChanges();
+        }
+
+        var call = new DigioCall(1, HttpMethod.Post, "/x", new { }, ApiCode: DigioRates.AmlScreen, ApplicationId: "A1"); // AML_SCREEN has no price row
+        Assert.Equal(direct ? DigioStatus.Ok : DigioStatus.Paused, (await Client().SendAsync(call)).Status);
+        Assert.Equal(direct ? 1 : 0, _digio.Calls);
+
+        // A Digio call is still logged, at zero; our own in-house Video KYC is still charged.
+        var billing = _provider.CreateScope().ServiceProvider.GetRequiredService<ApiBillingService>();
+        await billing.RecordAsync(1, DigioRates.IdVerify, true);
+        await billing.RecordAsync(1, DigioRates.VideoKycInhouse, true);
+        using var after = Anonymous();
+        var logs = after.ApiUsageLogs.IgnoreQueryFilters().ToList();
+        Assert.Equal(direct ? 0m : 1.50m, logs.Single(l => l.ApiCode == DigioRates.IdVerify).UnitRate);
+        Assert.Equal(1.00m, logs.Single(l => l.ApiCode == DigioRates.VideoKycInhouse).UnitRate);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task AMonthOfDigioUsage_RaisesABill_OnlyWhenWeChargeForIt(bool direct, int bills)
+    {
+        _signedIn = true;
+        using (var db = Anonymous())
+        {
+            db.Companies.Single(c => c.Id == 1).PaysDigioDirectly = direct;
+            db.SaveChanges();
+        }
+
+        var billing = _provider.CreateScope().ServiceProvider.GetRequiredService<ApiBillingService>();
+        await billing.RecordAsync(1, DigioRates.IdVerify, true, nowUtc: new DateTime(2020, 1, 15, 0, 0, 0, DateTimeKind.Utc));
+        await billing.EnsureInvoicesAsync(1);
+
+        using var after = Anonymous();
+        Assert.Equal(bills, after.ApiInvoices.IgnoreQueryFilters().Count());
     }
 
     private DigioClient Client(bool configured = true, bool production = false)
@@ -220,7 +268,7 @@ public sealed class DigioClientTests : IDisposable
 
     private LosDbContext Anonymous()
     {
-        var tenant = new TenantContext(new NoUser(), new HttpContextAccessor(), new ActingCompanyStore());
+        var tenant = new TenantContext(new NoUser(_signedIn), new HttpContextAccessor(), new ActingCompanyStore());
         tenant.EnsureLoadedAsync().GetAwaiter().GetResult();
         return new LosDbContext(_options, tenant);
     }
@@ -238,10 +286,12 @@ public sealed class DigioClientTests : IDisposable
         public LosDbContext CreateDbContext() => owner.Anonymous();
     }
 
-    private sealed class NoUser : AuthenticationStateProvider
+    private sealed class NoUser(bool signedIn) : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(signedIn
+                ? new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1"), new Claim(TenantContext.CompanyIdClaim, "1")], "test")
+                : new ClaimsIdentity())));
     }
 
     private sealed class FakeEnv(string root) : IWebHostEnvironment
