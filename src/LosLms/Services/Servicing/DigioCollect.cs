@@ -35,7 +35,7 @@ public static class CollectLifecycle
 }
 
 /// <summary>DigiCollect e-NACH debits: register one one-time presentation per instalment, confirm it, record the outcome.</summary>
-public sealed class DigioCollect(
+public sealed partial class DigioCollect(
     IDbContextFactory<LosDbContext> dbFactory, DigioClient digio, DigioStatusNotifier notifier, IBounceHandler bounces) : IPresentationStarter
 {
     private static DateOnly TodayIst(DateTime? nowUtc = null) => DateOnly.FromDateTime((nowUtc ?? DateTime.UtcNow).AddHours(5.5));
@@ -67,7 +67,9 @@ public sealed class DigioCollect(
                 .OrderBy(i => i.DueDate).ThenBy(i => i.No).ToListAsync();
             foreach (var i in due)
             {
-                if (await db.Presentations.IgnoreQueryFilters().AnyAsync(p => p.InstalmentId == i.Id))
+                // An early / part debit that never took money does not cancel the normal one: the EMI is still debited on its date.
+                var tried = await db.Presentations.IgnoreQueryFilters().AsNoTracking().Where(p => p.InstalmentId == i.Id).ToListAsync();
+                if (tried.Any(p => p.RequestId == null || p.Status is not (CollectLifecycle.Failed or CollectLifecycle.NotPresented or CollectLifecycle.Cancelled)))
                 {
                     continue;
                 }
@@ -80,7 +82,7 @@ public sealed class DigioCollect(
 
                 var p = new Presentation
                 {
-                    Id = Guid.NewGuid().ToString("N"), CompanyId = s.CompanyId, InstalmentId = i.Id, Attempt = 1, Umrn = umrn,
+                    Id = Guid.NewGuid().ToString("N"), CompanyId = s.CompanyId, InstalmentId = i.Id, Attempt = tried.Count == 0 ? 1 : tried.Max(p => p.Attempt) + 1, Umrn = umrn,
                     Amount = i.Emi - i.PaidAmount, SettlementDate = i.DueDate, Status = CollectLifecycle.Created,
                     Environment = DigioEndpoints.Environment(creds.Production), CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
                 };
@@ -104,9 +106,27 @@ public sealed class DigioCollect(
         var cutoff = (nowUtc ?? DateTime.UtcNow).AddMinutes(-30);
         var stale = await db.Presentations.IgnoreQueryFilters().AsNoTracking()
             .Where(p => p.Status == CollectLifecycle.Created && p.DigioPlanId == null && p.CreatedAt < cutoff)
-            .Select(p => new { p.CompanyId, p.Id }).ToListAsync();
+            .Select(p => new { p.CompanyId, p.Id, p.RequestId, p.SettlementDate }).ToListAsync();
         foreach (var p in stale)
         {
+            // an approved early / part debit waits here until its date is inside the lead window
+            if (p.RequestId != null)
+            {
+                var lead = Math.Max(1, companies.FirstOrDefault(s => s.CompanyId == p.CompanyId)?.DebitLeadDays ?? 1);
+                if (p.SettlementDate <= today)
+                {
+                    await db.Presentations.IgnoreQueryFilters().Where(x => x.Id == p.Id && x.Status == CollectLifecycle.Created)
+                        .ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, CollectLifecycle.Cancelled)
+                            .SetProperty(x => x.FailureReason, "Could not be sent to the bank before its date.").SetProperty(x => x.UpdatedAt, DateTime.UtcNow));
+                    continue;
+                }
+
+                if (p.SettlementDate > today.AddDays(lead))
+                {
+                    continue;
+                }
+            }
+
             await RegisterAsync(p.CompanyId, p.Id);
         }
 
@@ -299,7 +319,17 @@ public sealed class DigioCollect(
             case CollectLifecycle.Failed:
                 p.FailureCode = Cut(Str(details, "failure_code"), 40);
                 p.FailureReason = Cut(Str(details, "failure_reason"), 300);
-                instalment.Status = "Bounced";
+                if (p.RequestId == null)
+                {
+                    instalment.Status = "Bounced";
+                }
+                else
+                {
+                    // an early / part debit that came back is not a bounce of the EMI: put the instalment back to what its money says
+                    instalment.Status = "Due";
+                    ReceiptService.ApplyToInstalment(instalment, 0m, instalment.PaidOn ?? TodayIst(nowUtc));
+                }
+
                 break;
             case CollectLifecycle.NotPresented or CollectLifecycle.Cancelled:
                 p.FailureCode = Cut(Str(details, "failure_code") ?? Str(details, "status"), 40);

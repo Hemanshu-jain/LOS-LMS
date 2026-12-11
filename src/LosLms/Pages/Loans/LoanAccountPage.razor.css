@@ -152,6 +152,7 @@
 .loan-head-side { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; font-size: 12px; }
 .loan-cards { margin: 0; }
 .loan-scroll { overflow-x: auto; }
+.loan-ask { padding: 9px 12px; border: 1px solid #f0d9a8; background: #fdf7ec; font-size: 12px; }
 .loan-pager { display: flex; align-items: center; gap: 10px; }
 .field-input { width: auto; }
 .loan-charges ::deep .field-input { height: 29px; border: 1px solid #d8dbe1; font-size: 12px; padding: 0 8px; }

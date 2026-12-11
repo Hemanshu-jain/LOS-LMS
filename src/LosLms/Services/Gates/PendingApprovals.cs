@@ -21,7 +21,7 @@ public static class PendingApprovals
         AdminRequest.KycBypass => 3,
         AdminRequest.RcuReview => 5,
         AdminRequest.SanctionApproval => 7,
-        AdminRequest.DigioReleaseBypass or AdminRequest.DisbursementApproval => 8,
+        AdminRequest.DigioReleaseBypass or AdminRequest.DisbursementApproval or AdminRequest.EarlyCollection => 8,
         _ => Math.Clamp(currentStage, 1, LoanStages.Count),
     };
 

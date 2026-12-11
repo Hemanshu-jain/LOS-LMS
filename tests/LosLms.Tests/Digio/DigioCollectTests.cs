@@ -24,7 +24,7 @@ namespace LosLms.Tests;
 /// Digio's GET, and ReceiptService is the only path to Paid. Digio is faked; the plan / transaction shapes come from the spec appendix
 /// (no sandbox debit sample exists yet).
 /// </summary>
-public sealed class DigioCollectTests : IDisposable
+public sealed partial class DigioCollectTests : IDisposable
 {
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"collect-{Guid.NewGuid():N}.db");
     private readonly string _vaultDir = Path.Combine(Path.GetTempPath(), "los-vault-" + Guid.NewGuid().ToString("N"));
@@ -353,7 +353,7 @@ public sealed class DigioCollectTests : IDisposable
 
     private sealed class Factory(DigioCollectTests owner) : IDbContextFactory<LosDbContext>
     {
-        public LosDbContext CreateDbContext() => owner.Anonymous();
+        public LosDbContext CreateDbContext() => owner._signedIn is { } role ? owner.As(role) : owner.Anonymous();
     }
 
     private sealed class NoUser : AuthenticationStateProvider

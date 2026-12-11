@@ -31,7 +31,7 @@ public sealed class BounceService(IDbContextFactory<LosDbContext> dbFactory) : I
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var p = await db.Presentations.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == presentationId);
-        if (p is not { Status: "Failed" })
+        if (p is not { Status: "Failed", RequestId: null }) // a failed early / part debit: no charge, no re-presentation
         {
             return;
         }
@@ -60,7 +60,7 @@ public sealed class BounceService(IDbContextFactory<LosDbContext> dbFactory) : I
             });
         }
 
-        var attempts = await db.Presentations.IgnoreQueryFilters().CountAsync(x => x.InstalmentId == inst.Id && x.Status != "Cancelled");
+        var attempts = await db.Presentations.IgnoreQueryFilters().CountAsync(x => x.InstalmentId == inst.Id && x.Status != "Cancelled" && x.RequestId == null);
         var decision = BounceBook.Decide(p.FailureCode, attempts, settings.MaxAttempts, DateOnly.FromDateTime(p.UpdatedAt), DateOnly.FromDateTime(DateTime.UtcNow), settings.RepresentAfterDays);
         if (decision.Action == BounceBook.Escalate && decision.Kind is { } kind
             && !await db.CollectionTasks.IgnoreQueryFilters().AnyAsync(t => t.InstalmentId == inst.Id && t.Kind == kind && t.Status == "Open"))
@@ -84,7 +84,7 @@ public sealed class BounceService(IDbContextFactory<LosDbContext> dbFactory) : I
     {
         var rows = await Open(db.Instalments, allCompanies).AsNoTracking().Where(i => i.Status == "Bounced" && i.LoanAccount!.Status == "Active").ToListAsync();
         var ids = rows.Select(i => i.Id).ToList();
-        var presentations = await Open(db.Presentations, allCompanies).AsNoTracking().Where(p => ids.Contains(p.InstalmentId) && p.Status != "Cancelled").ToListAsync();
+        var presentations = await Open(db.Presentations, allCompanies).AsNoTracking().Where(p => ids.Contains(p.InstalmentId) && p.Status != "Cancelled" && p.RequestId == null).ToListAsync();
         var settings = await Open(db.DigioSettings, allCompanies).AsNoTracking().ToListAsync();
         var list = new List<RepresentItem>();
         foreach (var i in rows)
