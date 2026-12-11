@@ -41,7 +41,7 @@ public static class LoanBackfill
                 continue;
             }
 
-            var account = await LoanAccountService.OpenAsync(db, app, decision.SanctionedAmount ?? 0m, decision.SanctionedRoi ?? 0m, decision.SanctionedTenure ?? 0, first,
+            var account = await LoanAccountService.OpenAsync(db, app, decision.SanctionedAmount ?? 0m, decision.SanctionedRoi ?? -1m, decision.SanctionedTenure ?? 0, first,
                 disbursement?.EmiDayOfMonth ?? app.EmiDayOfMonth, disbursement?.FirstEmiOverride, disbursement?.EmiRoundedTo, nowUtc);
             if (account is null)
             {

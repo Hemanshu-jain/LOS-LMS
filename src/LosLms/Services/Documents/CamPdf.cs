@@ -27,8 +27,8 @@ public static class CamPdf
         var rate = application.Roi ?? 0m;
         var months = application.Tenure ?? 0;
 
-        var emi = LoanMath.Emi(application.LoanAmount, rate, months);
-        var schedule = LoanMath.Schedule(application.LoanAmount, rate, months);
+        var emi = LoanMath.Emi(application.LoanAmount, application.Roi, months);
+        var schedule = application.Roi is null ? [] : LoanMath.Schedule(application.LoanAmount, rate, months);
 
         var onRoad = (cam.AppliedExShowroomCost ?? 0m)
             + (cam.AppliedBodyAccessories ?? 0m)
@@ -112,7 +112,7 @@ public static class CamPdf
                         });
 
                         AddTile(table, "EMI", Money(emi));
-                        AddTile(table, "ROI", rate > 0 ? Percent(rate) : "—");
+                        AddTile(table, "ROI", application.Roi is null ? "—" : Percent(rate));
                         AddTile(table, "Term", months > 0 ? $"{months} mo" : "—");
                         AddTile(table, "LTV", ltv.HasValue ? Percent(ltv.Value) : "—");
                     });
