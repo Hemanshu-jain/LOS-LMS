@@ -36,6 +36,7 @@ public static class CollectLifecycle
 
 /// <summary>DigiCollect e-NACH debits: register one one-time presentation per instalment, confirm it, record the outcome.</summary>
 public sealed partial class DigioCollect(
+    ApiBillingService billing,
     IDbContextFactory<LosDbContext> dbFactory, DigioClient digio, DigioStatusNotifier notifier, IBounceHandler bounces) : IPresentationStarter
 {
     internal static DateOnly TodayIst(DateTime? nowUtc = null) => DateOnly.FromDateTime((nowUtc ?? DateTime.UtcNow).AddHours(5.5));
@@ -53,7 +54,8 @@ public sealed partial class DigioCollect(
         var created = 0;
         foreach (var s in companies)
         {
-            if (digio.Credentials(s.CompanyId) is not { } creds)
+            // Paused for an unpaid bill: make no debit at all, so no attempt is used up and nothing is left to be sent late.
+            if (digio.Credentials(s.CompanyId) is not { } creds || !(await billing.NewWorkAccessAsync(s.CompanyId)).Allowed)
             {
                 continue;
             }
@@ -135,7 +137,10 @@ public sealed partial class DigioCollect(
                 }
             }
 
-            await RegisterAsync(p.CompanyId, p.Id);
+            if ((await billing.NewWorkAccessAsync(p.CompanyId)).Allowed)
+            {
+                await RegisterAsync(p.CompanyId, p.Id);
+            }
         }
 
         return created;
@@ -155,6 +160,11 @@ public sealed partial class DigioCollect(
         if (mandate is not { DigioState: NachLifecycle.Registered, Umrn: { Length: > 0 } umrn })
         {
             return false;
+        }
+
+        if (!(await billing.NewWorkAccessAsync(i.CompanyId)).Allowed)
+        {
+            return false; // stays in the re-presentation queue until the bill is paid
         }
 
         var p = new Presentation

@@ -140,6 +140,7 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
         var to = MonthStartUtc(MonthOf(month).AddMonths(1));
 
         await using var db = await dbFactory.CreateDbContextAsync();
+        // An explicit company is scoped by the Where below, not by who is signed in: background jobs and partner calls have no user.
         var logs = db.ApiUsageLogs.AsNoTracking().Where(l => l.CreatedAt >= from && l.CreatedAt < to);
         if (companyId is { } id)
         {
@@ -192,8 +193,9 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
         var existing = db.ApiInvoices.AsNoTracking().AsQueryable();
         if (companyId is { } id)
         {
-            logs = logs.Where(l => l.CompanyId == id);
-            existing = existing.Where(i => i.CompanyId == id);
+            // an explicit company is scoped by this Where, not by who is signed in: background jobs and partner calls have no user
+            logs = logs.IgnoreQueryFilters().Where(l => l.CompanyId == id);
+            existing = existing.IgnoreQueryFilters().Where(i => i.CompanyId == id);
         }
 
         var have = (await existing.Select(i => new { i.CompanyId, i.PeriodStart }).ToListAsync())
@@ -258,7 +260,7 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
         await EnsureInvoicesAsync(companyId, nowUtc);
 
         await using var db = await dbFactory.CreateDbContextAsync();
-        var unpaid = (await db.ApiInvoices.AsNoTracking()
+        var unpaid = (await db.ApiInvoices.IgnoreQueryFilters().AsNoTracking()
                 .Where(i => i.CompanyId == companyId && i.PaidAt == null)
                 .ToListAsync())
             .OrderBy(i => i.DueDate)
@@ -280,6 +282,10 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
                 "It resumes once the payment is recorded.", first.DueDate, due, claimedAt)
             : new ApiAccess(true, null, first.DueDate, due, claimedAt);
     }
+
+    /// <summary>The gate for starting new Digio work: never closed for a company that pays Digio itself.</summary>
+    public async Task<ApiAccess> NewWorkAccessAsync(int companyId) =>
+        await PaysDigioDirectlyAsync(companyId) ? ApiAccess.Open : await CheckAccessAsync(companyId);
 
     /// <summary>A company's unpaid bills, oldest first — what the payment page lists. Company-scoped.</summary>
     public async Task<IReadOnlyList<ApiInvoice>> UnpaidInvoicesAsync(int companyId, DateTime? nowUtc = null)

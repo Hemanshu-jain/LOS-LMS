@@ -457,7 +457,7 @@ public sealed partial class DigioKyc(DigioClient digio, ApiBillingService billin
     {
         var path = $"/client/kyc/v2/{Uri.EscapeDataString(kid)}/response?detail_response=true";
         const string free = "re-reading a DigiLocker result; billed once per document at completion (UNSURE if Digio bills each read)";
-        var r = await digio.PostAsync(companyId, null, path, new { }, applicationId, free);
+        var r = await digio.SendAsync(new DigioCall(companyId, HttpMethod.Post, path, new { }, ApplicationId: applicationId, Free: free, EvenWhenUnpaid: true)); // a status read
         return r.HttpStatus == 405 ? await digio.GetAsync(companyId, null, path, applicationId, free) : r;
     }
 
