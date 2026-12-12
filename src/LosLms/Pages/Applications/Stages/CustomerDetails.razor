@@ -288,7 +288,7 @@ else
                                                         <option value="@earlier.ApplicationId" selected="@(earlier.ApplicationId == DefaultSource(dedupe).ApplicationId)">@earlier.ApplicationId (@earlier.Status)</option>
                                                     }
                                                 </select>
-                                                <button type="button" class="verify-button" @onclick="() => CopyFromEarlierAsync(party)">Copy details and verified checks from earlier application</button>
+                                                <button type="button" class="verify-button" @onclick="() => CopyFromEarlierAsync(party)">Copy details and checks</button>
                                             </span>
                                         </div>
                                     }
