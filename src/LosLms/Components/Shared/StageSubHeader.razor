@@ -446,6 +446,27 @@
             return;
         }
 
+        // Approving a re-check request IS the Allow re-check grant (it closes the request itself); denying needs the reason. Nothing else to apply.
+        if (stored.RequestType == AdminRequest.RecheckRequest)
+        {
+            var (subject, partyId) = VerificationLock.ParseKey(stored.SubjectKey);
+            var company = await db.Applications.IgnoreQueryFilters().Where(a => a.Id == ApplicationId).Select(a => a.CompanyId).FirstAsync();
+            var recheckRefused = approve
+                ? await VerificationLock.GrantAsync(db, company, ApplicationId, partyId, subject, string.IsNullOrWhiteSpace(note) ? stored.RequestReason : note, Tenant.UserId ?? "", Tenant.DisplayName)
+                : await VerificationLock.DenyAskAsync(db, ApplicationId, partyId, subject, note, Tenant.UserId ?? "");
+            if (recheckRefused is not null)
+            {
+                _reviewErrors[request.Id] = recheckRefused;
+                return;
+            }
+
+            _reviewNotes.Remove(request.Id);
+            await Notifier.NotifyAsync(company);
+            await LoadGateAndRequestsAsync(db);
+            await OnGateChanged.InvokeAsync();
+            return;
+        }
+
         // A payment approval is validated against the file BEFORE the request is marked approved: if the amount or payee is no
         // longer complete, or the payee was not bank-verified and the Admin gave no note, the request stays pending.
         if (stored.RequestType == AdminRequest.DisbursementApproval)

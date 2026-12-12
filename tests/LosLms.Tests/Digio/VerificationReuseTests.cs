@@ -308,6 +308,14 @@ public sealed class VerificationReuseTests : IDisposable
         Assert.Null(await VerificationLock.AskAsync(staffAgain, 1, "NEW", _newParty, "PAN", "raising it again", "staff")); // a denied one does not block a new ask
     }
 
+    [Theory]
+    [InlineData("PAN", 22)]
+    [InlineData("VEHICLE_RC", null)]
+    public void AskAdmin_SubjectKey_RoundTrips(string subject, int? party)
+    {
+        Assert.Equal((subject, party), VerificationLock.ParseKey(VerificationLock.KeyOf(subject, party)));
+    }
+
     [Fact]
     public void AskAdmin_ShowsInTheInboxWithAReadableLabel()
     {

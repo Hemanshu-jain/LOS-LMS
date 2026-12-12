@@ -136,6 +136,12 @@ public static class VerificationLock
 
     public static string KeyOf(string subject, int? partyId) => subject + "|" + partyId;
 
+    public static (string Subject, int? PartyId) ParseKey(string? key)
+    {
+        var parts = (key ?? "").Split('|');
+        return (parts[0], parts.Length > 1 && int.TryParse(parts[1], out var id) ? id : null);
+    }
+
     /// <summary>The request staff raised for this check that no Admin has decided yet (at most one: <see cref="AskAsync"/> refuses a second).</summary>
     public static Task<AdminRequest?> PendingAskAsync(LosDbContext db, string applicationId, int? partyId, string subject)
     {
