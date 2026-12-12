@@ -169,6 +169,14 @@ public class VerificationEvidence
 
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>Set when this verdict was REUSED from an earlier application of the same person (same company): that application, its evidence row and the original check date. No Digio call was made.</summary>
+    [MaxLength(20)]
+    public string? ReusedFromApplicationId { get; set; }
+
+    public long? ReusedFromEvidenceId { get; set; }
+
+    public DateTime? SourceVerifiedAt { get; set; }
+
     /// <summary>True when the inputs the verdict was reached on have changed since: the gate treats it as not verified.</summary>
     public bool IsStaleFor(string? currentFingerprint) =>
         InputFingerprint is not null && currentFingerprint is not null && InputFingerprint != currentFingerprint;

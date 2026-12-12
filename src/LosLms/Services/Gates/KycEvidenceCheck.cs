@@ -67,7 +67,7 @@ public static class KycEvidenceCheck
         {
             var who = string.IsNullOrWhiteSpace(p.FullName) ? p.PartyType : p.FullName;
             if (settings.PanVerify && !Passes(p, "PAN", Fingerprint(p))) { gaps.Add($"PAN ({who})"); }
-            if (settings.DigiLocker && !Passes(p, "AADHAAR", null)) { gaps.Add($"Aadhaar ({who})"); }
+            if (settings.DigiLocker && !Passes(p, "AADHAAR", Fingerprint(p))) { gaps.Add($"Aadhaar ({who})"); }
             if (settings.Aml && !Passes(p, "AML", AmlFingerprint(p))) { gaps.Add($"AML screening ({who})"); }
         }
 

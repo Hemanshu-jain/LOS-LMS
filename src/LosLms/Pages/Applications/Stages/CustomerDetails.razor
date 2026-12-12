@@ -18,6 +18,7 @@
 @inject IJSRuntime JS
 @inject DigioKyc DigioKycService
 @inject DigioClient DigioApi
+@inject TenantContext Tenant
 
 <PageTitle>Customer Details · @ApplicationId</PageTitle>
 
@@ -287,7 +288,7 @@ else
                                                         <option value="@earlier.ApplicationId" selected="@(earlier.ApplicationId == DefaultSource(dedupe).ApplicationId)">@earlier.ApplicationId (@earlier.Status)</option>
                                                     }
                                                 </select>
-                                                <button type="button" class="verify-button" @onclick="() => CopyFromEarlierAsync(party)">Copy details from earlier application</button>
+                                                <button type="button" class="verify-button" @onclick="() => CopyFromEarlierAsync(party)">Copy details and checks</button>
                                             </span>
                                         </div>
                                     }
@@ -1485,7 +1486,24 @@ else
         var chosen = _copyFrom.GetValueOrDefault(party.PartyType);
         var source = result.Earlier.FirstOrDefault(e => e.ApplicationId == chosen) ?? DefaultSource(result);
         PartyDedupeService.CopyBlanks(source.Party, party);
-        await ShowToastAsync($"Blank fields filled from {source.ApplicationId}. Review them, then save.");
+
+        // The same action carries the earlier verified checks. Identifiers are NOT copied: the match needs this party to already hold the PAN/Aadhaar
+        // (that is how the earlier application was found), and they are read from the SAVED row, never from unsaved typing. Name and date of birth come
+        // from the form as just filled; if they are edited before saving, the check goes stale by itself (fingerprint).
+        var reused = 0;
+        if (_application is not null && party.Id > 0)
+        {
+            await Tenant.EnsureLoadedAsync();
+            await using var db = await DbFactory.CreateDbContextAsync();
+            if (await db.Parties.AsNoTracking().FirstOrDefaultAsync(p => p.Id == party.Id && p.ApplicationId == _application.Id) is { } saved)
+            {
+                var production = DigioApi.Credentials(_application.CompanyId)?.Production == true;
+                var person = new ReusePerson(saved.Id, saved.Pan, saved.Aadhaar, party.FullName, party.DateOfBirth);
+                reused = await VerificationReuse.ApplyAllAsync(db, _application.CompanyId, _application.Id, person, production, Tenant.UserId, DateTime.UtcNow);
+            }
+        }
+
+        await ShowToastAsync($"Blank fields filled from {source.ApplicationId}." + (reused > 0 ? $" {reused} earlier check{(reused == 1 ? " is" : "s are")} carried over as verified." : "") + " Review the details, then save.");
     }
 
     private async Task PersistAsync(bool completeStage)
