@@ -95,6 +95,9 @@ public class Application
     /// </summary>
     public bool Disbursed { get; set; }
 
+    /// <summary>Made by the SuperAdmin "Add demo loans" action. It is the only thing "Remove demo loans" deletes by.</summary>
+    public bool IsDemo { get; set; }
+
     // The three columns below are not in the original brief's schema. They back the dashboard's
     // customer column and its sourcing-channel / assigned-officer filters, which would otherwise
     // stop working after the data-source swap. Channel and officer belong to the application

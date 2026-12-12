@@ -907,7 +907,7 @@
         // They (or an admin) can reassign later from the dashboard drawer.
         await Tenant.EnsureLoadedAsync();
 
-        var id = await NextApplicationIdAsync(db, Tenant.CompanyId);
+        var id = await ApplicationIds.NextAsync(db, Tenant.CompanyId);
 
         // Snapshot the creating officer's employee code onto the file (blank until an admin sets it).
         var officerCode = await db.Users
@@ -943,39 +943,6 @@
         Navigation.NavigateTo(await db.LoanAccounts.AnyAsync(a => a.ApplicationId == applicationId)
             ? $"/loans/for/{applicationId}"
             : $"/applications/{applicationId}/customer-details");
-    }
-
-    /// <remarks>
-    /// ponytail: highest-sequence-plus-one. Two officers creating an application in the same
-    /// instant can collide; the fix is a database sequence or retry-on-duplicate-key, which is
-    /// worth adding once this is genuinely multi-user rather than now.
-    /// </remarks>
-    private static async Task<string> NextApplicationIdAsync(LosDbContext db, int? companyId)
-    {
-        // Each company's own unique code prefixes its application ids (e.g. KIS-2026-000001), so the
-        // number is sequential PER COMPANY yet globally unique — the differing prefix keeps two
-        // companies' ids apart, so there is no cross-tenant scan and no duplicate-key collision. Falls
-        // back to LOS only for a user with no company (a SuperAdmin), who does not create client files.
-        var code = companyId is { } id
-            ? await db.Companies.Where(c => c.Id == id).Select(c => c.Code).FirstOrDefaultAsync()
-            : null;
-        code = string.IsNullOrWhiteSpace(code) ? "LOS" : code.ToUpperInvariant();
-
-        var prefix = $"{code}-{DateTime.UtcNow.Year}-";
-
-        var highest = await db.Applications
-            .Where(a => a.Id.StartsWith(prefix))
-            .OrderByDescending(a => a.Id)
-            .Select(a => a.Id)
-            .FirstOrDefaultAsync();
-
-        var next = 1;
-        if (highest is not null && int.TryParse(highest.AsSpan(prefix.Length), out var parsed))
-        {
-            next = parsed + 1;
-        }
-
-        return prefix + next.ToString("D6", CultureInfo.InvariantCulture);
     }
 
     // ---------------------------------------------------------------------

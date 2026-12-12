@@ -5,6 +5,7 @@
 @using Microsoft.EntityFrameworkCore
 @attribute [Authorize(Roles = TenantContext.SuperAdminRole)]
 @inject IDbContextFactory<LosDbContext> DbFactory
+@inject DbContextOptions<LosDbContext> DbOptions
 @inject ActingCompanyStore Store
 @inject TenantContext Tenant
 @inject NavigationManager Nav
@@ -80,6 +81,14 @@
                         <input type="checkbox" checked="@c.PropertyEnabled" @onchange="e => SetPropertyAsync(c.Id, e.Value is true)" />
                         <span>Allow property loans (adds Property security alongside Vehicle)</span>
                     </label>
+                    <details class="sa-demo">
+                        <summary>Demo loans (testing companies only)</summary>
+                        <p class="sa-muted">Adds @DemoLoans.Count fake active loans ("Demo ..." customers, no mandate, nothing sent to Digio or partners) to try the loan page. Remove deletes only those. Type the company code to confirm.</p>
+                        <input aria-label="@($"Company code for {c.Name}")" placeholder="@c.Code" maxlength="20" @bind="_typed[c.Id]" @bind:event="oninput" />
+                        <button type="button" class="sa-copy" disabled="@_busy" @onclick="() => DemoAsync(c.Id, true)">Add demo loans</button>
+                        <button type="button" class="sa-copy" disabled="@_busy" @onclick="() => DemoAsync(c.Id, false)">Remove demo loans</button>
+                        @if (_demoNote.TryGetValue(c.Id, out var note)) { <p role="status">@note</p> }
+                    </details>
                 </div>
             }
         </div>
@@ -118,6 +127,10 @@
     .sa-created { padding: 16px 18px; margin-bottom: 24px; border: 2px solid #1f7a3d; border-radius: 12px; background: #f1faf4; }
     .sa-created dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; margin: 10px 0; }
     .sa-created dt { color: #5b6472; } .sa-created dd { margin: 0; } .sa-created code { font-size: 1.05rem; user-select: all; }
+    .sa-demo { font-size: .8rem; color: #5b6472; }
+    .sa-demo summary { cursor: pointer; }
+    .sa-demo input { padding: 6px 8px; border: 1px solid #cfd5df; border-radius: 6px; margin: 4px 6px 4px 0; }
+    .sa-demo .sa-copy { padding: 6px 10px; margin-top: 4px; }
     .sa-warn { color: #9a3412; font-weight: 600; margin: 10px 0 0; }
     .sa-error { color: #b42318; }
     .sa-open { margin-top: 8px; font-size: .85rem; font-weight: 600; color: #1a1f29; }
@@ -184,6 +197,33 @@
 
     private void DismissCreated() => _created = null;
 
+    private readonly Dictionary<int, string> _typed = new();
+    private readonly Dictionary<int, string> _demoNote = new();
+    private bool _busy;
+
+    /// <summary>SuperAdmin only (the page is): adds or removes the demo loans of one company; the typed company code is the confirmation.</summary>
+    private async Task DemoAsync(int companyId, bool add)
+    {
+        await Tenant.EnsureLoadedAsync();
+        if (!Tenant.IsSuperAdmin) { return; }
+
+        _busy = true;
+        try
+        {
+            var typed = _typed.GetValueOrDefault(companyId) ?? "";
+            var refused = add ? await DemoLoans.AddAsync(DbOptions, companyId, typed) : await DemoLoans.RemoveAsync(DbOptions, companyId, typed);
+            _demoNote[companyId] = refused ?? (add ? $"Added {DemoLoans.Count} demo loans. Open the company to see them." : "Demo loans removed.");
+            if (refused is null)
+            {
+                await Audit.WriteAsync(add ? "demo.added" : "demo.removed", companyId, Tenant.UserId, $"Demo loans {(add ? "added to" : "removed from")} company {companyId} by the vendor");
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     private sealed record CompanyRow(int Id, string Name, string? Code, string? ContactEmail, bool PropertyEnabled);
 
     /// <summary>SuperAdmin only (the page is): switches Property security on or off for one company. Files already on Property keep showing it.</summary>
@@ -217,6 +257,7 @@
             .OrderBy(c => c.Name)
             .Select(c => new CompanyRow(c.Id, c.Name, c.Code, c.ContactEmail, c.PropertyEnabled))
             .ToListAsync();
+        foreach (var c in _companies) { _typed.TryAdd(c.Id, ""); }
     }
 
     private void Open(int companyId)
