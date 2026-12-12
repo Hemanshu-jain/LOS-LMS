@@ -112,12 +112,107 @@ public static class VerificationLock
             return "A re-check is already allowed.";
         }
 
+        var ask = await PendingAskAsync(db, applicationId, partyId, subject);
+        if (ask is not null && ask.RequestedByUserId == adminUserId)
+        {
+            return "Whoever raised a request cannot decide it.";
+        }
+
         db.VerificationRechecks.Add(new VerificationRecheck
         {
             CompanyId = companyId, ApplicationId = applicationId, PartyId = partyId, Subject = subject, Reason = why[..Math.Min(300, why.Length)],
             GrantedByUserId = adminUserId, GrantedByName = adminName is { Length: > 100 } ? adminName[..100] : adminName, GrantedAt = DateTime.UtcNow,
         });
+        if (ask is not null)
+        {
+            await CloseAskAsync(db, ask.Id, AdminRequest.Approved, why, adminUserId);
+        }
+
         await db.SaveChangesAsync();
         return null;
+    }
+
+    // ---- "Ask Admin": staff cannot allow a re-check, so they raise an ordinary Admin request that the Allow re-check form answers ----
+
+    public static string KeyOf(string subject, int? partyId) => subject + "|" + partyId;
+
+    /// <summary>The request staff raised for this check that no Admin has decided yet (at most one: <see cref="AskAsync"/> refuses a second).</summary>
+    public static Task<AdminRequest?> PendingAskAsync(LosDbContext db, string applicationId, int? partyId, string subject)
+    {
+        var key = KeyOf(subject, partyId);
+        return db.AdminRequests.AsNoTracking().FirstOrDefaultAsync(r => r.ApplicationId == applicationId && r.RequestType == AdminRequest.RecheckRequest
+            && r.Status == AdminRequest.Pending && r.SubjectKey == key);
+    }
+
+    /// <summary>Staff ask for a re-check, with a reason. Returns null when raised, else why not. An Admin allows the re-check directly instead.</summary>
+    public static async Task<string?> AskAsync(LosDbContext db, int companyId, string applicationId, int? partyId, string subject, string? reason, string userId)
+    {
+        if (db.IsElevatedUser)
+        {
+            return "An Admin can allow the re-check directly.";
+        }
+
+        var why = reason?.Trim() ?? "";
+        if (why.Length < 5)
+        {
+            return "Give a reason (at least a few words).";
+        }
+
+        var status = await StatusAsync(db, companyId, applicationId, partyId, subject);
+        if (!status.HasResult || status.GrantOpen)
+        {
+            return status.GrantOpen ? "A re-check is already allowed." : "Nothing has been verified yet, so there is nothing to re-check.";
+        }
+
+        if (await PendingAskAsync(db, applicationId, partyId, subject) is not null)
+        {
+            return "A re-check for this is already waiting for an Admin.";
+        }
+
+        db.AdminRequests.Add(new AdminRequest
+        {
+            ApplicationId = applicationId, RequestType = AdminRequest.RecheckRequest, RequestedByUserId = userId, RequestedAt = DateTime.UtcNow,
+            RequestReason = why[..Math.Min(1000, why.Length)], SubjectKey = KeyOf(subject, partyId),
+        });
+        await db.SaveChangesAsync();
+        return null;
+    }
+
+    /// <summary>An Admin says no, with a reason. Whoever raised it cannot decide it. Returns null when denied, else why not.</summary>
+    public static async Task<string?> DenyAskAsync(LosDbContext db, string applicationId, int? partyId, string subject, string? note, string adminUserId)
+    {
+        if (!db.IsElevatedUser)
+        {
+            return "Only an Admin can decide this.";
+        }
+
+        if (await PendingAskAsync(db, applicationId, partyId, subject) is not { } ask)
+        {
+            return "That request is not waiting any more.";
+        }
+
+        if (ask.RequestedByUserId == adminUserId)
+        {
+            return "Whoever raised a request cannot decide it.";
+        }
+
+        var why = note?.Trim() ?? "";
+        if (why.Length < 5)
+        {
+            return "Give the reason for denying.";
+        }
+
+        await CloseAskAsync(db, ask.Id, AdminRequest.Denied, why, adminUserId);
+        await db.SaveChangesAsync();
+        return null;
+    }
+
+    private static async Task CloseAskAsync(LosDbContext db, int requestId, string status, string note, string adminUserId)
+    {
+        var row = await db.AdminRequests.FirstAsync(r => r.Id == requestId);
+        row.Status = status;
+        row.ReviewedByUserId = adminUserId;
+        row.ReviewedAt = DateTime.UtcNow;
+        row.ReviewNote = note[..Math.Min(1000, note.Length)];
     }
 }

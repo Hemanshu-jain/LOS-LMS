@@ -117,6 +117,12 @@ public class AdminRequest
     /// <summary>Move one unpaid EMI's due date (Services/Servicing/DueDateMove.cs). Decided on the loan page.</summary>
     public const string DueDateMove = "DueDateMove";
 
+    /// <summary>
+    /// Staff ask an Admin to allow ONE re-check of a verification that is already on file (Services/Digio/VerificationLock.cs). Subject key =
+    /// "SUBJECT|partyId". Approving it IS the Allow re-check grant; it is decided where that button is, on the stage page.
+    /// </summary>
+    public const string RecheckRequest = "RecheckRequest";
+
     /// <summary>Raised and decided on the loan page, never on a stage page.</summary>
     public static readonly string[] LoanPageTypes = { EarlyCollection, DueDateMove };
 
@@ -141,6 +147,7 @@ public class AdminRequest
         DigioReleaseBypass => "Release without signed agreement / mandate",
         EarlyCollection => "Early / part collection",
         DueDateMove => "Move EMI due date",
+        RecheckRequest => "Re-check a verification",
         RcuReview => "RCU outcome for review",
         DisbursementApproval => "Payment approval (disbursement)",
         ProceedApproval => "Approval to proceed to Verification",

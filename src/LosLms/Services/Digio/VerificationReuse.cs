@@ -89,8 +89,8 @@ public static class VerificationReuse
         foreach (var e in fresh.OrderByDescending(e => e.SourceVerifiedAt ?? e.CreatedAt).ThenByDescending(e => e.Id))
         {
             var source = sources.First(s => s.Id == e.PartyId);
-            // PAN evidence carries the fingerprint it was reached on; Aadhaar evidence does not, so the earlier person's current PAN+name+DOB stands in for it
-            var theirs = subject == "PAN" ? e.InputFingerprint : KycEvidenceCheck.Fingerprint(source);
+            // the fingerprint the check was reached on; a first-hand Aadhaar check has none, so the earlier person's current PAN+name+DOB stands in for it
+            var theirs = e.InputFingerprint ?? (subject == "PAN" ? null : KycEvidenceCheck.Fingerprint(source));
             if (theirs is not null && theirs == mineFingerprint && !string.IsNullOrWhiteSpace(me.Name))
             {
                 return new(new ReuseOffer(subject, e.Id, source.ApplicationId, e.SourceVerifiedAt ?? e.CreatedAt), null);
@@ -114,7 +114,7 @@ public static class VerificationReuse
         {
             CompanyId = companyId, ApplicationId = applicationId, PartyId = me.PartyId, Subject = subject, Verdict = "Verified",
             Summary = Cut($"Reused from {offer.ApplicationId}: {source.Summary}", 300),
-            Environment = source.Environment, InputFingerprint = subject == "PAN" ? me.Fingerprint : null,
+            Environment = source.Environment, InputFingerprint = me.Fingerprint, // Aadhaar too: the gate then treats it as stale if the name/DOB/PAN are edited afterwards,
             DecidedByUserId = userId, CreatedAt = now,
             ReusedFromApplicationId = offer.ApplicationId, ReusedFromEvidenceId = offer.EvidenceId, SourceVerifiedAt = offer.VerifiedAt,
         });

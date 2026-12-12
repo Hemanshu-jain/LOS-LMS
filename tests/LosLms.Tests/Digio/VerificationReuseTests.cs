@@ -221,6 +221,100 @@ public sealed class VerificationReuseTests : IDisposable
         Assert.False(await VerificationLock.TryBeginAsync(db, 1, "NEW", _newParty, "PAN"));
     }
 
+    [Fact]
+    public async Task ReusedAadhaar_IsTiedToTheNameToo_SoAnEditAfterwardsMakesItStale()
+    {
+        using var db = Db();
+        await VerificationReuse.ApplyAsync(db, 1, "NEW", Me(db), "AADHAAR", true, "u", Now);
+        var party = db.Parties.IgnoreQueryFilters().Single(p => p.Id == _newParty);
+        var row = db.VerificationEvidence.IgnoreQueryFilters().Single(e => e.ApplicationId == "NEW" && e.Subject == "AADHAAR");
+        Assert.Equal(KycEvidenceCheck.Fingerprint(party), row.InputFingerprint);
+        Assert.False(row.IsStaleFor(KycEvidenceCheck.Fingerprint(party)));
+        party.DateOfBirth = new DateOnly(1991, 5, 5); // copy abandoned / details changed
+        Assert.True(row.IsStaleFor(KycEvidenceCheck.Fingerprint(party)));
+        // a first-hand DigiLocker row (no fingerprint) is never stale: unchanged behaviour
+        Assert.False(new VerificationEvidence().IsStaleFor(KycEvidenceCheck.Fingerprint(party)));
+    }
+
+    // ---- Ask Admin ----
+
+    private LosDbContext As(string userId, bool admin)
+    {
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId), new(TenantContext.CompanyIdClaim, "1") };
+        if (admin) { claims.Add(new Claim(ClaimTypes.Role, TenantContext.AdminRole)); }
+        var tenant = new TenantContext(new Fixed(new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))), new HttpContextAccessor(), new ActingCompanyStore());
+        tenant.EnsureLoadedAsync().GetAwaiter().GetResult();
+        return new LosDbContext(_options, tenant);
+    }
+
+    private async Task LockedPan()
+    {
+        using var seed = Db();
+        foreach (var who in new[] { "staff", "staff2", "admin" })
+        {
+            seed.Users.Add(new ApplicationUser { Id = who, UserName = who, NormalizedUserName = who.ToUpperInvariant(), DisplayName = who, CompanyId = 1 });
+        }
+
+        seed.SaveChanges();
+        await VerificationReuse.ApplyAsync(seed, 1, "NEW", Me(seed), "PAN", true, "staff", Now);
+    }
+
+    [Fact]
+    public async Task AskAdmin_StaffRaiseOneRequestPerCheck_AndAnAdminGrantAnswersIt()
+    {
+        await LockedPan();
+        using (var staff = As("staff", false))
+        {
+            Assert.Contains("reason", await VerificationLock.AskAsync(staff, 1, "NEW", _newParty, "PAN", "no", "staff"));
+            Assert.Null(await VerificationLock.AskAsync(staff, 1, "NEW", _newParty, "PAN", "name was misspelt", "staff"));
+            Assert.Contains("already waiting", await VerificationLock.AskAsync(staff, 1, "NEW", _newParty, "PAN", "asking again", "staff2")); // one pending per check
+            Assert.Contains("nothing to re-check", await VerificationLock.AskAsync(staff, 1, "NEW", _newParty, "AML", "never checked", "staff"));
+        }
+
+        using (var admin = As("admin", true))
+        {
+            var ask = await db(admin);
+            Assert.Equal(AdminRequest.RecheckRequest, ask.RequestType);
+            Assert.Equal("PAN|" + _newParty, ask.SubjectKey);
+            Assert.Equal("staff", ask.RequestedByUserId);
+            Assert.Contains("An Admin can allow", await VerificationLock.AskAsync(admin, 1, "NEW", _newParty, "PAN", "admins grant directly", "admin"));
+
+            Assert.Null(await VerificationLock.GrantAsync(admin, 1, "NEW", _newParty, "PAN", "name was misspelt", "admin", "admin")); // the same grant
+            var closed = admin.AdminRequests.Single();
+            Assert.Equal(AdminRequest.Approved, closed.Status);
+            Assert.Equal("admin", closed.ReviewedByUserId);
+        }
+
+        using var after = Db();
+        Assert.True(await VerificationLock.TryBeginAsync(after, 1, "NEW", _newParty, "PAN")); // staff can now run it, once
+    }
+
+    private static Task<AdminRequest> db(LosDbContext c) => c.AdminRequests.SingleAsync();
+
+    [Fact]
+    public async Task AskAdmin_TheRequesterCannotDecideIt_AndADenialNeedsAReason()
+    {
+        await LockedPan();
+        using (var staff = As("staff", false)) { Assert.Null(await VerificationLock.AskAsync(staff, 1, "NEW", _newParty, "PAN", "please allow it", "staff")); }
+
+        using var admin = As("admin", true);
+        Assert.Contains("cannot decide", await VerificationLock.GrantAsync(admin, 1, "NEW", _newParty, "PAN", "my own request", "staff", null)); // requester id
+        Assert.Contains("cannot decide", await VerificationLock.DenyAskAsync(admin, "NEW", _newParty, "PAN", "no thanks", "staff"));
+        Assert.Contains("reason", await VerificationLock.DenyAskAsync(admin, "NEW", _newParty, "PAN", " ", "admin"));
+        Assert.Null(await VerificationLock.DenyAskAsync(admin, "NEW", _newParty, "PAN", "the name is right", "admin"));
+        Assert.Equal(AdminRequest.Denied, (await db(admin)).Status);
+        Assert.False((await VerificationLock.StatusAsync(admin, 1, "NEW", _newParty, "PAN")).GrantOpen);
+        using var staffAgain = As("staff", false);
+        Assert.Null(await VerificationLock.AskAsync(staffAgain, 1, "NEW", _newParty, "PAN", "raising it again", "staff")); // a denied one does not block a new ask
+    }
+
+    [Fact]
+    public void AskAdmin_ShowsInTheInboxWithAReadableLabel()
+    {
+        Assert.Equal("Re-check a verification", AdminRequest.LabelFor(AdminRequest.RecheckRequest));
+        Assert.True(AdminRequest.RecheckRequest.Length <= 30); // RequestType column: no migration needed
+    }
+
     private LosDbContext Db()
     {
         var tenant = new TenantContext(new NoUser(), new HttpContextAccessor(), new ActingCompanyStore());
@@ -232,6 +326,11 @@ public sealed class VerificationReuseTests : IDisposable
     {
         SqliteConnection.ClearAllPools();
         File.Delete(_file);
+    }
+
+    private sealed class Fixed(ClaimsPrincipal user) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(user));
     }
 
     private sealed class NoUser : AuthenticationStateProvider

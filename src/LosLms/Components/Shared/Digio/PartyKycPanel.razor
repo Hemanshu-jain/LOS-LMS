@@ -37,7 +37,7 @@
             {
                 <div class="dg-row">
                     <span>Aadhaar</span>
-                    <VerifyBadge Info="@BadgeFor(_dl, "AADHAAR", null)" />
+                    <VerifyBadge Info="@BadgeFor(_dl, "AADHAAR", KycEvidenceCheck.FingerprintOf(Pan, FullName, Dob))" />
                     @ReuseNote("AADHAAR")
                     @if (!_settings.PanVerify)
                     {
@@ -150,7 +150,7 @@
     private RenderFragment<string> ReuseNote => subject => @<text>
         @if (Latest(subject) is { ReusedFromApplicationId: not null } used)
         {
-            <span class="dg-muted">Verified on @((used.SourceVerifiedAt ?? used.CreatedAt).ToLocalTime().ToString("d MMM yyyy")) from @used.ReusedFromApplicationId</span>
+            <span class="dg-muted">Reused from @used.ReusedFromApplicationId</span>
         }
         else if (_reuse.GetValueOrDefault(subject) is { } r)
         {

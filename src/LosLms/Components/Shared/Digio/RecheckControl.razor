@@ -1,9 +1,11 @@
 @using LosLms.Data
+@using LosLms.Models
 @using LosLms.Services
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject TenantContext Tenant
 @inject ILogger<RecheckControl> Log
+@inject AdminRequestNotifier Notifier
 
 @* The Admin-only "Allow re-check" for a check that is already on file. It needs a reason, is audited (VerificationRecheck) and grants exactly
    ONE more run; the officer's button re-enables for that run only. Everyone else sees a short note while a re-check is open and nothing otherwise. *@
@@ -15,14 +17,41 @@
     }
     else if (_status.HasResult && _admin)
     {
+        @if (_ask is not null)
+        {
+            <span class="dg-muted">Asked by @_askerName: @_ask.RequestReason</span>
+        }
+
         @if (!_open)
         {
-            <button type="button" class="verify-button" @onclick="() => _open = true">Allow re-check</button>
+            <button type="button" class="verify-button" @onclick="OpenForm">Allow re-check</button>
         }
         else
         {
             <input class="field-input" style="max-width:260px" maxlength="300" placeholder="Why is a re-check needed?" aria-label="Reason" @bind="_reason" @bind:event="oninput" />
             <button type="button" class="verify-button" @onclick="GrantAsync">Allow one re-check</button>
+            @if (_ask is not null)
+            {
+                <button type="button" class="verify-button" @onclick="DenyAsync" title="Uses the box as your reason for saying no">Deny request</button>
+            }
+            <button type="button" class="verify-button" @onclick="() => _open = false">Cancel</button>
+        }
+    }
+
+    else if (_status.HasResult && !_admin)
+    {
+        @if (_ask is not null)
+        {
+            <span class="dg-muted">Asked an Admin to allow a re-check.</span>
+        }
+        else if (!_open)
+        {
+            <button type="button" class="verify-button" @onclick="() => _open = true">Ask Admin</button>
+        }
+        else
+        {
+            <input class="field-input" style="max-width:260px" maxlength="300" placeholder="Why is a re-check needed?" aria-label="Reason" @bind="_reason" @bind:event="oninput" />
+            <button type="button" class="verify-button" @onclick="AskAsync">Send request</button>
             <button type="button" class="verify-button" @onclick="() => _open = false">Cancel</button>
         }
     }
@@ -44,6 +73,8 @@
 
     private LockStatus _status = LockStatus.Open;
     private bool _loaded, _admin, _open;
+    private AdminRequest? _ask;
+    private string? _askerName;
     private string? _reason, _error;
 
     protected override async Task OnParametersSetAsync()
@@ -54,6 +85,8 @@
         {
             await using var db = await DbFactory.CreateDbContextAsync();
             _status = await VerificationLock.StatusAsync(db, CompanyId, ApplicationId, PartyId, Subject);
+            _ask = await VerificationLock.PendingAskAsync(db, ApplicationId, PartyId, Subject);
+            _askerName = _ask is null ? null : await db.Users.AsNoTracking().Where(u => u.Id == _ask.RequestedByUserId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? "staff";
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -61,6 +94,38 @@
         }
 
         _loaded = true;
+    }
+
+    private void OpenForm()
+    {
+        _open = true;
+        _reason ??= _ask?.RequestReason;
+    }
+
+    private async Task AskAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _error = await VerificationLock.AskAsync(db, CompanyId, ApplicationId, PartyId, Subject, _reason, Tenant.UserId ?? "");
+        if (_error is null)
+        {
+            _open = false;
+            _reason = null;
+            await OnParametersSetAsync();
+            await Notifier.NotifyAsync(CompanyId);
+        }
+    }
+
+    private async Task DenyAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _error = await VerificationLock.DenyAskAsync(db, ApplicationId, PartyId, Subject, _reason, Tenant.UserId ?? "");
+        if (_error is null)
+        {
+            _open = false;
+            _reason = null;
+            await OnParametersSetAsync();
+            await Notifier.NotifyAsync(CompanyId);
+        }
     }
 
     private async Task GrantAsync()
@@ -73,6 +138,7 @@
             _open = false;
             _reason = null;
             await OnParametersSetAsync();
+            await Notifier.NotifyAsync(CompanyId);
             await OnGranted.InvokeAsync();
         }
     }
