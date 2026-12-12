@@ -300,9 +300,9 @@ public static class IdentitySeeder
 
     /// <summary>
     /// Points the seeded applications at the real user records. The seed data carries the officer as
-    /// a name string only, which is what this resolves.
+    /// a name string only, which is what this resolves — among the application's own company's users, and only when the name is one person there.
     /// </summary>
-    private static async Task LinkSeededApplicationsAsync(IServiceProvider scopedServices)
+    internal static async Task LinkSeededApplicationsAsync(IServiceProvider scopedServices)
     {
         var options = scopedServices.GetRequiredService<DbContextOptions<LosDbContext>>();
 
@@ -310,9 +310,8 @@ public static class IdentitySeeder
         // the rows it is here to fix.
         await using var db = new LosDbContext(options, TenantContext.ForSeeding());
 
-        var usersByName = await db.Users
-            .Select(u => new { u.Id, u.DisplayName })
-            .ToDictionaryAsync(u => u.DisplayName, u => u.Id);
+        var users = (await db.Users.Select(u => new { u.Id, u.DisplayName, u.CompanyId }).ToListAsync())
+            .ToLookup(u => (u.CompanyId, u.DisplayName), u => u.Id);
 
         var unlinked = await db.Applications
             .Where(a => a.AssignedOfficerId == null && a.AssignedOfficer != null)
@@ -320,9 +319,10 @@ public static class IdentitySeeder
 
         foreach (var application in unlinked)
         {
-            if (usersByName.TryGetValue(application.AssignedOfficer!, out var userId))
+            var matches = users[(application.CompanyId, application.AssignedOfficer!)].Take(2).ToList();
+            if (matches.Count == 1)
             {
-                application.AssignedOfficerId = userId;
+                application.AssignedOfficerId = matches[0];
             }
         }
 

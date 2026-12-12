@@ -63,9 +63,9 @@ public static class DemoSeedData
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         await EnsureDemoOfficersAsync(userManager);
 
-        var officerIds = await db.Users
-            .Where(u => u.CompanyId == LosDbContext.SeedCompanyId)
-            .ToDictionaryAsync(u => u.DisplayName, u => u.Id);
+        // a name two users share is left unassigned rather than throwing
+        var officerIds = (await db.Users.Where(u => u.CompanyId == LosDbContext.SeedCompanyId).ToListAsync())
+            .GroupBy(u => u.DisplayName).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().Id);
 
         var today = DateOnly.FromDateTime(DateTime.Today);
 
