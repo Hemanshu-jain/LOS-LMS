@@ -549,6 +549,9 @@ namespace LosLms.Migrations
                     b.Property<DateOnly?>("FirstEmiDate")
                         .HasColumnType("date");
 
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<decimal>("LoanAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
