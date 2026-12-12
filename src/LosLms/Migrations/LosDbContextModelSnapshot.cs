@@ -4455,9 +4455,19 @@ namespace LosLms.Migrations
                     b.Property<int?>("PartyId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ReusedFromApplicationId")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<long?>("ReusedFromEvidenceId")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal?>("Score")
                         .HasPrecision(6, 2)
                         .HasColumnType("decimal(6,2)");
+
+                    b.Property<DateTime?>("SourceVerifiedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<string>("Subject")
                         .IsRequired()

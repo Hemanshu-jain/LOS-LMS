@@ -27,6 +27,7 @@
                 <div class="dg-row">
                     <span>PAN</span>
                     <VerifyBadge Info="@BadgeFor(null, "PAN", KycEvidenceCheck.FingerprintOf(Pan, FullName, Dob))" />
+                    @ReuseNote("PAN")
                     <VerifyButton Label="Verify PAN only" DisabledReason="@PanReason" OnClick="VerifyPanAsync" />
                     <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="PAN" OnGranted="OnParametersSetAsync" />
                 </div>
@@ -37,6 +38,7 @@
                 <div class="dg-row">
                     <span>Aadhaar</span>
                     <VerifyBadge Info="@BadgeFor(_dl, "AADHAAR", null)" />
+                    @ReuseNote("AADHAAR")
                     @if (!_settings.PanVerify)
                     {
                         <span>PAN</span>
@@ -130,7 +132,48 @@
             }
         }
 
+        _reuse.Clear();
+        if (PartyId > 0 && await db.Parties.AsNoTracking().FirstOrDefaultAsync(p => p.Id == PartyId) is { } row)
+        {
+            foreach (var subject in VerificationReuse.Subjects)
+            {
+                _reuse[subject] = await VerificationReuse.FindAsync(db, CompanyId, ApplicationId, ReusePerson.Of(row), subject, _production, DateTime.UtcNow);
+            }
+        }
+
         _loaded = true;
+    }
+
+    private readonly Dictionary<string, ReuseResult> _reuse = new();
+
+    /// <summary>"Verified on 3 Mar 2026 from KIS-... [Use this]" when an earlier check can be used; the small note when it cannot; the source of a check already reused.</summary>
+    private RenderFragment<string> ReuseNote => subject => @<text>
+        @if (Latest(subject) is { ReusedFromApplicationId: not null } used)
+        {
+            <span class="dg-muted">Verified on @((used.SourceVerifiedAt ?? used.CreatedAt).ToLocalTime().ToString("d MMM yyyy")) from @used.ReusedFromApplicationId</span>
+        }
+        else if (_reuse.GetValueOrDefault(subject) is { } r)
+        {
+            @if (r.Offer is { } o)
+            {
+                <span class="dg-muted">Verified on @o.VerifiedAt.ToLocalTime().ToString("d MMM yyyy") from @o.ApplicationId</span>
+                <button type="button" class="verify-button" @onclick="() => UseEarlierAsync(subject)">Use this</button>
+            }
+            else if (r.Note is not null)
+            {
+                <span class="dg-muted">@r.Note</span>
+            }
+        }
+    </text>;
+
+    private async Task UseEarlierAsync(string subject)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var party = await db.Parties.AsNoTracking().FirstOrDefaultAsync(p => p.Id == PartyId && p.ApplicationId == ApplicationId);
+        var offer = party is null ? null : await VerificationReuse.ApplyAsync(db, CompanyId, ApplicationId, ReusePerson.Of(party), subject, _production, Tenant.UserId, DateTime.UtcNow);
+        await Done(offer is null
+            ? new(null, "That earlier check can no longer be used. Verify again.")
+            : new("Verified", $"Used the earlier check from {offer.ApplicationId}; nothing was sent to Digio."));
     }
 
     private VerificationEvidence? Latest(string subject) => _evidence.Where(e => e.Subject == subject).OrderByDescending(e => e.Id).FirstOrDefault();

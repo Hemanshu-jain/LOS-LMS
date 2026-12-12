@@ -32,7 +32,7 @@ public static class VerificationLock
     {
         var evidence = await db.VerificationEvidence.IgnoreQueryFilters().AsNoTracking()
             .Where(e => e.CompanyId == companyId && e.ApplicationId == applicationId && e.PartyId == partyId && e.Subject == subject && Counts.Contains(e.Verdict))
-            .OrderByDescending(e => e.Id).Select(e => new { e.CreatedAt, e.Verdict }).FirstOrDefaultAsync();
+            .OrderByDescending(e => e.Id).Select(e => new { CreatedAt = e.SourceVerifiedAt ?? e.CreatedAt, e.Verdict }).FirstOrDefaultAsync();
         DateTime? when = evidence?.CreatedAt;
         var verdict = evidence?.Verdict;
 
