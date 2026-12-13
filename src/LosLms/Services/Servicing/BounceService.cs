@@ -61,7 +61,7 @@ public sealed class BounceService(IDbContextFactory<LosDbContext> dbFactory) : I
         }
 
         var attempts = await db.Presentations.IgnoreQueryFilters().CountAsync(x => x.InstalmentId == inst.Id && x.Status != "Cancelled" && x.RequestId == null);
-        var decision = BounceBook.Decide(p.FailureCode, attempts, settings.MaxAttempts, DateOnly.FromDateTime(p.UpdatedAt), DateOnly.FromDateTime(DateTime.UtcNow), settings.RepresentAfterDays);
+        var decision = BounceBook.Decide(p.FailureCode, attempts, settings.MaxAttempts, DigioCollect.TodayIst(p.UpdatedAt), DigioCollect.TodayIst(), settings.RepresentAfterDays);
         if (decision.Action == BounceBook.Escalate && decision.Kind is { } kind
             && !await db.CollectionTasks.IgnoreQueryFilters().AnyAsync(t => t.InstalmentId == inst.Id && t.Kind == kind && t.Status == "Open"))
         {
@@ -96,7 +96,7 @@ public sealed class BounceService(IDbContextFactory<LosDbContext> dbFactory) : I
             }
 
             var s = settings.FirstOrDefault(x => x.CompanyId == i.CompanyId) ?? new DigioSettings();
-            var d = BounceBook.Decide(last.FailureCode, mine.Count, s.MaxAttempts, DateOnly.FromDateTime(last.UpdatedAt), today, s.RepresentAfterDays);
+            var d = BounceBook.Decide(last.FailureCode, mine.Count, s.MaxAttempts, DigioCollect.TodayIst(last.UpdatedAt), today, s.RepresentAfterDays);
             if (d.Action == BounceBook.Represent && (!dueOnly || d.EarliestOn <= today))
             {
                 list.Add(new RepresentItem(i, last, d, mine.Count));
@@ -158,7 +158,7 @@ public sealed class RepresentationJob(IServiceScopeFactory scopes, ILogger<Repre
             using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
             do
             {
-                try { await RunOnceAsync(DateOnly.FromDateTime(DateTime.UtcNow)); }
+                try { await RunOnceAsync(DigioCollect.TodayIst()); }
                 catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Re-presentation run failed; will retry"); }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

@@ -204,7 +204,7 @@ else
                                                         @foreach (var remark in RemarksFor(doc.Id))
                                                         {
                                                             <div class="remark-entry">
-                                                                <span class="remark-date">@remark.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                                                                <span class="remark-date">@remark.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
                                                                 — @remark.Text
                                                             </div>
                                                         }
@@ -575,7 +575,7 @@ else
 
     /// <summary>When Digio verified this PAN / Aadhaar (so no scan is needed); null if it has not been.</summary>
     private DateTime? VerifiedOnDate(string partyType, string documentType) =>
-        _verifiedOn.TryGetValue((partyType, documentType), out var on) ? on : null;
+        _verifiedOn.TryGetValue((partyType, documentType), out var on) ? on.ToLocalTime() : null;
 
     private DateTime? UploadDateFor(string partyType, string documentType)
     {
@@ -586,12 +586,12 @@ else
 
         if (!IsPartySourced(documentType))
         {
-            return _docs[partyType][documentType].UploadDate;
+            return _docs[partyType][documentType].UploadDate?.ToLocalTime();
         }
 
         return FilePathFor(partyType, documentType) is null
             ? null
-            : _parties.GetValueOrDefault(partyType)?.UpdatedAt;
+            : _parties.GetValueOrDefault(partyType)?.UpdatedAt.ToLocalTime();
     }
 
     /// <remarks>
@@ -684,7 +684,7 @@ else
         {
             DocumentId = documentId,
             Text = text.Trim(),
-            CreatedAt = DateTime.Now,
+            CreatedAt = DateTime.UtcNow,
         });
 
         _remarkDrafts[documentId] = string.Empty;
@@ -853,7 +853,7 @@ else
                 .FirstAsync(d => d.Id == _docs[partyType][documentType].Id);
 
             document.FilePath = relativePath;
-            document.UploadDate = DateTime.Now;
+            document.UploadDate = DateTime.UtcNow;
 
             if (documentType == "Address")
             {

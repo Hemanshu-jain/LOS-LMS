@@ -104,7 +104,7 @@
                         <tr>
                             <td><a href="/loans/@t.LoanAccountId">@LoanNo(t.LoanAccountId)</a></td>
                             <td>@t.Reason</td>
-                            <td>@t.CreatedAt.ToString("d MMM", CultureInfo.InvariantCulture)</td>
+                            <td>@t.CreatedAt.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture)</td>
                             <td>
                                 <input class="field-input" placeholder="What was done" maxlength="300" @bind="_notes[t.Id]" @bind:event="oninput" />
                                 <button type="button" class="verify-button" @onclick="() => ResolveAsync(t.Id)">Done</button>
@@ -147,7 +147,7 @@
                     @foreach (var c in _checks)
                     {
                         <tr class="@(c.MismatchCount > 0 ? "loan-overdue" : null)">
-                            <td>@c.CheckedAt.ToString("d MMM HH:mm", CultureInfo.InvariantCulture) UTC</td><td>@c.Cid</td><td>@c.TxnCount</td><td>@Money(c.DigioTotal)</td><td>@Money(c.OurTotal)</td>
+                            <td>@c.CheckedAt.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture)</td><td>@c.Cid</td><td>@c.TxnCount</td><td>@Money(c.DigioTotal)</td><td>@Money(c.OurTotal)</td>
                             <td>@(c.MismatchCount == 0 ? "Agrees" : c.Detail)</td>
                         </tr>
                     }
@@ -189,7 +189,7 @@
     private async Task LoadAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DigioCollect.TodayIst();
         var active = db.Instalments.AsNoTracking().Where(i => i.LoanAccount!.Status == "Active");
         _due = await active.Where(i => i.Status == "Due" && i.DueDate >= today && i.DueDate <= today.AddDays(3)).OrderBy(i => i.DueDate).Take(200).ToListAsync();
         _today = await db.Presentations.AsNoTracking().Where(p => p.SettlementDate == today && p.Status != "Cancelled").Take(200).ToListAsync();

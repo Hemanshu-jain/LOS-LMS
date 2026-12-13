@@ -15,7 +15,7 @@ public static class DocumentNames
     public const string Cam = "CAM";
 
     public static string For(string applicationNo, string? applicantName, DateTime applicationDate, string docType) =>
-        $"{Safe(applicantName, "Customer")}_{applicationDate:yyyy-MM-dd}_{Safe(applicationNo, "Application")}_{Safe(docType, "Document")}.pdf";
+        $"{Safe(applicantName, "Customer")}_{applicationDate.AddMinutes(330):yyyy-MM-dd}_{Safe(applicationNo, "Application")}_{Safe(docType, "Document")}.pdf";
 
     /// <summary>Letters and digits kept, every other run collapsed to a single hyphen, ends trimmed; <paramref name="fallback"/> when nothing is left.</summary>
     public static string Safe(string? text, string fallback)

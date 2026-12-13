@@ -416,7 +416,7 @@ public sealed partial class DigioKyc(DigioClient digio, ApiBillingService billin
             if (await SavePhotoAsync(party, Str(aadhaar, "image")) is not null) { aadhaarSummary += "; photo saved"; }
 
             party.AadhaarVerified = true;
-            party.AadhaarGeneratedOn = DateOnly.FromDateTime(DateTime.UtcNow);
+            party.AadhaarGeneratedOn = ApiBillingService.TodayIst();
 
             // The PAN comes from the same DigiLocker answer (a government-issued document), so no PAN verification call or charge.
             if (Str(panDoc, "id_number")?.Trim().ToUpperInvariant() is { Length: > 0 } panNo)
