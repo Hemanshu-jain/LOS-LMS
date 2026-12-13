@@ -287,7 +287,7 @@ else
                                         <div class="report-current">
                                             <div class="report-file">@Path.GetFileName(current.FilePath)</div>
                                             <div class="report-date">
-                                                Uploaded @(current.UploadedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—")
+                                                Uploaded @(current.UploadedAt?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—")
                                             </div>
                                         </div>
                                         <button type="button" class="report-view"
@@ -327,7 +327,7 @@ else
                                                         <span class="history-awaiting">Awaiting upload</span>
                                                     }
                                                     <span class="history-date">
-                                                        · @report.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                                        · @report.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                                                     </span>
                                                     @if (!string.IsNullOrWhiteSpace(report.Note))
                                                     {
@@ -748,7 +748,7 @@ else
             return;
         }
 
-        _preview = (url, Path.GetFileName(report.FilePath!), report.UploadedAt);
+        _preview = (url, Path.GetFileName(report.FilePath!), report.UploadedAt?.ToLocalTime());
     }
 
     /// <summary>Turns a stored relative path into a URL the /files endpoint serves.</summary>
@@ -834,7 +834,7 @@ else
         }
 
         current.FilePath = relativePath;
-        current.UploadedAt = DateTime.Now;
+        current.UploadedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
         await LoadAsync(db);

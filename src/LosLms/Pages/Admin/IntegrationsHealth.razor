@@ -31,7 +31,7 @@
             </div>
 
             <p class="ih-muted">
-                Last webhook received: @(_h.LastWebhook is { } w ? w.ToString("d MMM yyyy, HH:mm") + " UTC" : "none yet").
+                Last webhook received: @(_h.LastWebhook is { } w ? w.ToLocalTime().ToString("d MMM yyyy, HH:mm") : "none yet").
                 Environment: @(_h.Environments.Count == 0 ? "no Digio keys saved" : string.Join(", ", _h.Environments)).
                 <a href="/admin/api-usage">API usage and bills</a>
             </p>
@@ -49,7 +49,7 @@
                     @foreach (var f in _h.Failed)
                     {
                         <tr>
-                            <td>@f.ReceivedAt.ToString("d MMM HH:mm")</td>
+                            <td>@f.ReceivedAt.ToLocalTime().ToString("d MMM HH:mm")</td>
                             <td>@f.Event</td>
                             <td>@f.Attempts</td>
                             <td>@f.LastError</td>
@@ -72,7 +72,7 @@
                     <tbody>
                     @foreach (var r in _h.Stuck)
                     {
-                        <tr><td>@r.RequestedAt.ToString("d MMM HH:mm")</td><td>@r.Operation.Replace('_', ' ')</td><td>@r.ApplicationId</td><td>@r.Status</td></tr>
+                        <tr><td>@r.RequestedAt.ToLocalTime().ToString("d MMM HH:mm")</td><td>@r.Operation.Replace('_', ' ')</td><td>@r.ApplicationId</td><td>@r.Status</td></tr>
                     }
                     </tbody>
                 </table>

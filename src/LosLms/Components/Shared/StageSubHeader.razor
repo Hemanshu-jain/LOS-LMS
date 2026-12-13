@@ -116,7 +116,7 @@
                     </span>
                     <span class="admin-review-meta">
                         requested by @(_requesterNames.GetValueOrDefault(r.RequestedByUserId ?? string.Empty) ?? "—")
-                        on @r.RequestedAt.ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture)
+                        on @r.RequestedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture)
                     </span>
                     @if (!string.IsNullOrWhiteSpace(r.RequestReason))
                     {
@@ -329,7 +329,7 @@
             .FirstOrDefaultAsync();
 
         _rejectedReason = latest?.Reason;
-        _rejectedOn = latest is null ? null : DateOnly.FromDateTime(latest.RejectedAt);
+        _rejectedOn = latest is null ? null : DateOnly.FromDateTime(latest.RejectedAt.ToLocalTime());
     }
 
     /// <summary>

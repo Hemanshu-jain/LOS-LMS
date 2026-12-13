@@ -21,7 +21,7 @@ public static class ApplicationIds
             : null;
         code = string.IsNullOrWhiteSpace(code) ? "LOS" : code.ToUpperInvariant();
 
-        var prefix = $"{code}-{DateTime.UtcNow.Year}-";
+        var prefix = $"{code}-{ApiBillingService.TodayIst().Year}-";
         var highest = await db.Applications.IgnoreQueryFilters()
             .Where(a => a.Id.StartsWith(prefix))
             .OrderByDescending(a => a.Id)

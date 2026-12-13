@@ -262,7 +262,7 @@ else
                                                        wwwroot, so serving them back needs an authenticated endpoint
                                                        that does not exist yet. *@
                                                     <td class="cell-file">@Display(Path.GetFileName(current.FilePath))</td>
-                                                    <td class="cell-muted">@current.UploadedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                                                    <td class="cell-muted">@current.UploadedOn.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
                                                     <td><span class="chip">Not configured</span></td>
                                                     <td>
                                                         <button type="button" class="remove-link"

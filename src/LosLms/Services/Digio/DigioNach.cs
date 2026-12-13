@@ -128,7 +128,7 @@ public sealed class DigioNachService(
     public async Task<(List<NachBank>? Banks, string? Error)> BanksAsync(int companyId, string mode = "API")
     {
         var key = $"{companyId}:{mode}";
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TodayIst();
         if (BankCache.TryGetValue(key, out var hit) && hit.Day == today)
         {
             return (hit.Banks, null);
