@@ -523,7 +523,14 @@ app.Use(async (context, next) =>
 });
 
 app.UseDefaultFiles(); // /docs/ -> /docs/index.html
-app.UseStaticFiles();
+// Files asked for with ?v=<build> (see App.razor) change their URL on every build, so the browser may keep them for good.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = c =>
+    {
+        if (c.Context.Request.Query.ContainsKey("v")) { c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"; }
+    },
+});
 app.UseRateLimiter();
 
 // "Connect to LOS-LMS" token endpoints (/oauth/*): server-to-server from partner software, so a terminal
