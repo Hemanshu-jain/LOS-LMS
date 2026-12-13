@@ -27,6 +27,7 @@ public static partial class PartnerLoanApi
         api.MapPost("/receipts", PostReceiptAsync).RequireAuthorization(WritePolicy);
         api.MapDelete("/receipts/{**externalReceiptId}", ReverseReceiptAsync).RequireAuthorization(WritePolicy);
         api.MapGet("/loan-events", LoanEventsAsync).RequireAuthorization(ReadPolicy);
+        MapDateChanges(api);
     }
 
     /// <summary>The calling app and when this company first connected it. A reconnect keeps the original date.</summary>

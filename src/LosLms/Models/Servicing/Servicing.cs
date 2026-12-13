@@ -230,6 +230,39 @@ public class LoanCharge
 }
 
 /// <summary>
+/// One list of new EMI dates a partner app sent, kept so a repeat of its id gets the same answer. Whether it is pending, approved or
+/// denied is the linked <see cref="AdminRequest"/>'s status.
+/// </summary>
+public class PartnerDateChange
+{
+    public int Id { get; set; }
+
+    public int CompanyId { get; set; }
+
+    [MaxLength(40)]
+    public string ClientId { get; set; } = string.Empty;
+
+    [MaxLength(120)]
+    public string PartnerName { get; set; } = string.Empty;
+
+    [MaxLength(60)]
+    public string ExternalChangeId { get; set; } = string.Empty;
+
+    [MaxLength(30)]
+    public string LoanAccountNo { get; set; } = string.Empty;
+
+    /// <summary>"instalmentNo|new|old;…" (DueDateMove.Encode), at most 360 EMIs.</summary>
+    [MaxLength(10000)]
+    public string Changes { get; set; } = string.Empty;
+
+    public int AdminRequestId { get; set; }
+
+    public AdminRequest? AdminRequest { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
 /// One thing that happened to a loan account, in order (<see cref="Id"/> is the partner's read cursor). Written by LosDbContext itself
 /// whenever a receipt, bounce, charge or closure is saved, so no write path can forget it.
 /// </summary>
