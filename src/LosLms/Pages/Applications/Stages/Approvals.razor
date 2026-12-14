@@ -12,6 +12,7 @@
 @inject TenantContext Tenant
 @inject AdminRequestNotifier Notifier
 @inject DigioAsset Kyb
+@inject IJSRuntime JS
 
 <PageTitle>Approvals · @ApplicationId</PageTitle>
 
@@ -654,6 +655,7 @@ else
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
+                await JS.InvokeVoidAsync("losUnsaved.clear");
             })), TimeSpan.FromSeconds(8));
         }
     }
@@ -1069,6 +1071,7 @@ else
         decision.SanctionConfirmedAt = null;
 
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         Navigation.NavigateTo($"/applications/{ApplicationId}/{target.Route}");
     }
@@ -1086,6 +1089,7 @@ else
             await using var saveDb = await DbFactory.CreateDbContextAsync();
             await PersistAsync(saveDb);
             await saveDb.SaveChangesAsync();
+            await JS.InvokeVoidAsync("losUnsaved.clear");
         });
         await OnParametersSetAsync();
     }
@@ -1133,6 +1137,7 @@ else
         decision.RecommenderUserId ??= _application.AssignedOfficerId ?? Tenant.UserId;
         decision.RecommenderDate ??= DateOnly.FromDateTime(DateTime.Today);
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         var raised = await GateCheckService.RaiseRequestAsync(
             db, Notifier, ApplicationId, AdminRequest.SanctionApproval, Tenant.UserId,
@@ -1183,6 +1188,7 @@ else
         }
 
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         Navigation.NavigateTo($"/applications/{ApplicationId}/post-sanction");
     }

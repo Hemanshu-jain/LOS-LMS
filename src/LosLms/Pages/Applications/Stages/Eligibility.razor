@@ -8,6 +8,7 @@
 @implements IDisposable
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Eligibility · @ApplicationId</PageTitle>
 
@@ -778,6 +779,7 @@ else
     private async Task SaveDraftAsync()
     {
         await PersistAsync(completeStage: false);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
 
@@ -800,6 +802,8 @@ else
         }
 
         await PersistAsync(completeStage: true);
+
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/approvals");
     }
 

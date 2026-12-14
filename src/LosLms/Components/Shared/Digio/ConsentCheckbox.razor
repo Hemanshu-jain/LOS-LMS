@@ -1,7 +1,7 @@
 @* Captured before any Aadhaar, AML or CKYC action. The text and its version are stored with the request (Stamp), so what the
    customer agreed to can be shown later even after the wording changes. *@
 <label class="dg-consent">
-    <input type="checkbox" checked="@Checked" @onchange="e => CheckedChanged.InvokeAsync((bool)(e.Value ?? false))" />
+    <input type="checkbox" data-no-dirty checked="@Checked" @onchange="e => CheckedChanged.InvokeAsync((bool)(e.Value ?? false))" />
     <span>@Text <small>(text @Version)</small></span>
 </label>
 

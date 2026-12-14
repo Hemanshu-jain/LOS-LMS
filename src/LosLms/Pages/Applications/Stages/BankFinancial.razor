@@ -1060,6 +1060,7 @@ else
     private async Task SaveDraftAsync()
     {
         await PersistAsync(completeStage: false);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
 
@@ -1081,6 +1082,7 @@ else
             }
         }
         await PersistAsync(completeStage: true);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/document-checklist");
     }
 

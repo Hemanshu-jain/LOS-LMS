@@ -10,11 +10,14 @@
 @inject TenantContext Tenant
 @inject AdminRequestNotifier Notifier
 @inject DigioClient Digio
+@inject ILogger<StageSubHeader> Log
 
 @if (!string.IsNullOrWhiteSpace(ApplicationId))
 {
     <LiveWatch ApplicationId="@ApplicationId" OnChange="RefreshLiveAsync" />
 }
+
+<UnsavedGuard />
 
 <div class="stage-sub-header">
     <button type="button" class="breadcrumb" @onclick="GoToApplications">
@@ -33,7 +36,7 @@
 
         @* A rejected application is terminal — nothing more is saved or advanced on it, so both stage
            actions are disabled (the Reject button above is already hidden for a rejected file). *@
-        <button type="button" class="stage-button" disabled="@(!_interactive || _status == "Rejected")" @onclick="OnSaveDraft">@SecondaryLabel</button>
+        <button type="button" class="stage-button" disabled="@(!_interactive || _busy || _status == "Rejected")" @onclick="() => RunAsync(() => OnSaveDraft.InvokeAsync())">@SecondaryLabel</button>
 
         @* A real disabled attribute, not just the blocked styling — styling alone would still
            let a keyboard or screen-reader user activate it. The gate is OR'd with the page's own
@@ -41,14 +44,25 @@
            until the circuit is live, so an early click is not silently lost. *@
         <button type="button"
                 class="stage-button is-primary @(EffectivelyBlocked ? "is-blocked" : null)"
-                disabled="@(EffectivelyBlocked || !_interactive || _status == "Rejected")"
+                disabled="@(EffectivelyBlocked || !_interactive || _busy || _status == "Rejected")"
                 aria-disabled="@(EffectivelyBlocked || !_interactive || _status == "Rejected")"
                 title="@(!_interactive ? "Connecting…" : _status == "Rejected" ? "This application was rejected." : EffectivelyBlocked ? EffectiveBlockedReason : null)"
-                @onclick="CompletePrimaryAsync">
-            @(_interactive ? PrimaryLabel : "Connecting…")
+                @onclick="() => RunAsync(CompletePrimaryAsync)">
+            @(!_interactive ? "Connecting…" : _busy ? "Working…" : PrimaryLabel)
         </button>
     </div>
 </div>
+
+@if (_failed is not null)
+{
+    <p class="save-failed" role="alert">@_failed</p>
+}
+
+@* A blocked button cannot show its tooltip to everyone, so the reason is also written out. *@
+@if (CompleteBlocked && BlockedReason is not null && _status != "Rejected")
+{
+    <p class="save-failed" role="status">@BlockedReason</p>
+}
 
 @if (_status == "Rejected")
 {
@@ -225,6 +239,24 @@
     private DateOnly? _rejectedOn;
 
     private bool _showReject;
+    private bool _busy;
+    private string? _failed;
+
+    /// <summary>One press at a time, and a failure says so on the screen instead of dropping the connection.</summary>
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (_busy) { return; }
+        _busy = true;
+        _failed = null;
+        try { await action(); }
+        catch (Exception ex) when (ex is not (NavigationException or OperationCanceledException))
+        {
+            Log.LogError(ex, "Stage action failed for {ApplicationId}", ApplicationId);
+            _failed = "That did not go through. What you typed is still on the screen: press the button again, and if it keeps failing, reload the page.";
+        }
+        finally { _busy = false; }
+    }
+
 
     // False until the Blazor Server circuit has attached on the client. Until then the prerendered
     // buttons are inert — a click in the first few seconds does nothing — so they are disabled and

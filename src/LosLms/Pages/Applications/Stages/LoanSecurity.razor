@@ -15,6 +15,7 @@
 @inject LosLms.Services.IFileStore Files
 @inject TenantContext Tenant
 @inject AdminRequestNotifier Notifier
+@inject IJSRuntime JS
 
 <PageTitle>Loan &amp; Security · @ApplicationId</PageTitle>
 
@@ -1431,6 +1432,7 @@ else
     private async Task SaveDraftAsync()
     {
         await PersistAsync(completeStage: false);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
 
@@ -1654,6 +1656,7 @@ else
             }
         }
         await PersistAsync(completeStage: true);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         // Stages 1 and 2 are done: the file goes to an Admin automatically. An Admin completing it needs no one else.
         await Tenant.EnsureLoadedAsync();

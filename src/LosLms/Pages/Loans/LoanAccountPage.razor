@@ -138,7 +138,7 @@ else
                                 <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
                                 <input class="field-input" type="date" aria-label="Received on" @bind="_mDate" />
                                 <input class="field-input" placeholder="Cheque no. / reference" aria-label="Reference" @bind="_mRef" />
-                                <button type="button" class="setup-save" @onclick="RecordAsync">Record receipt</button>
+                                <button type="button" class="setup-save" disabled="@_busy" @onclick="RecordAsync">@(_busy ? "Recording…" : "Record receipt")</button>
                             </div>
                         }
                     }
@@ -397,11 +397,14 @@ else
     private async Task RecordAsync()
     {
         _notice = null;
+        if (_busy) { return; }
         if (_account is null || _mAmount <= 0)
         {
             _notice = "Enter the amount received.";
             return;
         }
+
+        _busy = true;
 
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
@@ -412,6 +415,7 @@ else
         _mRef = null;
         _notice = "Recorded. It counts once an Admin approves it.";
         await LoadAsync();
+        _busy = false;
     }
 
     private async Task ApproveAsync(Receipt r)

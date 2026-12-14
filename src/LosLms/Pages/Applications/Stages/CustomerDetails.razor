@@ -58,6 +58,20 @@ else
                             OnSaveDraft="SaveDraftAsync"
                             OnCompleteStage="CompleteStageAsync" />
 
+            <MissingList Items="Missing" />
+
+            @* Upload refusals were set but never shown. The save-first one carries the button that does the save. *@
+            @if (_uploadError is not null)
+            {
+                <p class="save-failed" role="alert">
+                    @_uploadError
+                    @if (_uploadError == NotSavedYet)
+                    {
+                        <button type="button" class="verify-button" @onclick="SaveForUploadAsync">Save draft now</button>
+                    }
+                </p>
+            }
+
             <div class="stepper-band">
                 @* Always 1 on this page: this screen is stage 1 regardless of how far the
                    application has progressed. *@
@@ -498,6 +512,13 @@ else
     private bool _aadhaarFocused;
     private bool _aadhaarShown;
     private string? _uploadError;
+    private const string NotSavedYet = "These details are not saved yet. Save the draft to continue, then upload the Aadhaar.";
+
+    private async Task SaveForUploadAsync()
+    {
+        await SaveDraftAsync();
+        _uploadError = null;
+    }
     private string? _toast;
     private CancellationTokenSource? _toastCts;
     private string? _pinLookup;
@@ -1072,7 +1093,7 @@ else
             // Only the masked file is ever stored: if Digio can't mask it, the upload is refused.
             if (party.Id == 0)
             {
-                _uploadError = "Save the draft first, then upload the Aadhaar so it can be masked.";
+                _uploadError = NotSavedYet;
                 return null;
             }
 
@@ -1302,6 +1323,7 @@ else
     private async Task SaveDraftAsync()
     {
         await PersistAsync(completeStage: false);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
 
@@ -1334,6 +1356,8 @@ else
         }
 
         await PersistAsync(completeStage: true);
+
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/loan-security");
     }
 
@@ -1400,6 +1424,46 @@ else
         _ => true,
     };
 
+    /// <summary>Every blank mandatory field of the parties that count, then a dedupe problem; choosing one jumps to it.</summary>
+    private List<MissingList.Item> Missing
+    {
+        get
+        {
+            var items = new List<MissingList.Item>();
+            foreach (var (key, label) in PartyTabs)
+            {
+                var party = _parties[key];
+                if (key != "Applicant" && !party.HasAnyData) { continue; }
+
+                var blank = MandatoryFields.Where(f => !IsFieldSet(party, f.Field)).ToList();
+                items.AddRange(blank.Select(f => new MissingList.Item($"{label}: {f.Label}", () => JumpToAsync(key, f.Id, f.Section))));
+                if (blank.Count == 0 && party.DedupeStatus != "Pass")
+                {
+                    items.Add(new(party.DedupeStatus == "Fail" ? $"{label}: the duplicate check found a possible match to review" : $"{label}: save the draft to run the duplicate check",
+                        party.DedupeStatus == "Fail" ? () => JumpToAsync(key, "personal-fullname", FieldSection.Personal) : SaveDraftAsync));
+                }
+            }
+
+            return items;
+        }
+    }
+
+    private async Task JumpToAsync(string party, string fieldId, FieldSection section)
+    {
+        _activeTab = party;
+        var s = _sections[party];
+        switch (section)
+        {
+            case FieldSection.Personal: s.PersonalCollapsed = false; break;
+            case FieldSection.Contact: s.ContactCollapsed = false; break;
+            case FieldSection.Employment: s.EmploymentCollapsed = false; break;
+        }
+
+        StateHasChanged();
+        await Task.Yield(); // let the tab and section render before looking for the field
+        await JS.InvokeVoidAsync("losFocusField", fieldId);
+    }
+
     /// <summary>
     /// True when every required party has all mandatory fields filled. When a gap exists it flags each
     /// blank field of the first offending party inline, switches to that tab, opens the section, and
@@ -1428,17 +1492,7 @@ else
 
             if (firstGap is { } gap)
             {
-                _activeTab = key;
-                var s = _sections[key];
-                switch (gap.Section)
-                {
-                    case FieldSection.Personal: s.PersonalCollapsed = false; break;
-                    case FieldSection.Contact: s.ContactCollapsed = false; break;
-                    case FieldSection.Employment: s.EmploymentCollapsed = false; break;
-                }
-
-                StateHasChanged();
-                await JS.InvokeVoidAsync("losFocusField", gap.Id);
+                await JumpToAsync(key, gap.Id, gap.Section);
                 return false;
             }
         }

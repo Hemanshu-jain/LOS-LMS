@@ -98,20 +98,20 @@ public static partial class DisbursementWorkflow
     }
 
     /// <summary>Why the payout cannot be submitted for approval yet; empty when it can.</summary>
-    public static List<string> MissingForSubmit(Disbursement d, decimal amount, IReadOnlyCollection<PostSanctionChecklist> checklist)
+    public static List<(string Text, string FieldId)> MissingForSubmit(Disbursement d, decimal amount, IReadOnlyCollection<PostSanctionChecklist> checklist)
     {
-        var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(d.Type)) { missing.Add("Choose the disbursement type."); }
-        if (amount <= 0m) { missing.Add("The amount to pay is zero or negative. Check the sanction, charges and trade advance."); }
-        if (string.IsNullOrWhiteSpace(d.BeneficiaryName)) { missing.Add("Enter the payee's name exactly as on the bank account."); }
-        if (!IsValidAccount(d.BeneficiaryAccount)) { missing.Add("Enter the payee's bank account number (9–18 digits)."); }
-        if (!IsValidIfsc(d.BeneficiaryIfsc)) { missing.Add("Enter a valid IFSC for the payee's bank (e.g. HDFC0001234)."); }
-        if (string.IsNullOrWhiteSpace(d.PaymentMode)) { missing.Add("Choose the payment mode."); }
-        if (string.IsNullOrWhiteSpace(d.DisburseFromAccount)) { missing.Add("Choose which of your accounts the money is paid from."); }
-        if (checklist.Count == 0) { missing.Add("The branch checklist has not been created yet."); }
+        var missing = new List<(string Text, string FieldId)>();
+        if (string.IsNullOrWhiteSpace(d.Type)) { missing.Add(("Choose the disbursement type.", "ps-type")); }
+        if (amount <= 0m) { missing.Add(("The amount to pay is zero or negative. Check the sanction, charges and trade advance.", "ps-tradeadv")); }
+        if (string.IsNullOrWhiteSpace(d.BeneficiaryName)) { missing.Add(("Enter the payee's name exactly as on the bank account.", "ps-benname")); }
+        if (!IsValidAccount(d.BeneficiaryAccount)) { missing.Add(("Enter the payee's bank account number (9–18 digits).", "ps-benacct")); }
+        if (!IsValidIfsc(d.BeneficiaryIfsc)) { missing.Add(("Enter a valid IFSC for the payee's bank (e.g. HDFC0001234).", "ps-benifsc")); }
+        if (string.IsNullOrWhiteSpace(d.PaymentMode)) { missing.Add(("Choose the payment mode.", "ps-mode")); }
+        if (string.IsNullOrWhiteSpace(d.DisburseFromAccount)) { missing.Add(("Choose which of your accounts the money is paid from.", "ps-fromacct")); }
+        if (checklist.Count == 0) { missing.Add(("The branch checklist has not been created yet.", "ps-checklist")); }
         else if (checklist.Any(c => c.Flag != "Cleared"))
         {
-            missing.Add($"{checklist.Count(c => c.Flag != "Cleared")} branch checklist item(s) still pending.");
+            missing.Add(($"{checklist.Count(c => c.Flag != "Cleared")} branch checklist item(s) still pending.", "ps-checklist"));
         }
 
         return missing;
@@ -257,7 +257,7 @@ public static partial class DisbursementWorkflow
         var checklist = await db.PostSanctionChecklists.AsNoTracking().Where(c => c.ApplicationId == applicationId).ToListAsync();
         if (MissingForSubmit(d, amount, checklist) is { Count: > 0 } missing)
         {
-            return string.Join(" ", missing);
+            return string.Join(" ", missing.Select(m => m.Text));
         }
 
         var now = nowUtc ?? DateTime.UtcNow;
@@ -295,7 +295,7 @@ public static partial class DisbursementWorkflow
         var checklist = await db.PostSanctionChecklists.AsNoTracking().Where(c => c.ApplicationId == applicationId).ToListAsync();
         if (MissingForSubmit(d, amount, checklist) is { Count: > 0 } missing)
         {
-            return "The payment details are no longer complete: " + string.Join(" ", missing);
+            return "The payment details are no longer complete: " + string.Join(" ", missing.Select(m => m.Text));
         }
 
         var companyId = await db.Applications.IgnoreQueryFilters().Where(a => a.Id == applicationId).Select(a => a.CompanyId).FirstAsync();
