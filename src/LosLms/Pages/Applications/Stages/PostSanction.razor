@@ -159,7 +159,7 @@ else
                                                 <td>
                                                     <input class="cell-input w-remarks" aria-label="@("Remarks for " + row.Item)"
                                                            disabled="@(ChecklistLockReason(row) is not null)"
-                                                           @bind="row.Remarks" @bind:event="oninput" />
+                                                           @bind="row.Remarks" />
                                                 </td>
                                             </tr>
                                         }
@@ -252,7 +252,7 @@ else
                             {
                                 <div class="pay-withdraw">
                                     <input class="field-input" placeholder="Reason for withdrawing" maxlength="300" aria-label="Reason for withdrawing"
-                                           @bind="_withdrawReason" @bind:event="oninput" />
+                                           @bind="_withdrawReason" />
                                     <button type="button" class="doc-action" disabled="@_payBusy" @onclick="WithdrawPaymentAsync">
                                         @(_disbursement.PayoutStatus == DisbursementWorkflow.Approved ? "Cancel approval" : "Withdraw")
                                     </button>
@@ -327,7 +327,7 @@ else
                                                     {
                                                         <input id="ps-fromacct" class="field-input" disabled="@PayoutLocked"
                                                                placeholder="Add your accounts in Settings → Disbursement Accounts"
-                                                               @bind="_disbursement.DisburseFromAccount" @bind:event="oninput" />
+                                                               @bind="_disbursement.DisburseFromAccount" />
                                                     }
                                                 </FormField>
 
@@ -335,7 +335,7 @@ else
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
                                                         <input id="ps-tradeadv" type="number" min="0" step="1" class="field-input has-prefix"
-                                                               @bind="_disbursement.TradeAdvance" @bind:event="oninput" />
+                                                               @bind="_disbursement.TradeAdvance" />
                                                     </div>
                                                 </FormField>
 
@@ -358,12 +358,12 @@ else
 
                                                 <FormField Label="Payee name (as on the bank account)" For="ps-benname">
                                                     <input id="ps-benname" class="field-input" maxlength="200" disabled="@PayoutLocked"
-                                                           @bind="_disbursement.BeneficiaryName" @bind:event="oninput" />
+                                                           @bind="_disbursement.BeneficiaryName" />
                                                 </FormField>
 
                                                 <FormField Label="Payee account number" For="ps-benacct">
                                                     <input id="ps-benacct" class="field-input" maxlength="34" inputmode="numeric" autocomplete="off" disabled="@PayoutLocked"
-                                                           @bind="_disbursement.BeneficiaryAccount" @bind:event="oninput" />
+                                                           @bind="_disbursement.BeneficiaryAccount" />
                                                 </FormField>
 
                                                 <FormField Label="Payee IFSC" For="ps-benifsc">
@@ -577,7 +577,7 @@ else
                                             </FormField>
 
                                             <FormField Label="Linked bank account (label)" For="ps-enach-acct">
-                                                <input id="ps-enach-acct" class="field-input" @bind="_enach.LinkedAccount" @bind:event="oninput" />
+                                                <input id="ps-enach-acct" class="field-input" @bind="_enach.LinkedAccount" />
                                             </FormField>
                                         </div>
 
@@ -703,12 +703,12 @@ else
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
                                                         <input id="ps-dp-amount" type="number" min="0" step="1" class="field-input"
-                                                               @bind="_downPayment.AmountReceived" @bind:event="oninput" />
+                                                               @bind="_downPayment.AmountReceived" />
                                                     </div>
                                                 </FormField>
 
                                                 <FormField Label="Receipt number" For="ps-dp-receipt">
-                                                    <input id="ps-dp-receipt" class="field-input" @bind="_downPayment.ReceiptNo" @bind:event="oninput" />
+                                                    <input id="ps-dp-receipt" class="field-input" @bind="_downPayment.ReceiptNo" />
                                                 </FormField>
 
                                                 <FormField Label="Received date" For="ps-dp-date">

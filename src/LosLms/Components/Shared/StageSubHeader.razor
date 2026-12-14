@@ -239,6 +239,7 @@
     private DateOnly? _rejectedOn;
 
     private bool _showReject;
+    private string? _loadedFor;
     private bool _busy;
     private string? _failed;
 
@@ -310,11 +311,13 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (string.IsNullOrWhiteSpace(ApplicationId))
+        // Runs on every redraw of the page. Read only for a different file: LiveWatch re-reads after any save.
+        if (string.IsNullOrWhiteSpace(ApplicationId) || _loadedFor == ApplicationId)
         {
             return;
         }
 
+        _loadedFor = ApplicationId;
         await using var db = await DbFactory.CreateDbContextAsync();
         await LoadGateAndRequestsAsync(db);
     }
@@ -378,18 +381,20 @@
 
         _gate = await GateCheckService.CanAdvanceAsync(db, ApplicationId);
 
-        var (_, _, rejectDenied) = await GateCheckService.LatestRequestStateAsync(
-            db, ApplicationId, AdminRequest.Reject);
-        _rejectDenied = rejectDenied;
+        // One read of this file's requests answers all three questions below.
+        var requests = await db.AdminRequests.AsNoTracking()
+            .Where(r => r.ApplicationId == ApplicationId)
+            .OrderBy(r => r.Id)
+            .ToListAsync();
+
+        var reject = requests.LastOrDefault(r => r.RequestType == AdminRequest.Reject);
+        _rejectDenied = reject?.Status == AdminRequest.Denied ? reject.ReviewNote : null;
 
         _pending = _isAdmin
-            ? await db.AdminRequests.AsNoTracking()
-                .Where(r => r.ApplicationId == ApplicationId && r.Status == AdminRequest.Pending && !AdminRequest.LoanPageTypes.Contains(r.RequestType))
-                .OrderBy(r => r.Id)
-                .ToListAsync()
+            ? requests.Where(r => r.Status == AdminRequest.Pending && !AdminRequest.LoanPageTypes.Contains(r.RequestType)).ToList()
             : new List<AdminRequest>();
 
-        _retriggerCounts = await PendingApprovals.RetriggerCountsAsync(db, _pending);
+        _retriggerCounts = PendingApprovals.RetriggerCounts(_pending, requests.Where(r => r.Status == AdminRequest.Denied).ToList());
 
         if (_pending.Count > 0)
         {

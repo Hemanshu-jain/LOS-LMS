@@ -225,7 +225,7 @@ else
                                     <FormField Label="PAN" For="identity-pan" Error="@ErrorFor("pan")">
                                         <input id="identity-pan" type="text" class="field-input" maxlength="10"
                                                value="@party.Pan"
-                                               @oninput="e => party.Pan = Upper(e.Value)"
+                                               @onchange="e => party.Pan = Upper(e.Value)"
                                                @onblur='() => Validate("pan")' />
                                     </FormField>
                                 </div>
@@ -238,7 +238,7 @@ else
                                         <input id="identity-aadhaar" type="text" class="field-input" maxlength="12"
                                                value="@AadhaarDisplay(party)"
                                                @onfocus="() => _aadhaarFocused = true"
-                                               @oninput="e => party.Aadhaar = e.Value?.ToString()"
+                                               @onchange="e => party.Aadhaar = e.Value?.ToString()"
                                                @onblur='() => { _aadhaarFocused = false; Validate("aadhaar"); }' />
                                     </FormField>
                                     <button type="button" class="verify-button" @onclick="() => _aadhaarShown = !_aadhaarShown">@(_aadhaarShown ? "Hide" : "Show")</button>

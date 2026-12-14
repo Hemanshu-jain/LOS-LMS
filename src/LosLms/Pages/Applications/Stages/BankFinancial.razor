@@ -120,7 +120,7 @@ else
                                                directory lookup waits for blur so it fires once per code, not per keystroke. *@
                                             <input id="bf-ifsc" type="text" class="field-input" maxlength="11"
                                                    value="@_bank.Ifsc"
-                                                   @oninput="e => _bank.Ifsc = Upper(e.Value)"
+                                                   @onchange="e => _bank.Ifsc = Upper(e.Value)"
                                                    @onblur="OnIfscBlurAsync" />
                                             @if (_ifscLookupBusy)
                                             {
@@ -311,7 +311,7 @@ else
                                                             <span class="currency-symbol">₹</span>
                                                             <input type="number" min="0" step="1" class="cam-input"
                                                                    aria-label="Ex-showroom cost"
-                                                                   @bind="_cam.DraftExShowroomCost" @bind:event="oninput" />
+                                                                   @bind="_cam.DraftExShowroomCost" />
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -322,7 +322,7 @@ else
                                                             <span class="currency-symbol">₹</span>
                                                             <input type="number" min="0" step="1" class="cam-input"
                                                                    aria-label="Body and accessories"
-                                                                   @bind="_cam.DraftBodyAccessories" @bind:event="oninput" />
+                                                                   @bind="_cam.DraftBodyAccessories" />
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -333,7 +333,7 @@ else
                                                             <span class="currency-symbol">₹</span>
                                                             <input type="number" min="0" step="1" class="cam-input"
                                                                    aria-label="Insurance and registration"
-                                                                   @bind="_cam.DraftInsuranceRegistration" @bind:event="oninput" />
+                                                                   @bind="_cam.DraftInsuranceRegistration" />
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -348,7 +348,7 @@ else
                                                             <span class="currency-symbol">₹</span>
                                                             <input type="number" min="0" step="1" class="cam-input"
                                                                    aria-label="Margin or down payment"
-                                                                   @bind="_cam.DraftMargin" @bind:event="oninput" />
+                                                                   @bind="_cam.DraftMargin" />
                                                         </div>
                                                     </td>
                                                 </tr>

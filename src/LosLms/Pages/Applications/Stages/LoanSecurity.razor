@@ -158,19 +158,19 @@ else
                                         @* ponytail: re-checks the cap on every keystroke, one indexed
                                            lookup each. Debounce if a remote database makes it show. *@
                                         <input id="ls-amount" type="number" min="0" step="1" class="field-input has-prefix"
-                                               @bind="_application!.LoanAmount" @bind:event="oninput"
+                                               @bind="_application!.LoanAmount"
                                                @bind:after="RefreshCapGateAsync" />
                                     </div>
                                 </FormField>
 
                                 <FormField Label="Tenure (months)" For="ls-tenure">
                                     <input id="ls-tenure" type="number" min="0" step="1" class="field-input"
-                                           @bind="_application!.Tenure" @bind:event="oninput" />
+                                           @bind="_application!.Tenure" />
                                 </FormField>
 
                                 <FormField Label="ROI %" For="ls-roi">
                                     <input id="ls-roi" type="number" min="0" step="0.01" class="field-input"
-                                           @bind="_application!.Roi" @bind:event="oninput" />
+                                           @bind="_application!.Roi" />
                                 </FormField>
 
                                 <FormField Label="Processing fee" For="ls-fee">

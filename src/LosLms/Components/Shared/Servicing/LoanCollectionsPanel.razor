@@ -28,7 +28,7 @@
                     <td>
                         @if (_admin && c.Status == "Open")
                         {
-                            <input class="field-input" placeholder="Why waive" maxlength="150" @bind="_waiveNote[c.Id]" @bind:event="oninput" />
+                            <input class="field-input" placeholder="Why waive" maxlength="150" @bind="_waiveNote[c.Id]" />
                             <button type="button" class="setup-save" @onclick="() => WaiveAsync(c.Id)">Waive</button>
                         }
                     </td>

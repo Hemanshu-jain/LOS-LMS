@@ -23,7 +23,7 @@
                 @if (ShowCode)
                 {
                     <input class="field-input" placeholder="@CodePlaceholder" maxlength="40"
-                           @bind="_newCode" @bind:event="oninput" />
+                           @bind="_newCode" />
                 }
                 <button type="button" class="setup-save" disabled="@string.IsNullOrWhiteSpace(_newName)"
                         @onclick="AddAsync">Add</button>
@@ -51,13 +51,13 @@
                         var v = value;
                         <tr>
                             <td>
-                                <input class="cell-input" maxlength="120" @bind="v.Name" @bind:event="oninput" />
+                                <input class="cell-input" maxlength="120" @bind="v.Name" />
                             </td>
                             @if (ShowCode)
                             {
                                 <td>
                                     <input class="cell-input" maxlength="40" placeholder="—"
-                                           @bind="v.Code" @bind:event="oninput" />
+                                           @bind="v.Code" />
                                 </td>
                             }
                             <td>
