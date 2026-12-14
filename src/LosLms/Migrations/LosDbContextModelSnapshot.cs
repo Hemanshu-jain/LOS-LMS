@@ -3797,6 +3797,7 @@ namespace LosLms.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .IsConcurrencyToken()
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
 
