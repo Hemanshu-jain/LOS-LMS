@@ -275,7 +275,7 @@ else
                                             }
                                             else if (r.Status == "Pending" && _isAdmin)
                                             {
-                                                <button type="button" class="row-action" @onclick="() => ApproveAsync(r)">Approve</button>
+                                                <button type="button" class="row-action" disabled="@_busy" @onclick="() => ApproveAsync(r)">Approve</button>
                                             }
                                             @if (_isAdmin && _account.Status == "Active" && r.Status is "Approved" or "Pending" && _cancelId != r.Id)
                                             {
@@ -420,10 +420,13 @@ else
 
     private async Task ApproveAsync(Receipt r)
     {
+        if (_busy) { return; } // a second press while the first is saving would apply the money twice
+        _busy = true;
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         _notice = await ReceiptService.ApproveManualAsync(db, r.Id, Tenant.UserId ?? "", db.IsElevatedUser) ?? "Approved.";
         await LoadAsync();
+        _busy = false;
     }
 
     private void AskCancel(int receiptId)
