@@ -179,7 +179,7 @@
                        Approvals stage (#14), so an officer never retypes them per file. *@
                     <p class="setup-note">These firm details are pre-filled onto the Approvals stage of every application.</p>
                     <div class="field-grid">
-                        <FormField Label="Constitution" For="cs-constitution">
+                        <FormField Label="Type of firm" For="cs-constitution">
                             <select id="cs-constitution" class="field-input" @bind="_company.Constitution">
                                 <option value="">— Select —</option>
                                 @foreach (var o in ConstitutionOptions) { <option value="@o">@o</option> }
@@ -194,7 +194,7 @@
                             <input id="cs-incorp" type="date" class="field-input" @bind="_company.IncorpDate" />
                         </FormField>
 
-                        <FormField Label="Business vintage" For="cs-vintage">
+                        <FormField Label="Time in business" For="cs-vintage">
                             <select id="cs-vintage" class="field-input" @bind="_company.Vintage">
                                 <option value="">— Select —</option>
                                 @foreach (var o in VintageOptions) { <option value="@o">@o</option> }
@@ -219,93 +219,87 @@
                 <BranchesTab CompanyId="_company.Id" OnSaved="OnBranchesSavedAsync" />
             }
 
-            @* ---------- Tab 3: Policy thresholds ---------- *@
+            @* ---------- Tab 3: Policy limits ---------- *@
             @if (_activeTab == PolicyTab)
             {
-                <Panel Title="Policy thresholds">
+                <Panel Title="Policy limits">
                     @* Each of these was a hardcoded constant carrying a comment admitting it had been
                        invented and needed confirming with the client. This screen is where that
                        finally gets resolved into a real setting. *@
 
                     <p class="setup-note">
-                        Every value here was previously hardcoded in the application with a note saying it
-                        was a placeholder awaiting confirmation. Changing one takes effect immediately —
-                        nothing is cached.
+                        Limits the app uses for every application of this company. A change applies at once.
+                        Check each one against your own lending policy.
                     </p>
 
                     <div class="policy-group">
-                        <span class="policy-group-title">Queue</span>
+                        <span class="policy-group-title">Late applications</span>
                         <div class="field-grid">
-                            <FormField Label="SLA overdue (days)" For="cs-sla">
+                            <FormField Label="Mark as late after (days)" For="cs-sla">
                                 <input id="cs-sla" type="number" min="1" step="1" class="field-input"
                                        @bind="_company.SlaOverdueDays" />
                                 <span class="field-caption">
-                                    Days an application may sit queued before the dashboard flags it overdue.
-                                    The original five-day window came from the reference spec, not the client.
+                                    Days an application can stay open before the list shows a warning sign.
                                 </span>
                             </FormField>
                         </div>
                     </div>
 
                     <div class="policy-group">
-                        <span class="policy-group-title">Eligibility caps — these refuse business</span>
+                        <span class="policy-group-title">Limits on the loan amount</span>
                         <div class="field-grid">
-                            <FormField Label="FOIR cap %" For="cs-foircap">
+                            <FormField Label="Highest FOIR %" For="cs-foircap">
                                 <input id="cs-foircap" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.FoirCapPct" />
                                 <span class="field-caption">
-                                    Share of income total EMI may reach. Caps the eligible loan amount.
-                                    Confirm this reflects real underwriting policy.
+                                    How much of the monthly income can go to EMIs. This limits the eligible loan amount.
                                 </span>
                             </FormField>
 
-                            <FormField Label="LTV cap %" For="cs-ltvcap">
+                            <FormField Label="Highest LTV %" For="cs-ltvcap">
                                 <input id="cs-ltvcap" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.LtvCapPct" />
                                 <span class="field-caption">
-                                    Share of on-road cost the loan may reach. Also caps the eligible amount.
+                                    How much of the on-road price the loan can cover. This also limits the eligible amount.
                                 </span>
                             </FormField>
                         </div>
                     </div>
 
                     <div class="policy-group">
-                        <span class="policy-group-title">Risk bands — colour only, no gate</span>
+                        <span class="policy-group-title">Warning colours (nothing is stopped)</span>
 
                         @if (BandsExceedCaps)
                         {
                             <p class="inline-error" role="alert">
-                                A caution band is set above its own hard cap. Files between the two read amber —
-                                "elevated but permissible" — while the eligibility calculation is already refusing
-                                the amount. A file sitting exactly at a cap also never reads healthy.
-                                This was inherited from the original hardcoded values and is left for you to
-                                decide, not silently corrected.
+                                A "red above" value is higher than its limit. Applications between the two show amber,
+                                but their loan amount is already being limited. Lower the red value or raise the limit.
                             </p>
                         }
 
                         <div class="field-grid">
-                            <FormField Label="FOIR caution from %" For="cs-foircaution">
+                            <FormField Label="FOIR: amber above %" For="cs-foircaution">
                                 <input id="cs-foircaution" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.FoirRiskCautionPct" />
-                                <span class="field-caption">At or below this reads healthy on Loan &amp; Security.</span>
+                                <span class="field-caption">Up to this is green in Loan &amp; security.</span>
                             </FormField>
 
-                            <FormField Label="FOIR danger from %" For="cs-foirdanger">
+                            <FormField Label="FOIR: red above %" For="cs-foirdanger">
                                 <input id="cs-foirdanger" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.FoirRiskDangerPct" />
-                                <span class="field-caption">Above this reads risk.</span>
+                                <span class="field-caption">Above this is red.</span>
                             </FormField>
 
-                            <FormField Label="LTV caution from %" For="cs-ltvcaution">
+                            <FormField Label="LTV: amber above %" For="cs-ltvcaution">
                                 <input id="cs-ltvcaution" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.LtvRiskCautionPct" />
-                                <span class="field-caption">At or below this reads healthy on Bank &amp; Financial's CAM.</span>
+                                <span class="field-caption">Up to this is green on the CAM tab in Verification.</span>
                             </FormField>
 
-                            <FormField Label="LTV danger from %" For="cs-ltvdanger">
+                            <FormField Label="LTV: red above %" For="cs-ltvdanger">
                                 <input id="cs-ltvdanger" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.LtvRiskDangerPct" />
-                                <span class="field-caption">Above this reads risk.</span>
+                                <span class="field-caption">Above this is red.</span>
                             </FormField>
                         </div>
                     </div>
@@ -317,50 +311,49 @@
                                 <input id="cs-gst" type="number" min="0" max="100" step="0.01" class="field-input"
                                        @bind="_company.GstPct" />
                                 <span class="field-caption">
-                                    Applied to fee heads on Approvals. 18% was assumed as the common Indian slab for
-                                    financial services; nobody confirmed it applies to every head.
+                                    Added to the charges in Approvals. Check with your accountant that it applies to each charge.
                                 </span>
                             </FormField>
 
                             <FormField Label="Address proof validity (days)" For="cs-addrdays">
                                 <input id="cs-addrdays" type="number" min="1" step="1" class="field-input"
                                        @bind="_company.AddressValidityDays" />
-                                <span class="field-caption">How long an address proof stays current before the checklist marks it stale.</span>
+                                <span class="field-caption">How long an address proof can be used before a new one is needed.</span>
                             </FormField>
 
                             <FormField Label="Minimum references" For="cs-minrefs">
                                 <input id="cs-minrefs" type="number" min="0" step="1" class="field-input"
                                        @bind="_company.MinimumReferences" />
-                                <span class="field-caption">Reference contacts required before Loan &amp; Security counts as complete.</span>
+                                <span class="field-caption">References needed before Loan &amp; security shows as complete.</span>
                             </FormField>
 
                             <FormField Label="Approver note tolerance %" For="cs-notetol">
                                 <input id="cs-notetol" type="number" min="0" step="0.01" class="field-input"
                                        @bind="_company.NoteStaleTolerancePct" />
-                                <span class="field-caption">How far the deviation may move before a saved approver note must be redone.</span>
+                                <span class="field-caption">How far the deviation can change before the approver note must be written again.</span>
                             </FormField>
                         </div>
                     </div>
 
                     <div class="policy-group">
-                        <span class="policy-group-title">Bureau</span>
+                        <span class="policy-group-title">CIBIL score</span>
                         <div class="field-grid">
-                            <FormField Label="CIBIL minimum score" For="cs-cibilmin">
+                            <FormField Label="Lowest accepted score" For="cs-cibilmin">
                                 <input id="cs-cibilmin" type="number" min="0" step="1" class="field-input"
                                        @bind="_company.CibilMinScore" />
-                                <span class="field-caption">Lowest bureau score treated as acceptable.</span>
+                                <span class="field-caption">A score below this is not accepted.</span>
                             </FormField>
 
-                            <FormField Label="CIBIL maximum score" For="cs-cibilmax">
+                            <FormField Label="Highest possible score" For="cs-cibilmax">
                                 <input id="cs-cibilmax" type="number" min="0" step="1" class="field-input"
                                        @bind="_company.CibilMaxScore" />
-                                <span class="field-caption">Top of the scale in use. Not yet consumed — the CIBIL gate is the next phase.</span>
+                                <span class="field-caption">The top of the CIBIL scale. A score above this is not accepted.</span>
                             </FormField>
                         </div>
                     </div>
 
                     <div class="setup-actions">
-                        <button type="button" class="setup-save" @onclick="SavePolicyAsync">Save thresholds</button>
+                        <button type="button" class="setup-save" @onclick="SavePolicyAsync">Save limits</button>
                     </div>
                 </Panel>
             }
@@ -450,7 +443,7 @@
 
     private const string ProfileTab = "Company profile";
     private const string BranchesTab = "Branches";
-    private const string PolicyTab = "Policy thresholds";
+    private const string PolicyTab = "Policy limits";
     private const string VehicleTab = "Vehicle loan caps";
     private const string SourcingTab = "Sourcing channels";
     private const string SchemeTab = "Schemes";
@@ -661,7 +654,7 @@
         stored.MinimumReferences = _company.MinimumReferences;
 
         await db.SaveChangesAsync();
-        await ShowToastAsync("Policy thresholds saved — in effect immediately");
+        await ShowToastAsync("Policy limits saved. They apply from now.");
     }
 
     private async Task ShowToastAsync(string message)

@@ -200,11 +200,13 @@
     gap: var(--sp-3);
 }
 
-.upload-row {
+.optional-fields {
     display: flex;
+    flex-direction: column;
     gap: var(--sp-3);
-    flex-wrap: wrap;
 }
+
+.optional-fields .upload-slot { flex: none; }
 
 .upload-slot {
     flex: 1 1 200px;

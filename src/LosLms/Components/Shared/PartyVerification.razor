@@ -48,11 +48,11 @@ else
                 <div class="pv-row">
                     @if (!_digioPan)
                     {
-                        <button type="button" class="verify-button" @onclick='() => Ocr(party, "pan-ocr", PanOcrUnavailable)'>PAN · Verify OCR</button>
+                        <button type="button" class="verify-button" @onclick='() => Ocr(party, "pan-ocr", PanOcrUnavailable)'>Read PAN card</button>
                     }
                     @if (!_digioAadhaar)
                     {
-                        <button type="button" class="verify-button" @onclick='() => Ocr(party, "aadhaar-ocr", AadhaarOcrUnavailable)'>Aadhaar · Verify OCR</button>
+                        <button type="button" class="verify-button" @onclick='() => Ocr(party, "aadhaar-ocr", AadhaarOcrUnavailable)'>Read Aadhaar card</button>
                     }
                 </div>
                 @foreach (var key in new[] { "pan-ocr", "aadhaar-ocr" })

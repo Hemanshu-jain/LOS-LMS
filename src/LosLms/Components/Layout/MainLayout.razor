@@ -122,13 +122,18 @@ else
                 </Authorized>
             </AuthorizeView>
 
-            @* Vendor-only: jump back to the company picker to open a different company. *@
+            @* Vendor-only pages, in one menu. *@
             <AuthorizeView Roles="@TenantContext.SuperAdminRole" Context="sa">
                 <Authorized>
-                    <a class="app-nav-link" href="/system/digio">Digio keys</a>
-                    <a class="app-nav-link" href="/system/partner-apps">Partner apps</a>
-                    <a class="app-nav-link" href="/system/payment-details">Payment details</a>
-                    <a class="app-nav-link" href="/companies">Switch company</a>
+                    <details class="app-menu" data-menu>
+                        <summary class="app-nav-link">Admin</summary>
+                        <div class="app-menu-list">
+                            <a href="/system/digio">Digio keys</a>
+                            <a href="/system/partner-apps">Partner apps</a>
+                            <a href="/system/payment-details">Payment details</a>
+                            <a href="/companies">Switch company</a>
+                        </div>
+                    </details>
                 </Authorized>
             </AuthorizeView>
 

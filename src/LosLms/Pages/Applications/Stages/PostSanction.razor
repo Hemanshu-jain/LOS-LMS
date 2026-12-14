@@ -105,7 +105,7 @@ else
                     <Panel Title="Branch disbursement checklist">
                         <Right>
                             <span class="cleared-count">
-                                @ClearedCount of @_checklist.Count flags cleared
+                                @ClearedCount of @_checklist.Count cleared
                             </span>
                         </Right>
                         <ChildContent>
@@ -115,7 +115,7 @@ else
                                         <tr>
                                             <th>Checklist item</th>
                                             <th>Owner</th>
-                                            <th>Flag</th>
+                                            <th>Status</th>
                                             <th>Cleared on / by</th>
                                             <th>Remarks</th>
                                         </tr>
@@ -306,7 +306,7 @@ else
                                                     </div>
                                                 </FormField>
 
-                                                <FormField Label="Disburse from account" For="ps-fromacct">
+                                                <FormField Label="Pay from account" For="ps-fromacct">
                                                     @if (_lenderAccounts.Count > 0)
                                                     {
                                                         <select id="ps-fromacct" disabled="@PayoutLocked" class="field-input" @bind="_disbursement.DisburseFromAccount">
@@ -339,7 +339,7 @@ else
                                                     </div>
                                                 </FormField>
 
-                                                <FormField Label="Round regular EMI to nearest" For="ps-emiround">
+                                                <FormField Label="Round the EMI to the nearest" For="ps-emiround">
                                                     <select id="ps-emiround" disabled="@PayoutLocked" class="field-input" @bind="EmiRoundedToChoice">
                                                         <option value="">None</option>
                                                         <option value="10">₹10</option>
@@ -394,7 +394,7 @@ else
                                                     <input id="ps-firstemi" type="date" class="field-input" @bind="_disbursement.FirstEmiDate" />
                                                     @if (_disbursement.EmiDayOfMonth is { } day)
                                                     {
-                                                        <span class="field-caption">Set to the next @Ordinal(day) on/after the value date; every EMI falls on the @Ordinal(day).</span>
+                                                        <span class="field-caption">The next @Ordinal(day) on or after the payment date. Every EMI falls on the @Ordinal(day).</span>
                                                     }
                                                 </FormField>
                                             </div>
@@ -444,7 +444,7 @@ else
                                                 }
                                                 <div class="doc-row">
                                                     <button type="button" class="doc-action" @onclick="GenerateWelcomeLetterAsync">
-                                                        @(welcome is null ? "Generate Welcome Letter" : "Regenerate")
+                                                        @(welcome is null ? "Generate welcome letter" : "Regenerate")
                                                     </button>
                                                     @if (welcome is not null)
                                                     {
@@ -456,7 +456,7 @@ else
                                                 <div class="sms-preview">@WelcomeSmsText</div>
                                                 <div class="doc-row">
                                                     <button type="button" class="doc-action" @onclick="SendWelcomeSmsAsync">Send SMS</button>
-                                                    <span class="doc-status">Status: @_disbursement.WelcomeSmsStatus</span>
+                                                    <span class="doc-status">Status: @_disbursement.WelcomeSmsStatus?.Replace("NotSent", "Not sent")</span>
                                                 </div>
                                                 @if (_smsNotice is not null)
                                                 {
@@ -472,7 +472,7 @@ else
                                                 }
                                                 <div class="doc-row">
                                                     <button type="button" class="doc-action" @onclick="GenerateAgreementAsync">
-                                                        @(agreement is null ? "Generate Agreement" : "Regenerate")
+                                                        @(agreement is null ? "Generate agreement" : "Regenerate")
                                                     </button>
                                                     @if (agreement is not null)
                                                     {
@@ -567,7 +567,7 @@ else
                                                 <input id="ps-enach-debit" type="date" class="field-input" @bind="_enach.DebitDate" />
                                             </FormField>
 
-                                            <FormField Label="Linked bank account (label)" For="ps-enach-acct">
+                                            <FormField Label="Linked bank account" For="ps-enach-acct">
                                                 <input id="ps-enach-acct" class="field-input" title="@_enach.LinkedAccount" @bind="_enach.LinkedAccount" />
                                             </FormField>
                                         </div>
@@ -773,12 +773,13 @@ else
                     </div>
 
                     @* ---------- PDD panel ---------- *@
-                    <Panel Title="PDD · post-disbursement documents">
+                    @* Nothing to collect until the money is out, so this starts closed before that. *@
+                    <CollapsibleSection Title="Documents to collect after disbursement (PDD)" Collapsed="PddClosed" SummaryText="@($"{_pdds.Count(p => p.Status != "Open")} of {_pdds.Count} done")" OnToggle="() => _pddClosed = !PddClosed">
                         <div class="table-scroll">
                             <table class="row-table pdd-table">
                                 <thead>
                                     <tr>
-                                        <th>PDD item</th>
+                                        <th>Document</th>
                                         <th>Responsible</th>
                                         <th>Expected date</th>
                                         <th>Status</th>
@@ -821,7 +822,7 @@ else
                                 </tbody>
                             </table>
                         </div>
-                    </Panel>
+                    </CollapsibleSection>
                 </div>
             </div>
         </div>
@@ -1218,6 +1219,9 @@ else
         DisbursementWorkflow.Released => "Released",
         _ => "Submit for approval",
     };
+
+    private bool? _pddClosed;
+    private bool PddClosed => _pddClosed ?? !_disbursed;
 
     private bool PrimaryBlocked => PrimaryBlockedReason is not null;
 

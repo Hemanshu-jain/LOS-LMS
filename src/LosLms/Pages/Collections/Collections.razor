@@ -26,7 +26,7 @@
         {
             <div class="loan-cards">
                 <div class="loan-card"><span class="loan-label">Due in 3 days</span><strong>@_due.Count</strong><span class="dg-muted">@Money(_due.Sum(i => i.Emi))</span></div>
-                <div class="loan-card"><span class="loan-label">Presented today</span><strong>@_today.Count</strong><span class="dg-muted">@Money(_today.Sum(p => p.Amount))</span></div>
+                <div class="loan-card"><span class="loan-label">Sent to banks today</span><strong>@_today.Count</strong><span class="dg-muted">@Money(_today.Sum(p => p.Amount))</span></div>
                 <div class="loan-card @(_failed.Count > 0 ? "loan-bad" : null)"><span class="loan-label">Bounced (30 days)</span><strong>@_failed.Count</strong><span class="dg-muted">@Money(_failed.Sum(p => p.Amount))</span></div>
                 <div class="loan-card @(_tasks.Count > 0 ? "loan-bad" : null)"><span class="loan-label">Waiting for an officer</span><strong>@_tasks.Count</strong></div>
             </div>
@@ -46,7 +46,7 @@
                 </table>
             }
 
-            <h2 class="loan-h">Presented today</h2>
+            <h2 class="loan-h">Sent to banks today</h2>
             @if (_today.Count == 0) { <p class="dg-muted">No debits are settling today.</p> }
             else
             {
@@ -76,8 +76,8 @@
                 </table>
             }
 
-            <h2 class="loan-h">Re-presentation queue</h2>
-            @if (_queue.Count == 0) { <p class="dg-muted">Nothing is waiting to be presented again.</p> }
+            <h2 class="loan-h">Waiting to be tried again</h2>
+            @if (_queue.Count == 0) { <p class="dg-muted">Nothing is waiting to be tried again.</p> }
             else
             {
                 <table class="dg-signers">
@@ -120,7 +120,7 @@
             else
             {
                 <table class="dg-signers">
-                    <thead><tr><th>Loan</th><th>Mandate state</th></tr></thead>
+                    <thead><tr><th>Loan</th><th>Mandate status</th></tr></thead>
                     <tbody>
                     @foreach (var b in _broken)
                     {

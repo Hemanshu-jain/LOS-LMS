@@ -10,10 +10,10 @@
 
 <details class="summary-strip" data-remember="lms.summary-open">
     <summary class="summary-line">
-        <strong class="summary-name">@Display(Application.CustomerName)</strong>
-        <span class="summary-fact">@FormatInr(Application.LoanAmount)</span>
-        <span class="summary-fact">@FormatTenure(Application.Tenure) at @FormatRoi(Application.Roi)</span>
-        <span class="summary-fact">@Display(Application.LoanProduct)</span>
+        <strong class="summary-name">@(string.IsNullOrWhiteSpace(Application.CustomerName) ? "New application" : Application.CustomerName)</strong>
+        @if (Application.LoanAmount > 0) { <span class="summary-fact">@FormatInr(Application.LoanAmount)</span> }
+        @if (Application.Tenure > 0) { <span class="summary-fact">@FormatTenure(Application.Tenure) at @FormatRoi(Application.Roi)</span> }
+        @if (!string.IsNullOrWhiteSpace(Application.LoanProduct)) { <span class="summary-fact">@Application.LoanProduct</span> }
         <span class="summary-fact">Officer: @_officerName</span>
         <span class="summary-toggle"></span>
     </summary>
@@ -26,7 +26,7 @@
             <div><dt>Scheme</dt><dd>@Display(Application.Scheme)</dd></div>
             <div><dt>Loan amount</dt><dd>@FormatInr(Application.LoanAmount)</dd></div>
             <div><dt>Tenure</dt><dd>@FormatTenure(Application.Tenure)</dd></div>
-            <div><dt>ROI</dt><dd>@FormatRoi(Application.Roi)</dd></div>
+            <div><dt>Interest rate</dt><dd>@FormatRoi(Application.Roi)</dd></div>
             <div><dt>Assigned officer</dt><dd>@_officerName</dd></div>
         </dl>
 

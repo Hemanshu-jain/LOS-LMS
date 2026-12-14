@@ -255,7 +255,7 @@ else
                                     }
                                     else
                                     {
-                                        <span class="field-caption">Enter PAN and Aadhaar to enable the check</span>
+                                        <span class="field-caption">Enter PAN and Aadhaar first</span>
                                     }
                                 </div>
                                 @if (_notices.TryGetValue("cibil", out var cibilNotice))
@@ -269,12 +269,12 @@ else
                         </div>
 
                         <div class="panel cd-side">
-                            <div class="panel-header"><span class="panel-title">Gates</span></div>
+                            <div class="panel-header"><span class="panel-title">Checks</span></div>
                             <div class="panel-body">
                                 <div class="gate gate-@DedupeClass(party.DedupeStatus)">
-                                    <span class="gate-label">Dedupe check</span>
+                                    <span class="gate-label">Duplicate check</span>
                                     <span class="gate-value">@(party.DedupeStatus == "Fail" && _dedupe.TryGetValue(party.PartyType, out var failed) && failed.Reason is { } why ? "✕ " + why : DedupeText(party.DedupeStatus))</span>
-                                    <span class="gate-note">Blocks stage completion when this person has another open application</span>
+                                    <span class="gate-note">The stage cannot be completed while this person has another open application.</span>
                                 </div>
 
                                 @if (_dedupe.TryGetValue(party.PartyType, out var dedupe))
@@ -303,7 +303,7 @@ else
                                     }
                                 }
 
-                                <p class="field-caption">Video KYC, the PAN and Aadhaar scans and address proof are collected at Stage 3 — Verification.</p>
+                                <p class="field-caption">Video KYC, the PAN and Aadhaar scans and address proof are collected in stage 3, Verification.</p>
                             </div>
                         </div>
                     </div>
@@ -486,7 +486,7 @@ else
     {
         public bool PersonalCollapsed;
         public bool ContactCollapsed;
-        public bool EmploymentCollapsed = true;   // starts collapsed, matching the wireframe
+        public bool EmploymentCollapsed;
         public bool PersonalAutoCollapsed;
         public bool ContactAutoCollapsed;
     }
@@ -1305,8 +1305,8 @@ else
         return party.DedupeStatus switch
         {
             "Pass" => null,
-            "Fail" => $"{label}: dedupe found a potential match — review required.",
-            _ => $"{label}: save the draft to run the dedupe check.",
+            "Fail" => $"{label}: the duplicate check found a possible match to review.",
+            _ => $"{label}: save the draft to run the duplicate check.",
         };
     }
 
@@ -1760,8 +1760,8 @@ else
     private static string DedupeText(string status) => status switch
     {
         "Pass" => "✓ No match found — clear to proceed",
-        "Fail" => "✕ Potential match found — review required",
-        _ => "Not yet checked — save to run dedupe check.",
+        "Fail" => "✕ Possible match found. Please review it.",
+        _ => "Not checked yet. Save the draft to run the check.",
     };
 
     private static string FormatInr(decimal amount) => Fmt.Money(amount);

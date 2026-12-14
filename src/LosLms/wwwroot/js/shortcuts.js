@@ -8,7 +8,7 @@
 //                                                          presses and data-autofocus where focus starts
 //   data-enter-clicks                                      a one-line field whose Enter presses the button after it
 //   data-shortcuts-help                                    opens the list of shortcuts
-//   details[data-menu]                                     a drop-down list: Esc or a click elsewhere closes it
+//   details[data-menu]                                     a drop-down list: Esc, a click elsewhere or a choice closes it
 //   details[data-remember="key"]                           open or closed is kept in this browser
 (() => {
     const visible = (el) => el.getClientRects().length > 0;
@@ -108,7 +108,11 @@
         if (e.target.closest?.('[data-shortcuts-help]')) helpList()?.showModal();
 
         const menu = document.querySelector('details[data-menu][open]');
-        if (menu && !menu.contains(e.target)) menu.open = false;
+        const chosen = menu?.contains(e.target) && e.target.closest('button, a');
+        if (menu && (chosen || !menu.contains(e.target))) {
+            if (chosen) menu.querySelector('summary').focus(); // the choice is about to disappear with the list
+            menu.open = false;
+        }
 
         // Saved on the click (Enter and Space send one too), not on 'toggle', which also fires when the page is redrawn.
         const strip = e.target.closest?.('details[data-remember] > summary')?.parentElement;

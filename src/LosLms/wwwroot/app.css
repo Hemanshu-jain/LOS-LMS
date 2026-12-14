@@ -903,10 +903,34 @@ a.auth-submit {
     text-decoration: none;
 }
 
-/* The app bar is space-between, so the free space has to be absorbed somewhere or the links drift
-   apart. Only the LAST link takes it — putting margin-right: auto on every one pushes each link to
-   its own share of the gap and scatters them across the bar. */
-.app-nav-link:last-of-type { margin-right: auto; }
+/* Vendor menu in the app bar: opens over the page; js/shortcuts.js closes it. */
+.app-menu { position: relative; }
+.app-menu summary { cursor: pointer; list-style: none; }
+.app-menu summary::-webkit-details-marker { display: none; }
+.app-menu summary::after { content: " ▾"; }
+.app-menu[open] summary::after { content: " ▴"; }
+.app-menu-list {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + var(--sp-2));
+    left: 0;
+    min-width: 200px;
+    padding: var(--sp-1) 0;
+    border: 1px solid var(--c-border-strong);
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(20, 26, 38, .18);
+}
+.app-menu-list a {
+    display: flex;
+    align-items: center;
+    height: var(--control-h);
+    padding: 0 var(--sp-4);
+    font-size: var(--fs-md);
+    color: var(--c-text);
+    text-decoration: none;
+}
+.app-menu-list a:hover { background: var(--c-fill); }
+.app-menu-list a:focus-visible { outline-offset: -3px; }
 
 .app-nav-link:hover { color: #fff; }
 

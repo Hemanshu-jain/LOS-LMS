@@ -65,7 +65,7 @@ else
                             {
                                 <Panel Title="Borrower classification">
                                     <div class="field-grid">
-                                        <FormField Label="PSL classification" For="el-psl">
+                                        <FormField Label="Priority sector loan (PSL)" For="el-psl">
                                             <select id="el-psl" class="field-input" @bind="_classification.Psl">
                                                 <option value="">@BlankOption</option>
                                                 @foreach (var o in PslOptions) { <option value="@o">@o</option> }
@@ -74,7 +74,7 @@ else
 
                                         @if (PslIsYes)
                                         {
-                                            <FormField Label="PSL sub-category" For="el-pslsub">
+                                            <FormField Label="Priority sector type" For="el-pslsub">
                                                 <select id="el-pslsub" class="field-input" @bind="_classification.PslSub">
                                                     <option value="">@BlankOption</option>
                                                     @foreach (var o in PslSubOptions) { <option value="@o">@o</option> }
@@ -133,12 +133,12 @@ else
                                                         <th>Lender</th>
                                                         <th>Loan type</th>
                                                         <th>Sanctioned</th>
-                                                        <th>ROI %</th>
-                                                        <th>POS</th>
+                                                        <th>Rate %</th>
+                                                        <th>Principal left</th>
                                                         <th>EMI</th>
-                                                        <th>Max DPD</th>
+                                                        <th>Most days late</th>
                                                         <th>Bounces (12m)</th>
-                                                        <th>RTR</th>
+                                                        <th>Repayment record</th>
                                                         <th></th>
                                                     </tr>
                                                 </thead>
@@ -330,7 +330,7 @@ else
                                                     <span class="tile-value">@FormatInr(RequestedEmi)</span>
                                                 </div>
                                                 <div class="tile">
-                                                    <span class="tile-label">ROI</span>
+                                                    <span class="tile-label">Interest rate</span>
                                                     <span class="tile-value">@(_application.Roi.HasValue ? _application.Roi.Value + "%" : "—")</span>
                                                 </div>
                                                 <div class="tile">

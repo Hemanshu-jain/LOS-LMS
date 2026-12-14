@@ -121,7 +121,7 @@ else
                                         <input id="ap-firm" class="field-input" @bind="_business.FirmName" />
                                     </FormField>
 
-                                    <FormField Label="Constitution" For="ap-constitution">
+                                    <FormField Label="Type of firm" For="ap-constitution">
                                         <select id="ap-constitution" class="field-input" @bind="_business.Constitution">
                                             <option value="">@BlankOption</option>
                                             @foreach (var o in ConstitutionOptions) { <option value="@o">@o</option> }
@@ -140,7 +140,7 @@ else
                                         <input id="ap-cin" class="field-input" maxlength="25" @bind="_business.Cin" />
                                     </FormField>
 
-                                    <FormField Label="Business vintage" For="ap-vintage">
+                                    <FormField Label="Time in business" For="ap-vintage">
                                         <select id="ap-vintage" class="field-input" @bind="_business.Vintage">
                                             <option value="">@BlankOption</option>
                                             @foreach (var o in VintageOptions) { <option value="@o">@o</option> }
@@ -169,7 +169,7 @@ else
                                     <span class="sub-block-label">Business process narrative</span>
                                     <textarea class="long-text" rows="3"
                                               aria-label="Business process narrative"
-                                              placeholder="How the business earns, routes operated, counterparties, seasonality…"
+                                              placeholder="How the business earns, its routes, who it works with, busy and slow months…"
                                               @bind="_business.Narrative"></textarea>
                                 </div>
                             </div>
@@ -179,10 +179,10 @@ else
                     @* ---------- Tab 2: TVR ---------- *@
                     @if (_activeTab == TvrTab)
                     {
-                        <Panel Title="TVR · tele-verification">
+                        <Panel Title="Phone check (TVR)">
                             <div class="stacked">
                                 <div class="field-grid">
-                                    <FormField Label="TVR agent" For="ap-agent">
+                                    <FormField Label="Who called" For="ap-agent">
                                         <input id="ap-agent" class="field-input" @bind="_tvr.Agent" />
                                     </FormField>
 
@@ -190,7 +190,7 @@ else
                                         <input id="ap-calltime" type="datetime-local" class="field-input" @bind="_tvr.CallDateTime" />
                                     </FormField>
 
-                                    <FormField Label="Person contacted" For="ap-contacted">
+                                    <FormField Label="Person spoken to" For="ap-contacted">
                                         <input id="ap-contacted" class="field-input" @bind="_tvr.PersonContacted" />
                                     </FormField>
 
@@ -201,7 +201,7 @@ else
                                         </select>
                                     </FormField>
 
-                                    <FormField Label="TVR status" For="ap-tvrstatus">
+                                    <FormField Label="Result" For="ap-tvrstatus">
                                         <select id="ap-tvrstatus" class="field-input status-select status-@TvrBand"
                                                 @bind="_tvr.Status">
                                             <option value="">@BlankOption</option>
@@ -209,13 +209,13 @@ else
                                         </select>
                                     </FormField>
 
-                                    <FormField Label="Recording ref." For="ap-recording">
+                                    <FormField Label="Recording number" For="ap-recording">
                                         <input id="ap-recording" class="field-input" @bind="_tvr.RecordingRef" />
                                     </FormField>
                                 </div>
 
                                 <div class="sub-block">
-                                    <span class="sub-block-label">Response summary / discrepancies noted</span>
+                                    <span class="sub-block-label">What was said, and anything that did not match</span>
                                     <textarea class="long-text" rows="2"
                                               aria-label="Response summary"
                                               @bind="_tvr.Summary"></textarea>
@@ -231,7 +231,7 @@ else
                             <div class="note-layout">
                                 <textarea class="long-text note-box" rows="7"
                                           aria-label="Approval note"
-                                          placeholder="Written rationale for recommending this application…"
+                                          placeholder="Why you recommend this application…"
                                           @bind="_decision.ApprovalNote"></textarea>
 
                                 <div class="reference-card">
@@ -254,7 +254,7 @@ else
                                     </div>
 
                                     <div class="ref-row">
-                                        <span class="ref-label">RCU outcome</span>
+                                        <span class="ref-label">Risk check (RCU)</span>
                                         <span class="ref-value @(_rcuStatus == RcuOutcomes.NotRecommended ? "is-risk" : null)">
                                             @RcuStatusLabel
                                         </span>
@@ -270,9 +270,8 @@ else
                         <Panel Title="Approver &amp; recommender">
                             <div class="stacked">
                                 <p class="setup-note">
-                                    The recommender is the officer who worked this file. The approver is the
-                                    Admin who sanctions it — filled in automatically once the sanction is
-                                    approved. Neither is chosen by hand.
+                                    The recommender is the officer who worked on this application. The approver is the
+                                    Admin who sanctions it. Both are filled in by the app.
                                 </p>
                                 <div class="signoff-blocks">
                                     <div class="signature-block">
@@ -300,7 +299,7 @@ else
                                 {
                                     <div>
                                         <button type="button" class="send-back-cancel" @onclick="ResendForApprovalAsync">Send for approval again</button>
-                                        <span class="field-caption">Re-notifies the Admin Inbox; the re-send is noted on the request.</span>
+                                        <span class="field-caption">Puts it in the Admin Inbox again. The request shows it was sent again.</span>
                                     </div>
                                 }
                             </div>
@@ -330,7 +329,7 @@ else
                                         }
                                     </FormField>
 
-                                    <FormField Label="Sanctioned ROI" For="ap-sanc-roi">
+                                    <FormField Label="Sanctioned interest rate" For="ap-sanc-roi">
                                         @if (_decision.SanctionConfirmed)
                                         {
                                             <div class="locked-value">@(_decision.SanctionedRoi?.ToString() ?? "—")%</div>
@@ -354,7 +353,7 @@ else
                                         }
                                     </FormField>
 
-                                    <FormField Label="Validity date" For="ap-validity">
+                                    <FormField Label="Valid until" For="ap-validity">
                                         @if (_decision.SanctionConfirmed)
                                         {
                                             <div class="locked-value">@(_decision.ValidityDate?.ToDmy() ?? "—")</div>
@@ -431,7 +430,7 @@ else
                                 <table class="row-table charges-table">
                                     <thead>
                                         <tr>
-                                            <th>Charge head</th>
+                                            <th>Charge</th>
                                             <th>Basis</th>
                                             <th>Amount</th>
                                             <th>GST</th>
@@ -576,7 +575,7 @@ else
         (2, "Loan & security", "loan-security"),
         (3, "Verification", "bank-financial"),
         (4, "Document checklist", "document-checklist"),
-        (5, "Reports (RCU)", "reports-rcu"),
+        (5, "Reports", "reports-rcu"),
         (6, "Eligibility", "eligibility"),
     };
 
