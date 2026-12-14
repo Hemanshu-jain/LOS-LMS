@@ -522,6 +522,21 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// blazor.web.js comes from the framework's own endpoint (not the static files below), which says "no-cache"; App.razor versions it too.
+app.Use((context, next) =>
+{
+    if (context.Request.Path == "/_framework/blazor.web.js" && context.Request.Query.ContainsKey("v"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (context.Response.StatusCode == StatusCodes.Status200OK) { context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"; }
+            return Task.CompletedTask;
+        });
+    }
+
+    return next();
+});
+
 app.UseDefaultFiles(); // /docs/ -> /docs/index.html
 // Files asked for with ?v=<build> (see App.razor) change their URL on every build, so the browser may keep them for good.
 app.UseStaticFiles(new StaticFileOptions
@@ -736,6 +751,23 @@ app.Use(async (context, next) =>
         {
             context.Response.Redirect("/settings");
             return;
+        }
+    }
+
+    await next();
+});
+
+// Pages are not prerendered, so a stage screen cannot set its own status: answer 404 here for an application the caller cannot see
+// (the same tenant-filtered check as /files). The page still renders its "not found" card.
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsGet(context.Request.Method) && context.User.Identity?.IsAuthenticated == true
+        && StageScreenPath.ApplicationId(context.Request.Path) is { } applicationId)
+    {
+        await using var db = await context.RequestServices.GetRequiredService<IDbContextFactory<LosDbContext>>().CreateDbContextAsync();
+        if (!await db.Applications.AnyAsync(a => a.Id == applicationId))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
         }
     }
 

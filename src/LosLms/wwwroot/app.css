@@ -538,6 +538,10 @@ a.auth-submit {
 }
 
 .not-authorised,
+.boot-note:not(:first-child) {
+    display: none;
+}
+
 .loading-note {
     padding: 24px;
     font-family: 'IBM Plex Sans', system-ui, sans-serif;

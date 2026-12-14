@@ -14,9 +14,12 @@ public class TimedPage : ComponentBase
 
     private bool _timed;
 
+    // IsDefined, not GetCustomAttribute: a screen with two addresses has two RouteAttributes, and asking for one throws.
+    internal static bool IsScreen(Type type) => type.IsDefined(typeof(RouteAttribute));
+
     public override async Task SetParametersAsync(ParameterView parameters)
     {
-        if (_timed || GetType().GetCustomAttribute<RouteAttribute>() is null)
+        if (_timed || !IsScreen(GetType()))
         {
             await base.SetParametersAsync(parameters);
             return;
