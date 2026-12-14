@@ -8,6 +8,7 @@
 @implements IDisposable
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Eligibility · @ApplicationId</PageTitle>
 
@@ -17,7 +18,6 @@
 }
 else if (_application is null)
 {
-    <NotFoundStatus />
     <div class="stage-page">
         <div class="not-found">
             <h1 class="not-found-title">Application not found</h1>
@@ -193,7 +193,7 @@ else
                                                                 <td>
                                                                     <input class="cell-input w-money is-emi" type="number" min="0" step="1"
                                                                            aria-label="Existing EMI"
-                                                                           @bind="row.Emi" @bind:event="oninput" />
+                                                                           @bind="row.Emi" />
                                                                 </td>
 
                                                                 <td><input class="cell-input w-small" type="number" min="0" step="1" aria-label="Maximum days past due" @bind="row.MaxDpd" /></td>
@@ -779,6 +779,7 @@ else
     private async Task SaveDraftAsync()
     {
         await PersistAsync(completeStage: false);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
 
@@ -801,6 +802,8 @@ else
         }
 
         await PersistAsync(completeStage: true);
+
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/approvals");
     }
 

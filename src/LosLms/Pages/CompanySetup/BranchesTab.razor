@@ -45,7 +45,7 @@
                         var b = branch;
                         <tr>
                             <td>
-                                <input class="cell-input" maxlength="100" @bind="b.Name" @bind:event="oninput" />
+                                <input class="cell-input" maxlength="100" @bind="b.Name" />
                             </td>
                             <td>
                                 <span class="status-pill @(b.IsActive ? "is-active" : "is-inactive")">

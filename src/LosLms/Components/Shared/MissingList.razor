@@ -1,0 +1,20 @@
+@* What still has to be done before the stage can move on. Choosing an item jumps to it. *@
+
+@if (Items.Count > 0)
+{
+    <details class="missing-list" open="@(Items.Count <= 5)">
+        <summary>@Items.Count @(Items.Count == 1 ? "thing" : "things") to finish before this stage can be completed</summary>
+        <ul>
+            @foreach (var item in Items)
+            {
+                <li><button type="button" class="missing-item" @onclick="() => item.Go()">@item.Text →</button></li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    public sealed record Item(string Text, Func<Task> Go);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+}

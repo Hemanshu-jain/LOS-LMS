@@ -16,3 +16,28 @@ window.losFocusField = function (id) {
     el.classList.add('field-flash');
     window.setTimeout(function () { el.classList.remove('field-flash'); }, 1600);
 };
+
+// "You have unsaved changes": typing on a stage screen marks it until the page says it saved. Used by UnsavedGuard.razor.
+window.losUnsaved = (function () {
+    var watching = false, dirty = false;
+    // Searches, dialogs and the Admin's note are not part of the file being edited; uploads save at once.
+    var ignore = '[type=search], [type=file], [role=dialog], [role=alertdialog], .admin-review, [data-no-dirty]';
+
+    document.addEventListener('input', function (e) {
+        if (watching && e.target.closest && !e.target.closest(ignore)) { dirty = true; }
+    });
+    window.addEventListener('beforeunload', function (e) {
+        if (watching && dirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    return {
+        watch: function (on) { watching = on; dirty = false; },
+        clear: function () { dirty = false; },
+        leave: function () {
+            if (!watching || !dirty) { return true; }
+            if (!window.confirm('You have changes that are not saved. Leave without saving them?')) { return false; }
+            dirty = false;
+            return true;
+        }
+    };
+})();

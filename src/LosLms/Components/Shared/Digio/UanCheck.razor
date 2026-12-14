@@ -8,6 +8,7 @@
 @inject TenantContext Tenant
 
 @* UAN / employment check for a salaried party. Rs 15 a lookup, so the same UAN and name reuse the last verdict. Fills a blank employer name only. *@
+<LiveWatch ApplicationId="@ApplicationId" OnChange="LoadAsync" />
 @if (_loaded && _on && PartyId > 0)
 {
     <div class="dg-panel">
@@ -16,7 +17,7 @@
             <input class="field-input" placeholder="12-digit UAN" maxlength="12" inputmode="numeric" style="max-width:200px" aria-label="UAN" @bind="_uan" @bind:event="oninput" />
             <VerifyBadge Info="@Badge" />
             <VerifyButton Label="Verify UAN" DisabledReason="@Reason" OnClick="VerifyAsync" />
-            <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="UAN" OnGranted="OnParametersSetAsync" />
+            <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="UAN" OnGranted="LoadAsync" />
         </div>
         @if (_message is not null) { <p class="@(_error ? "inline-error" : "dg-muted")" role="status">@_message</p> }
     </div>
@@ -44,6 +45,18 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // Runs on every redraw of the parent. Read only when what is shown changes; LiveWatch re-reads after a save.
+        var key = $"{CompanyId}|{ApplicationId}|{PartyId}";
+        if (_loadedKey == key) { return; }
+
+        _loadedKey = key;
+        await LoadAsync();
+    }
+
+    private string? _loadedKey;
+
+    private async Task LoadAsync()
+    {
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         _on = (await db.DigioSettings.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == CompanyId))?.Uan == true;
@@ -62,7 +75,7 @@
         var o = await Kyc.VerifyUanAsync(CompanyId, ApplicationId, PartyId, _uan, FullName, Tenant.UserId);
         _message = o.Message;
         _error = o.Verdict is null or "Failed" or "Unavailable";
-        await OnParametersSetAsync();
+        await LoadAsync();
         await OnChanged.InvokeAsync();
     }
 }

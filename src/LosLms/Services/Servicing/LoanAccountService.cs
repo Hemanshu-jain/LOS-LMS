@@ -7,6 +7,12 @@ namespace LosLms.Services;
 /// <summary>What the loan page shows, all computed from the instalments (never stored).</summary>
 public sealed record LoanStanding(int DaysPastDue, decimal OverdueAmount, decimal OutstandingPrincipal, decimal TotalPaid, Instalment? NextDue)
 {
+    /// <summary>Due date of the oldest instalment still unpaid past its date; null when nothing is overdue.</summary>
+    public DateOnly? OverdueSince { get; init; }
+
+    /// <summary>The next unpaid instalment still to fall due (unlike NextDue, never an overdue one).</summary>
+    public Instalment? Upcoming { get; init; }
+
     /// <summary>
     /// DPD = days since the OLDEST instalment that is past due and not fully paid. Overdue = what is unpaid on those. Outstanding principal =
     /// principal of every instalment not Paid / Waived. Paid and Waived instalments never count as overdue.
@@ -19,7 +25,11 @@ public sealed record LoanStanding(int DaysPastDue, decimal OverdueAmount, decima
         return new(dpd, late.Sum(i => i.Emi - i.PaidAmount),
             all.Where(i => i.Status is not ("Paid" or "Waived")).Sum(i => i.Principal),
             all.Sum(i => i.PaidAmount),
-            all.FirstOrDefault(i => i.Status is not ("Paid" or "Waived")));
+            all.FirstOrDefault(i => i.Status is not ("Paid" or "Waived")))
+        {
+            OverdueSince = late.Count == 0 ? null : late.Min(i => i.DueDate),
+            Upcoming = all.FirstOrDefault(i => i.DueDate >= today && i.Status is not ("Paid" or "Waived")),
+        };
     }
 }
 

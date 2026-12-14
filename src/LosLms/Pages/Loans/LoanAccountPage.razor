@@ -49,23 +49,25 @@ else
                 <div class="loan-head-side">
                     <span>EMI mandate: <span class="dg-chip dg-@(_mandate?.DigioState == NachLifecycle.Registered ? "ok" : "off")">@(_mandate?.DigioState ?? _mandate?.Status ?? "None")</span>
                         @(_mandate?.Umrn is { Length: > 0 } u ? "UMRN ••••" + (u.Length > 4 ? u[^4..] : u) : "")</span>
-                    <span class="dg-muted">@(_standing.NextDue is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : "All EMIs paid")</span>
+                    @if (_standing.OverdueSince is { } since)
+                    {
+                        <span class="loan-overdue">Overdue since @Day(since)</span>
+                    }
+                    <span class="dg-muted">@(_standing.Upcoming is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : _standing.OverdueSince is null ? "All EMIs paid" : "No more EMIs to fall due")</span>
                 </div>
             </div>
 
             @* The application's own sections, one click away. CurrentStep past the end = every section shows as done. *@
-            <div class="stepper-band">
+            <details class="stepper-band">
+                <summary>Application: completed</summary>
                 <StageStepper CurrentStep="LoanStages.Count + 1" ApplicationId="@_account.ApplicationId" />
-            </div>
+                @if (_app is not null)
+                {
+                    <ApplicationSummaryRail Application="_app" />
+                }
+            </details>
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    @if (_app is not null)
-                    {
-                        <ApplicationSummaryRail Application="_app" />
-                    }
-                </div>
-
                 <div class="stage-main">
                     <div class="stage-title">
                         <span class="stage-title-text">LOAN ACCOUNT — @_account.LoanAccountNo</span>
@@ -136,7 +138,7 @@ else
                                 <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
                                 <input class="field-input" type="date" aria-label="Received on" @bind="_mDate" />
                                 <input class="field-input" placeholder="Cheque no. / reference" aria-label="Reference" @bind="_mRef" />
-                                <button type="button" class="setup-save" @onclick="RecordAsync">Record receipt</button>
+                                <button type="button" class="setup-save" disabled="@_busy" @onclick="RecordAsync">@(_busy ? "Recording…" : "Record receipt")</button>
                             </div>
                         }
                     }
@@ -273,7 +275,7 @@ else
                                             }
                                             else if (r.Status == "Pending" && _isAdmin)
                                             {
-                                                <button type="button" class="row-action" @onclick="() => ApproveAsync(r)">Approve</button>
+                                                <button type="button" class="row-action" disabled="@_busy" @onclick="() => ApproveAsync(r)">Approve</button>
                                             }
                                             @if (_isAdmin && _account.Status == "Active" && r.Status is "Approved" or "Pending" && _cancelId != r.Id)
                                             {
@@ -399,11 +401,14 @@ else
     private async Task RecordAsync()
     {
         _notice = null;
+        if (_busy) { return; }
         if (_account is null || _mAmount <= 0)
         {
             _notice = "Enter the amount received.";
             return;
         }
+
+        _busy = true;
 
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
@@ -414,14 +419,18 @@ else
         _mRef = null;
         _notice = "Recorded. It counts once an Admin approves it.";
         await LoadAsync();
+        _busy = false;
     }
 
     private async Task ApproveAsync(Receipt r)
     {
+        if (_busy) { return; } // a second press while the first is saving would apply the money twice
+        _busy = true;
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         _notice = await ReceiptService.ApproveManualAsync(db, r.Id, Tenant.UserId ?? "", db.IsElevatedUser) ?? "Approved.";
         await LoadAsync();
+        _busy = false;
     }
 
     private void AskCancel(int receiptId)

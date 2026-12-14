@@ -13,6 +13,7 @@
 @inject LosLms.Services.IFileStore Files
 @inject TenantContext Tenant
 @inject AdminRequestNotifier AdminNotifier
+@inject IJSRuntime JS
 
 <PageTitle>Reports (RCU) · @ApplicationId</PageTitle>
 
@@ -22,7 +23,6 @@
 }
 else if (_application is null)
 {
-    <NotFoundStatus />
     <div class="stage-page">
         <div class="not-found">
             <h1 class="not-found-title">Application not found</h1>
@@ -903,6 +903,7 @@ else
         await using var db = await DbFactory.CreateDbContextAsync();
         await PersistEditsAsync(db, completeStage: true);
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         Navigation.NavigateTo($"/applications/{ApplicationId}/eligibility");
     }

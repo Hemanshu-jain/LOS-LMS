@@ -21,6 +21,11 @@
 
 <body>
     <Routes @rendermode="@RenderModeForRequest" />
+    @if (RenderModeForRequest is not null)
+    {
+        @* Shown until the circuit draws the page: CSS hides it once anything appears before it. *@
+        <div class="loading-note boot-note">Loading…</div>
+    }
     @* Only the interactive pages need the Blazor script. The static /account pages don't, and emitting
        it there makes the browser fetch /_framework/blazor.web.js while unauthenticated — which the
        fallback auth policy 302-redirects to the login HTML, producing a console MIME error every time. *@
@@ -67,7 +72,7 @@
             <a href="#" class="blazor-error-reload" data-reload>Reload</a>
         </div>
 
-        <script src="_framework/blazor.web.js" autostart="false"></script>
+        <script src="_framework/blazor.web.js?v=@AssetVersion" autostart="false"></script>
         <script src="js/blazor-start.js?v=@AssetVersion"></script>
     }
     <script src="js/download.js?v=@AssetVersion"></script>
@@ -123,5 +128,8 @@
         || HttpContext?.Request.Path.StartsWithSegments("/digio/return") == true
         || HttpContext?.Request.Path.StartsWithSegments("/Error") == true
             ? null
-            : InteractiveServer;
+            : Interactive;
+
+    // No prerender: it ran every screen's data loading twice (once for the HTML, again when the circuit connected).
+    private static readonly IComponentRenderMode Interactive = new InteractiveServerRenderMode(prerender: false);
 }

@@ -59,14 +59,14 @@
                         {
                             var r = row;
                             <tr>
-                                <td><input class="cell-input" maxlength="80" @bind="r.Head" @bind:event="oninput" /></td>
+                                <td><input class="cell-input" maxlength="80" @bind="r.Head" /></td>
                                 <td>
                                     <select class="cell-input" @bind="r.IsPercent">
                                         <option value="false">Flat (₹)</option>
                                         <option value="true">% of loan</option>
                                     </select>
                                 </td>
-                                <td><input class="cell-input" type="number" step="0.01" min="0" @bind="r.Value" @bind:event="oninput" /></td>
+                                <td><input class="cell-input" type="number" step="0.01" min="0" @bind="r.Value" /></td>
                                 <td>
                                     <input type="checkbox" @bind="r.GstApplicable" aria-label="@(r.Head + " GST applicable")" />
                                 </td>
@@ -91,7 +91,7 @@
                     <option value="true">% of loan</option>
                 </select>
                 <input class="field-input" type="number" step="0.01" min="0" placeholder="Value"
-                       @bind="_newValue" @bind:event="oninput" />
+                       @bind="_newValue" />
                 <label class="setup-inline-label"><input type="checkbox" @bind="_newGst" /> GST</label>
                 <button type="button" class="setup-save" disabled="@string.IsNullOrWhiteSpace(_newHead)"
                         @onclick="AddRow">Add charge</button>
