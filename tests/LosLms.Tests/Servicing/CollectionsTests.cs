@@ -123,7 +123,7 @@ public sealed class CollectionsTests : IDisposable
         var id = AddPresentation(new string('e', 32), 1, "Failed", "04");
         await Svc<BounceService>().OnFailedAsync(id);
         using var db = Db(admin: true);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5)); // the India date, as BounceService counts
 
         Assert.Single(await BounceService.RepresentQueueAsync(db, today, dueOnly: false));
         Assert.Empty(await BounceService.RepresentQueueAsync(db, today, dueOnly: true));
