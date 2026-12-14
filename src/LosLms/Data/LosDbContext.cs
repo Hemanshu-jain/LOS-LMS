@@ -1154,6 +1154,8 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
             entity.ToTable("Receipt");
             entity.HasIndex(r => new { r.CompanyId, r.ReceiptNo }).IsUnique();
             entity.HasIndex(r => r.PresentationId).IsUnique();                      // a replayed success webhook cannot make a second receipt
+            // approve and cancel change the status: whoever saves second, having read the old one, fails instead of applying twice
+            entity.Property(r => r.Status).IsConcurrencyToken();
             entity.Property(r => r.Amount).HasPrecision(18, 2);
             // one partner payment may span instalments; two concurrent posts of it cannot both take the same one
             entity.HasIndex(r => new { r.CompanyId, r.ExternalReceiptId, r.InstalmentId }).IsUnique();
