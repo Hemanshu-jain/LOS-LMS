@@ -98,10 +98,10 @@
                     @if (r.LastReceived is not null || r.LastProblemAt is not null)
                     {
                         <p class="dk-muted">Last webhook received:
-                            @(r.LastReceived?.ToLocalTime().ToString("d MMM, HH:mm") ?? "none").
+                            @(r.LastReceived?.ToLocalTime().ToDmyHm() ?? "none").
                             @if (r.LastProblemAt is not null)
                             {
-                                <span class="dk-problem">Last problem @r.LastProblemAt.Value.ToLocalTime().ToString("d MMM, HH:mm"): @r.Problem</span>
+                                <span class="dk-problem">Last problem @r.LastProblemAt.Value.ToLocalTime().ToDmyHm(): @r.Problem</span>
                             }
                         </p>
                     }
@@ -117,28 +117,28 @@
 </div>
 
 <style>
-    .dk-page { min-height: 100vh; padding: 20px 24px 40px; background: #eef1f5; }
-    .dk-card { max-width: 900px; margin: 0 auto; padding: 18px 22px 26px; background: #fff; border: 1px solid #d8dee7; border-radius: 4px; }
-    .dk-card .system-label { font-size: 9.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #6b7686; }
-    .dk-title { margin: 4px 0 4px; font-size: 17px; font-weight: 600; color: #1d2733; }
-    .dk-muted { color: #6b7686; font-size: 12.5px; margin: 6px 0; }
-    .dk-company { border-top: 1px solid #e4e8ee; padding: 14px 0; }
-    .dk-company header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .dk-code { font: 600 .72rem/1 ui-monospace, monospace; background: #eef1f5; border-radius: 4px; padding: 4px 6px; }
-    .dk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 14px; }
-    .dk-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: #3a4553; }
-    .dk-grid .dk-check { flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
-    .dk-products { border: 1px solid #e4e8ee; margin: 10px 0; padding: 6px 12px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; }
-    .dk-products legend { font-size: 11.5px; font-weight: 600; color: #3a4553; padding: 0 6px; }
+    .dk-page { min-height: 100vh; padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); }
+    .dk-card { max-width: 900px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
+    .dk-card .system-label { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-muted); }
+    .dk-title { margin: var(--sp-1) 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 600; color: var(--c-text); }
+    .dk-muted { color: var(--c-text-muted); font-size: var(--fs-md); margin: var(--sp-2) 0; }
+    .dk-company { border-top: 1px solid var(--c-border-soft); padding: var(--sp-4) 0; }
+    .dk-company header { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+    .dk-code { font: 600 .72rem/1 ui-monospace, monospace; background: var(--c-page); border-radius: 4px; padding: var(--sp-1) var(--sp-2); }
+    .dk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-3) var(--sp-4); }
+    .dk-grid label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
+    .dk-grid .dk-check { flex-direction: row; align-items: center; gap: var(--sp-2); font-weight: 500; }
+    .dk-products { border: 1px solid var(--c-border-soft); margin: var(--sp-3) 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-1) var(--sp-4); }
+    .dk-products legend { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); padding: 0 var(--sp-2); }
     .dk-btn:disabled { opacity: .5; cursor: not-allowed; }
-    .dk-btn { margin-right: 8px; margin-top: 6px; padding: 5px 14px; font-size: 12px; font-weight: 600; color: #fff; background: #1d2733; border: 0; border-radius: 3px; cursor: pointer; }
+    .dk-btn { margin-right: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-1) var(--sp-4); font-size: var(--fs-md); font-weight: 600; color: #fff; background: var(--c-text); border: 0; border-radius: 3px; cursor: pointer; }
     .dk-btn:hover { background: #0f161e; }
-    .dk-btn:focus-visible { outline: 2px solid #1d2733; outline-offset: 2px; }
-    .dk-problem { color: #8a1f1f; }
-    .dk-msg { margin-left: 10px; font-size: 12.5px; color: #1d6b2c; }
-    .pill { display: inline-block; padding: 1px 9px; border-radius: 9px; font-size: 11px; font-weight: 600; background: #eef1f5; color: #5b6472; }
-    .pill-ok { background: #e3f4e6; color: #1d6b2c; }
-    code { font-size: 12px; background: #f4f6f9; padding: 1px 5px; border-radius: 3px; word-break: break-all; }
+    .dk-btn:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .dk-problem { color: var(--c-danger); }
+    .dk-msg { margin-left: var(--sp-3); font-size: var(--fs-md); color: var(--c-ok); }
+    .pill { display: inline-block; padding: 1px var(--sp-2); border-radius: 9px; font-size: var(--fs-sm); font-weight: 600; background: var(--c-page); color: var(--c-text-muted); }
+    .pill-ok { background: var(--c-ok-bg); color: var(--c-ok); }
+    code { font-size: var(--fs-md); background: #f4f6f9; padding: 1px var(--sp-1); border-radius: 3px; word-break: break-all; }
 </style>
 
 @code {

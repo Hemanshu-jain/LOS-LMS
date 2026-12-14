@@ -50,23 +50,14 @@ else
                             OnSaveDraft="() => _showResubmitConfirm = true"
                             OnCompleteStage="CompleteStageAsync" />
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">STAGE 5 — REPORTS (RCU)</span>
-                        <span class="stage-title-of">Stage 5 of 8</span>
-                    </div>
-
                     @* ---------- RCU initiation ---------- *@
-                    <Panel Title="RCU initiation">
+                    <Panel Title="Risk check request (RCU)">
                         <Right>
                             <div class="mode-toggle" role="group" aria-label="RCU mode">
                                 @foreach (var mode in Modes)
@@ -82,33 +73,33 @@ else
                             <div class="initiation-layout">
                                 <div class="initiation-fields">
                                     <div class="field-grid">
-                                        <FormField Label="Branch name" For="rcu-branch">
+                                        <FormField Label="Branch" For="rcu-branch">
                                             <select id="rcu-branch" class="field-input" @bind="_initiation.Branch">
                                                 <option value="">@BlankOption</option>
                                                 @foreach (var o in _branchOptions) { <option value="@o">@o</option> }
                                             </select>
                                         </FormField>
 
-                                        <FormField Label="Vendor name" For="rcu-vendor">
+                                        <FormField Label="Vendor" For="rcu-vendor">
                                             <select id="rcu-vendor" class="field-input" @bind="_initiation.Vendor">
                                                 <option value="">@BlankOption</option>
                                                 @foreach (var o in _vendorOptions) { <option value="@o">@o</option> }
                                             </select>
                                         </FormField>
 
-                                        <FormField Label="Initiation date" For="rcu-init-date">
+                                        <FormField Label="Sent on" For="rcu-init-date">
                                             <input id="rcu-init-date" type="date" class="field-input" @bind="_initiation.InitiationDate" />
                                         </FormField>
 
-                                        <FormField Label="Completion date" For="rcu-done-date">
+                                        <FormField Label="Completed on" For="rcu-done-date">
                                             <input id="rcu-done-date" type="date" class="field-input" @bind="_initiation.CompletionDate" />
                                         </FormField>
 
-                                        <FormField Label="TAT (days)" For="rcu-tat">
+                                        <FormField Label="Days allowed" For="rcu-tat">
                                             <input id="rcu-tat" type="number" min="0" step="1" class="field-input" @bind="_initiation.Tat" />
                                         </FormField>
 
-                                        <FormField Label="Case reference no." For="rcu-caseref">
+                                        <FormField Label="Case number" For="rcu-caseref">
                                             <input id="rcu-caseref" type="text" class="field-input" @bind="_initiation.CaseRef" />
                                         </FormField>
                                     </div>
@@ -117,7 +108,7 @@ else
                                     @if (TatBreached)
                                     {
                                         <div class="tat-breach">
-                                            ⚠ TAT breached by @TatDaysOver day@(TatDaysOver == 1 ? "" : "s") — vendor is past their committed turnaround
+                                            ⚠ The vendor is @TatDaysOver day@(TatDaysOver == 1 ? "" : "s") late
                                         </div>
                                     }
                                 </div>
@@ -170,14 +161,14 @@ else
                     <div class="outcome-report-row">
                         @* ---------- Per-applicant outcome ---------- *@
                         <div class="outcome-wrap">
-                            <Panel Title="Per-applicant outcome">
+                            <Panel Title="Result for each person">
                                 <div class="outcome-scroll">
                                     <table class="outcome-table">
                                         <thead>
                                             <tr>
                                                 <th>Applicant</th>
                                                 <th>Role</th>
-                                                <th>RCU status</th>
+                                                <th>Result</th>
                                                 <th>Verified on</th>
                                                 <th>Verified by</th>
                                                 <th>Remarks</th>
@@ -216,7 +207,7 @@ else
                                                     <td>
                                                         @if (!_isAdmin)
                                                         {
-                                                            <span>@(outcome.VerifiedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</span>
+                                                            <span>@(outcome.VerifiedOn?.ToDmy() ?? "—")</span>
                                                         }
                                                         else if (isPending)
                                                         {
@@ -252,9 +243,9 @@ else
                                                         }
                                                     </td>
                                                     <td>
-                                                        <input type="text" class="remarks-input"
+                                                        <textarea class="remarks-input" rows="1"
                                                                aria-label="@($"Remarks for {name}")"
-                                                               @bind="outcome.Remarks" />
+                                                               @bind="outcome.Remarks"></textarea>
                                                     </td>
                                                 </tr>
                                             }
@@ -287,7 +278,7 @@ else
                                         <div class="report-current">
                                             <div class="report-file">@Path.GetFileName(current.FilePath)</div>
                                             <div class="report-date">
-                                                Uploaded @(current.UploadedAt?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—")
+                                                Uploaded @(current.UploadedAt?.ToLocalTime().ToDmy() ?? "—")
                                             </div>
                                         </div>
                                         <button type="button" class="report-view"
@@ -327,7 +318,7 @@ else
                                                         <span class="history-awaiting">Awaiting upload</span>
                                                     }
                                                     <span class="history-date">
-                                                        · @report.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                                        · @report.CreatedAt.ToLocalTime().ToDmy()
                                                     </span>
                                                     @if (!string.IsNullOrWhiteSpace(report.Note))
                                                     {
@@ -349,7 +340,7 @@ else
     @if (_showResubmitConfirm)
     {
         <ConfirmDialog Title="Re-submit to vendor"
-                       Message="Re-submit this case to the RCU vendor? This starts a new verification cycle."
+                       Message="Re-submit this case to the RCU vendor? This starts a new check."
                        ConfirmLabel="Re-submit"
                        OnConfirm="ConfirmResubmitAsync"
                        OnCancel="() => _showResubmitConfirm = false" />
@@ -676,7 +667,7 @@ else
         var summary = string.Join("; ", VisiblePartyKeys.Select(k => $"{PartyName(k)}: {(string.IsNullOrWhiteSpace(_outcomes[k].Remarks) ? "no remarks" : _outcomes[k].Remarks!.Trim())}"));
         var raised = await GateCheckService.RaiseRequestAsync(
             db, AdminNotifier, ApplicationId, AdminRequest.RcuReview, Tenant.UserId,
-            $"RCU verified by {OfficerName(Tenant.UserId) ?? "an officer"} on {today:dd MMM yyyy}. {summary}");
+            $"RCU verified by {OfficerName(Tenant.UserId) ?? "an officer"} on {today.ToDmy()}. {summary}");
 
         _rcuPending = true;
         await ShowToastAsync(raised ? "Sent for approval" : "Already waiting for an Admin");

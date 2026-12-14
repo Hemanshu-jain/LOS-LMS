@@ -31,7 +31,7 @@
                 @if (!string.IsNullOrWhiteSpace(Mandate.BankName))
                 {
                     <div id="@($"{IdPrefix}-bank")" class="resolved-bank">@Mandate.BankName</div>
-                    <span class="field-caption">@(_fetchedLive ? "Auto-fetched via IFSC." : "Entered manually")</span>
+                    <span class="field-caption">@(_fetchedLive ? "Filled in from the IFSC." : "Entered manually")</span>
                 }
                 else
                 {
@@ -47,7 +47,7 @@
             {
                 <FormField Label="Branch" For="@($"{IdPrefix}-branch")">
                     <div id="@($"{IdPrefix}-branch")" class="resolved-bank">@Mandate.BankBranch</div>
-                    <span class="field-caption">Auto-fetched via IFSC.</span>
+                    <span class="field-caption">Filled in from the IFSC.</span>
                 </FormField>
             }
         </div>
@@ -113,7 +113,7 @@
         <div class="mandate-step">
             <span class="mandate-step-label">5 · Mandate type</span>
             <div class="field-grid">
-                <FormField Label="Select Mandate Type" For="@($"{IdPrefix}-type")">
+                <FormField Label="Mandate type" For="@($"{IdPrefix}-type")">
                     <select id="@($"{IdPrefix}-type")" class="field-input" @bind="Mandate.MandateType">
                         <option value="">— Select —</option>
                         <option value="Digital">Digital Mandate Registration</option>
@@ -303,7 +303,7 @@
         if (details is null)
         {
             // Never a blocker. The officer types the bank in and carries on.
-            _ifscNote = "Auto-fetch unavailable — enter manually.";
+            _ifscNote = "Could not look it up. Please type it in.";
             _fetchedLive = false;
             Mandate.BankBranch = null;
             return;

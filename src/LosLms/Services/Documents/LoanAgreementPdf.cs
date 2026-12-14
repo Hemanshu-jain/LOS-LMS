@@ -197,7 +197,7 @@ public static class LoanAgreementPdf
             t.ColumnsDefinition(cols => { cols.RelativeColumn(1); cols.RelativeColumn(2); });
             Row(t, "Agreement no.", d.Application.Id);
             Row(t, "Place of execution", Show(d.Lender.RegisteredCity));
-            Row(t, "Date of execution", d.ExecutionDate.ToString("dd MMMM yyyy", CultureInfo.InvariantCulture));
+            Row(t, "Date of execution", d.ExecutionDate.ToDmy());
             Row(t, "Loan product", Show(d.Application.LoanProduct ?? d.Application.Scheme));
         });
 
@@ -206,7 +206,7 @@ public static class LoanAgreementPdf
             t.Span("This Loan Agreement (the \"Agreement\") is made at ");
             t.Span(Show(d.Lender.RegisteredCity)).SemiBold();
             t.Span(" on ");
-            t.Span(d.ExecutionDate.ToString("dd MMMM yyyy", CultureInfo.InvariantCulture)).SemiBold();
+            t.Span(d.ExecutionDate.ToDmy()).SemiBold();
             t.Span(" between:");
         });
 
@@ -278,7 +278,7 @@ public static class LoanAgreementPdf
             l.Item().LineHorizontal(0.7f).LineColor(Ink);
             l.Item().Text($"Authorised signatory: {Show(d.Lender.AuthorisedSignatoryName)}").FontSize(9);
             l.Item().Text($"Designation: {Show(d.Lender.AuthorisedSignatoryDesignation)}").FontSize(9).FontColor(Muted);
-            l.Item().Text($"Date: {d.ExecutionDate:dd MMMM yyyy}   ·   Place: {Show(d.Lender.RegisteredCity)}").FontSize(9).FontColor(Muted);
+            l.Item().Text($"Date: {d.ExecutionDate.ToDmy()}   ·   Place: {Show(d.Lender.RegisteredCity)}").FontSize(9).FontColor(Muted);
         });
 
         foreach (var slot in AgreementLayout.SlotOrder)
@@ -326,7 +326,7 @@ public static class LoanAgreementPdf
             K("Rate of interest", d.Decision.SanctionedRoi is { } roi ? $"{roi.ToString("0.##", CultureInfo.InvariantCulture)}% per annum" : AsPerSanction);
             K("Equated monthly instalment (EMI)", d.Schedule.Count > 0 ? Money(d.FirstEmi) : AsPerSanction);
             K("Number of instalments", d.Schedule.Count > 0 ? d.Schedule.Count.ToString(CultureInfo.InvariantCulture) : AsPerSanction);
-            K("First EMI date", firstEmiDate?.ToString("dd MMMM yyyy", CultureInfo.InvariantCulture) ?? AsPerSanction);
+            K("First EMI date", firstEmiDate?.ToDmy() ?? AsPerSanction);
             K("EMI due day of the month", emiDay is { } day ? $"{day}" : AsPerSanction);
             K("Total interest payable over the term", d.Schedule.Count > 0 ? Money(kfs.TotalInterest) : AsPerSanction);
             K("Total amount repayable (principal + interest)", d.Schedule.Count > 0 ? Money(kfs.TotalRepayable) : AsPerSanction);
@@ -391,7 +391,7 @@ public static class LoanAgreementPdf
             foreach (var r in d.Schedule)
             {
                 t.Cell().Element(Cell).Text(r.Month.ToString(CultureInfo.InvariantCulture));
-                t.Cell().Element(Cell).Text(r.DueDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—");
+                t.Cell().Element(Cell).Text(r.DueDate?.ToDmy() ?? "—");
                 t.Cell().Element(Cell).AlignRight().Text(Money2(r.Emi));
                 t.Cell().Element(Cell).AlignRight().Text(Money2(r.Principal));
                 t.Cell().Element(Cell).AlignRight().Text(Money2(r.Interest));
@@ -453,7 +453,7 @@ public static class LoanAgreementPdf
     {
         if (dob is not { } d) { return "—"; }
         var age = on.Year - d.Year - (on < d.AddYears(on.Year - d.Year) ? 1 : 0);
-        return $"{d:dd MMM yyyy} (age {age})";
+        return $"{d.ToDmy()} (age {age})";
     }
 
     /// <summary>PAN with the first five and last character hidden: XXXXX1234X.</summary>
@@ -485,7 +485,7 @@ public static class LoanAgreementPdf
 
     private static IContainer HeadCell(IContainer c) => c.Background("#f2f2f2").BorderBottom(0.7f).BorderColor("#c9ccd2").Padding(3);
 
-    private static string Money(decimal amount) => "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", Indian);
+    private static string Money(decimal amount) => Fmt.WholeRupees(amount);
 
     private static string Money2(decimal amount) => amount.ToString("N2", Indian);
 }

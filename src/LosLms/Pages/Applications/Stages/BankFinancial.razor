@@ -53,21 +53,12 @@ else
                             OnSaveDraft="SaveDraftAsync"
                             OnCompleteStage="CompleteStageAsync" />
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="3" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="3" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">STAGE 3 — VERIFICATION</span>
-                        <span class="stage-title-of">Stage 3 of 8</span>
-                    </div>
-
                     <div class="bf-tabs" role="tablist" aria-label="Bank and financial sections">
                         @foreach (var tab in Tabs)
                         {
@@ -136,7 +127,7 @@ else
                                                 {
                                                     <FormField Label="Branch" For="bf-branch">
                                                         <div id="bf-branch" class="resolved-bank is-multiline">@branch</div>
-                                                        <span class="field-caption">Auto-fetched via IFSC.</span>
+                                                        <span class="field-caption">Filled in from the IFSC.</span>
                                                     </FormField>
                                                 }
 
@@ -144,7 +135,7 @@ else
                                                 {
                                                     <FormField Label="Branch address" For="bf-bankaddress">
                                                         <div id="bf-bankaddress" class="resolved-bank is-multiline">@bankAddress</div>
-                                                        <span class="field-caption">Auto-fetched via IFSC.</span>
+                                                        <span class="field-caption">Filled in from the IFSC.</span>
                                                     </FormField>
                                                 }
                                             </div>
@@ -161,7 +152,7 @@ else
                                             <input id="bf-holder" type="text" class="field-input" @bind="_bank.AccountHolderName" />
                                         </FormField>
 
-                                        <FormField Label="Vintage with bank" For="bf-vintage">
+                                        <FormField Label="Time with this bank" For="bf-vintage">
                                             <select id="bf-vintage" class="field-input" @bind="_bank.Vintage">
                                                 <option value="">@BlankOption</option>
                                                 @foreach (var o in VintageOptions) { <option value="@o">@o</option> }
@@ -171,7 +162,7 @@ else
                                 </div>
 
                                 <div class="pennydrop-card">
-                                    <span class="pennydrop-label">Penny-drop name match</span>
+                                    <span class="pennydrop-label">Account holder name check</span>
 
                                     @switch (_bank.PennyDropStatus)
                                     {
@@ -185,17 +176,17 @@ else
                                             break;
                                         case "Unavailable":
                                             <span class="pennydrop-value is-unavailable">@PennyDropUnavailable</span>
-                                            <span class="pennydrop-note is-muted">Compared against KYC name from Stage 1</span>
+                                            <span class="pennydrop-note is-muted">Compared with the name in stage 1</span>
                                             break;
                                         default:
                                             <span class="pennydrop-value">Not yet verified</span>
-                                            <span class="pennydrop-note">@(_pennyDropNote ?? "Compared against KYC name from Stage 1")</span>
+                                            <span class="pennydrop-note">@(_pennyDropNote ?? "Compared with the name in stage 1")</span>
                                             break;
                                     }
                                     @if (_bank.PennyDropStatus != "Matched" || _pennyLock.HasResult)
                                     {
                                         <button type="button" class="pennydrop-button" disabled="@(_pennyDropRunning || _pennyLock.Locked)" title="@_pennyLock.Reason" @onclick="RunPennyDropAsync">
-                                            @(_pennyLock.Locked ? _pennyLock.Reason : _bank.PennyDropStatus == "NotRun" ? "Run penny-drop check" : "Run again")
+                                            @(_pennyLock.Locked ? _pennyLock.Reason : _bank.PennyDropStatus == "NotRun" ? "Check the account name" : "Run again")
                                         </button>
                                         <LosLms.Components.Shared.Digio.RecheckControl CompanyId="_application.CompanyId" ApplicationId="@ApplicationId" Subject="BANK_ACCOUNT" OnGranted="LoadPennyLockAsync" />
                                     }
@@ -247,7 +238,7 @@ else
                                                 <th>Statement period</th>
                                                 <th>File</th>
                                                 <th>Uploaded on</th>
-                                                <th>Parsed</th>
+                                                <th>Read by the app</th>
                                                 <th>Action</th>
                                             </tr>
                                         </thead>
@@ -261,7 +252,7 @@ else
                                                        wwwroot, so serving them back needs an authenticated endpoint
                                                        that does not exist yet. *@
                                                     <td class="cell-file">@Display(Path.GetFileName(current.FilePath))</td>
-                                                    <td class="cell-muted">@current.UploadedOn.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                                                    <td class="cell-muted">@current.UploadedOn.ToLocalTime().ToDmy()</td>
                                                     <td><span class="chip">Not configured</span></td>
                                                     <td>
                                                         <button type="button" class="remove-link"
@@ -387,7 +378,7 @@ else
                                                 <span class="tile-value">@FormatInr(Emi)</span>
                                             </div>
                                             <div class="tile">
-                                                <span class="tile-label">ROI</span>
+                                                <span class="tile-label">Interest rate</span>
                                                 <span class="tile-value">@(_application.Roi.HasValue ? _application.Roi.Value.ToString("0.##", CultureInfo.InvariantCulture) + " %" : "—")</span>
                                             </div>
                                             <div class="tile">
@@ -444,7 +435,7 @@ else
     /// </summary>
     private CompanyPolicy _policy = CompanyPolicy.Fallback;
 
-    private const string PennyDropUnavailable = "Unavailable — banking verification provider not configured";
+    private const string PennyDropUnavailable = "Not available: bank account checks are not switched on";
 
     private const string VerificationTab = "Verification";
     private static readonly string[] Tabs = { VerificationTab, BankTab, CamTab };
@@ -474,8 +465,6 @@ else
 
     private static readonly Regex AccountPattern = new(@"^\d{9,18}$", RegexOptions.Compiled);
     private static readonly Regex IfscPattern = new("^[A-Z]{4}0[A-Z0-9]{6}$", RegexOptions.Compiled);
-
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
 
     // ---------------------------------------------------------------------
     // State
@@ -619,7 +608,7 @@ else
     }
 
     private string BankSourceCaption =>
-        _liveIfscBankName is { Length: > 0 } ? "Auto-fetched via IFSC." : "Auto-detected from IFSC";
+        _liveIfscBankName is { Length: > 0 } ? "Filled in from the IFSC." : "Worked out from the IFSC";
 
     // Applied, never Draft — editing a draft must not move any computed figure until Recalculate.
     private decimal OnRoadCost =>
@@ -748,7 +737,7 @@ else
             // The offline table may still know the bank even when the directory is unreachable, and
             // in that case there is nothing for the officer to do, so there is nothing to say.
             _ifscLookupNote = ResolvedBankName is null
-                ? "Auto-fetch unavailable — enter manually."
+                ? "Could not look it up. Please type it in."
                 : null;
             return;
         }
@@ -1170,7 +1159,7 @@ else
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 
     private async Task ShowToastAsync(string message)
     {

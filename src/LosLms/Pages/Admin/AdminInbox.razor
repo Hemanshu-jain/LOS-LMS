@@ -93,7 +93,7 @@
                             </td>
                             <td class="inbox-reason">@(string.IsNullOrWhiteSpace(r.RequestReason) ? "—" : r.RequestReason)</td>
                             <td>@(_names.GetValueOrDefault(r.RequestedByUserId ?? string.Empty) ?? "—")</td>
-                            <td>@r.RequestedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td>@r.RequestedAt.ToLocalTime().ToDmyHm()</td>
                             <td class="inbox-actions">
                                 @* Deciding happens on the application, not from a list row. An Admin
                                    approving a bypass should be looking at the same screen the officer
@@ -139,7 +139,7 @@
                             </td>
                             <td class="inbox-reason">@(string.IsNullOrWhiteSpace(row.ReviewNote) ? "—" : row.ReviewNote)</td>
                             <td>@(_names.GetValueOrDefault(row.ReviewedByUserId ?? string.Empty) ?? "—")</td>
-                            <td>@(row.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td>@(row.ReviewedAt?.ToLocalTime().ToDmyHm() ?? "—")</td>
                         </tr>
                     }
                 </tbody>

@@ -2,14 +2,14 @@
     box-sizing: border-box;
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid #eceef1;
-    font-size: 12px;
+    gap: var(--sp-3);
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--c-border-soft);
+    font-size: var(--fs-md);
 }
 
 .drawer-row-label {
-    color: var(--los-text-secondary, #5b6472);
+    color: var(--c-text-muted);
     white-space: nowrap;
 }
 

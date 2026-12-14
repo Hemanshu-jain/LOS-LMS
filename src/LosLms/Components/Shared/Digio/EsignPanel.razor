@@ -21,7 +21,7 @@
         <option value="DEVICE">Open on this device</option>
     </select>
     <VerifyButton Label="@SendLabel" DisabledReason="@SendBlocked" OnClick="SendAsync" />
-    <span class="doc-status">Status: @(_status ?? "NotSent")@(Progress is { } p ? " · " + p : "")</span>
+    <span class="doc-status">Status: @((_status ?? "NotSent").Replace("NotSent", "Not sent"))@(Progress is { } p ? " · " + p : "")</span>
     <button type="button" class="doc-action" @onclick="RefreshAsync">Refresh</button>
 </div>
 
@@ -61,7 +61,7 @@
 {
     @foreach (var s in _signers.Where(x => x.Status == "signed"))
     {
-        <p class="dg-muted">Signed by @s.Name on @((s.SignedAt ?? s.UpdatedAt).ToLocalTime().ToString("d MMM yyyy, HH:mm")) via Aadhaar e-Sign</p>
+        <p class="dg-muted">Signed by @s.Name on @((s.SignedAt ?? s.UpdatedAt).ToLocalTime().ToDmyHm()) via Aadhaar e-Sign</p>
     }
 
     @if (_signedPath is { } signed)

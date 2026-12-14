@@ -92,8 +92,8 @@ public static class DueDateMove
 
         var why = on <= today ? "date_passed" : on > to && all.All(x => x.No <= i.No) ? "last_limit" : "neighbour";
         return (why, from > to ? $"EMI {i.No} has no date left to move to." : to == DateOnly.MaxValue
-            ? $"Pick a different date from {from:d MMM yyyy}."
-            : $"Pick a different date from {from:d MMM yyyy} to {to:d MMM yyyy}.");
+            ? $"Pick a different date from {from.ToDmy()}."
+            : $"Pick a different date from {from.ToDmy()} to {to.ToDmy()}.");
     }
 
     /// <summary>Every EMI of a partner's list that cannot move, judged on the final set of dates. Empty = all may move.</summary>
@@ -250,6 +250,6 @@ public static class DueDateMove
 
         Move(i!, on);
         await db.SaveChangesAsync();
-        return (true, $"Approved. EMI {i.No} is now due {on:d MMM yyyy}.");
+        return (true, $"Approved. EMI {i.No} is now due {on.ToDmy()}.");
     }
 }

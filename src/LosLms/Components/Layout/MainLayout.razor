@@ -3,6 +3,7 @@
 @using LosLms.Data
 @using LosLms.Models
 @using LosLms.Services
+@using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.EntityFrameworkCore
 @inject NavigationManager Navigation
 @inject IDbContextFactory<LosDbContext> DbFactory
@@ -28,7 +29,7 @@ else if (License.IsFrozen)
             <h1>Subscription paused</h1>
             <p>
                 This LOS/LMS subscription@(string.IsNullOrEmpty(_licClient) ? "" : $" for {_licClient}")
-                ended on <strong>@License.ExpiresUtc?.ToLocalTime().ToString("d MMM yyyy")</strong>.
+                ended on <strong>@License.ExpiresUtc?.ToLocalTime().ToDmy()</strong>.
                 The app stays paused until it is renewed — your data is safe and untouched.
             </p>
 
@@ -67,11 +68,11 @@ else if (_apiAccess is { Allowed: false } paused)
         <div class="license-card">
             <h1>Service paused — payment pending</h1>
             <p>@paused.Reason</p>
-            <p>Amount outstanding: <strong>₹@paused.AmountDue.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</strong> (incl. GST).
+            <p>Amount outstanding: <strong>@Fmt.Money(paused.AmountDue)</strong> (incl. GST).
                 Your data is safe and untouched.</p>
             @if (paused.ClaimedAt is { } claimedAt)
             {
-                <p class="license-hint">Payment submitted on @claimedAt.ToLocalTime().ToString("d MMM yyyy"), awaiting confirmation.</p>
+                <p class="license-hint">Payment submitted on @claimedAt.ToLocalTime().ToDmy(), awaiting confirmation.</p>
             }
             else
             {
@@ -121,13 +122,18 @@ else
                 </Authorized>
             </AuthorizeView>
 
-            @* Vendor-only: jump back to the company picker to open a different company. *@
+            @* Vendor-only pages, in one menu. *@
             <AuthorizeView Roles="@TenantContext.SuperAdminRole" Context="sa">
                 <Authorized>
-                    <a class="app-nav-link" href="/system/digio">Digio keys</a>
-                    <a class="app-nav-link" href="/system/partner-apps">Partner apps</a>
-                    <a class="app-nav-link" href="/system/payment-details">Payment details</a>
-                    <a class="app-nav-link" href="/companies">Switch company</a>
+                    <details class="app-menu" data-menu>
+                        <summary class="app-nav-link">Admin</summary>
+                        <div class="app-menu-list">
+                            <a href="/system/digio">Digio keys</a>
+                            <a href="/system/partner-apps">Partner apps</a>
+                            <a href="/system/payment-details">Payment details</a>
+                            <a href="/companies">Switch company</a>
+                        </div>
+                    </details>
                 </Authorized>
             </AuthorizeView>
 
@@ -137,6 +143,7 @@ else
                 <div class="app-avatar" role="img" aria-label="Signed-in user">
                     <Icon Name="user" Size="14" />
                 </div>
+                <button type="button" class="app-signout" data-shortcuts-help title="Keyboard shortcuts (press ?)">Shortcuts</button>
                 <a class="app-signout" href="/account/logout">Sign out</a>
             </div>
         </header>
@@ -162,7 +169,7 @@ else
 {
     <div class="license-banner" role="status">
         ⚠️ Subscription ends in <strong>@License.DaysRemaining day@(License.DaysRemaining == 1 ? "" : "s")</strong>
-        (@License.ExpiresUtc?.ToLocalTime().ToString("d MMM yyyy")). Please renew to avoid interruption.
+        (@License.ExpiresUtc?.ToLocalTime().ToDmy()). Please renew to avoid interruption.
     </div>
 }
 
@@ -171,14 +178,33 @@ else
 @if (_role == "Admin" && _apiAccess is { Allowed: true, DueDate: { } due } pending && pending.ReminderVisible(ApiBillingService.TodayIst()))
 {
     <div class="license-banner" role="status">
-        ⚠️ API bill of <strong>₹@pending.AmountDue.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</strong>
-        is due by <strong>@due.ToString("d MMM yyyy")</strong>. Unpaid after that, the app pauses.
+        ⚠️ API bill of <strong>@Fmt.Money(pending.AmountDue)</strong>
+        is due by <strong>@due.ToDmy()</strong>. Unpaid after that, the app pauses.
         <a href="/admin/api-usage">View bill →</a>
         <a class="license-banner-pay" href="/billing/pay"><strong>Pay now →</strong></a>
     </div>
 }
 
 @Body
+
+@* The stage screens' action bar (StageSubHeader). Last on the page, so it is last in the Tab order. *@
+<SectionOutlet SectionName="stage-actions" />
+
+@* Opened and closed in the browser by js/shortcuts.js. *@
+<dialog id="shortcuts-help" class="shortcuts-help" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <dl>
+        <dt><kbd>/</kbd></dt><dd>Search applications (on the list)</dd>
+        <dt><kbd>Tab</kbd> <kbd>Shift</kbd>+<kbd>Tab</kbd></dt><dd>Next or previous field or button</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Press the highlighted button, or open the highlighted application</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close the open popup</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save draft</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Complete stage</dd>
+        <dt><kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>8</kbd></dt><dd>Go to that stage, if it is unlocked</dd>
+        <dt><kbd>?</kbd></dt><dd>Show this list</dd>
+    </dl>
+    <form method="dialog"><button class="setup-save">Close</button></form>
+</dialog>
 
 <div id="blazor-error-ui">
     An unhandled error has occurred.

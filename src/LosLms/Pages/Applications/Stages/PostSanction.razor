@@ -49,20 +49,15 @@ else
             <StageSubHeader ApplicationId="@_application.Id"
                             BreadcrumbSuffix="@_application.Status"
                             SecondaryLabel="Disbursement memo"
-                            PrimaryLabel="@PrimaryLabel"
+                            PrimaryLabel="@(_disbursed ? null : PrimaryLabel)"
                             CompleteBlocked="PrimaryBlocked"
-                            BlockedReason="@PrimaryBlockedReason"
+                            BlockedReason="@(_disbursed ? null : PrimaryBlockedReason)"
                             OnSaveDraft="GenerateDisbursementMemoAsync"
                             OnCompleteStage="PrimaryActionAsync" />
 
-            @if (!_disbursed && _disbursement.PayoutStatus == DisbursementWorkflow.Draft)
-            {
-                <MissingList Items="Missing" />
-            }
-
             @if (_loanAccountId is { } loanId)
             {
-                <div class="dg-gate" style="background:#e3f4e6;border-color:#b9dfc0;color:#1d6b2c;">
+                <div class="dg-gate" style="background: var(--c-ok-bg);border-color: #b9dfc0;color: var(--c-ok);">
                     <span>This loan has been disbursed.</span>
                     <a class="file-link" href="/loans/@loanId">Open the loan account →</a>
                 </div>
@@ -90,21 +85,17 @@ else
                 </div>
             }
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="8" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="8" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            <ApplicationSummary Application="_application" />
+
+            @if (!_disbursed && _disbursement.PayoutStatus == DisbursementWorkflow.Draft)
+            {
+                <MissingList Items="Missing" />
+            }
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">STAGE 8 — POST SANCTION / DISBURSEMENT</span>
-                        <span class="stage-title-of">Stage 8 of 8</span>
-                    </div>
-
                     @if (_disbursed)
                     {
                         <div class="disbursed-banner">✓ Funds released — this application is fully disbursed</div>
@@ -114,7 +105,7 @@ else
                     <Panel Title="Branch disbursement checklist">
                         <Right>
                             <span class="cleared-count">
-                                @ClearedCount of @_checklist.Count flags cleared
+                                @ClearedCount of @_checklist.Count cleared
                             </span>
                         </Right>
                         <ChildContent>
@@ -124,7 +115,7 @@ else
                                         <tr>
                                             <th>Checklist item</th>
                                             <th>Owner</th>
-                                            <th>Flag</th>
+                                            <th>Status</th>
                                             <th>Cleared on / by</th>
                                             <th>Remarks</th>
                                         </tr>
@@ -146,7 +137,7 @@ else
                                                     </select>
                                                 </td>
                                                 <td class="cell-muted">
-                                                    @(row.ClearedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                                                    @(row.ClearedOn?.ToDmy() ?? "—")
                                                     @if (row.Flag == "Cleared" && NameFor(row.ClearedByUserId) is { } clearedBy)
                                                     {
                                                         <span> · @clearedBy</span>
@@ -214,7 +205,7 @@ else
                                 @if (_disbursement.ReleasedAt is { } releasedAt)
                                 {
                                     <dt>Released</dt>
-                                    <dd>Paid on @(_disbursement.ValueDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—") · Ref @_disbursement.Utr
+                                    <dd>Paid on @(_disbursement.ValueDate?.ToDmy() ?? "—") · Ref @_disbursement.Utr
                                         · confirmed by @(NameFor(_disbursement.ReleasedByUserId) ?? "—") · @Ist(releasedAt)</dd>
                                 }
                             </dl>
@@ -315,7 +306,7 @@ else
                                                     </div>
                                                 </FormField>
 
-                                                <FormField Label="Disburse from account" For="ps-fromacct">
+                                                <FormField Label="Pay from account" For="ps-fromacct">
                                                     @if (_lenderAccounts.Count > 0)
                                                     {
                                                         <select id="ps-fromacct" disabled="@PayoutLocked" class="field-input" @bind="_disbursement.DisburseFromAccount">
@@ -326,7 +317,7 @@ else
                                                     else
                                                     {
                                                         <input id="ps-fromacct" class="field-input" disabled="@PayoutLocked"
-                                                               placeholder="Add your accounts in Settings → Disbursement Accounts"
+                                                               placeholder="Add accounts in Settings"
                                                                @bind="_disbursement.DisburseFromAccount" />
                                                     }
                                                 </FormField>
@@ -334,7 +325,7 @@ else
                                                 <FormField Label="Trade advance already paid" For="ps-tradeadv">
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
-                                                        <input id="ps-tradeadv" type="number" min="0" step="1" class="field-input has-prefix"
+                                                        <input id="ps-tradeadv" type="number" min="0" step="1" class="field-input has-prefix" disabled="@PayoutLocked"
                                                                @bind="_disbursement.TradeAdvance" />
                                                     </div>
                                                 </FormField>
@@ -342,13 +333,13 @@ else
                                                 <FormField Label="First EMI amount" For="ps-firstemiamt">
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
-                                                        <input id="ps-firstemiamt" type="number" min="0" step="1" class="field-input has-prefix"
+                                                        <input id="ps-firstemiamt" type="number" min="0" step="1" class="field-input has-prefix" disabled="@PayoutLocked"
                                                                value="@(Math.Round(_disbursement.FirstEmiOverride ?? StandardEmi, 2).ToString("0.##", CultureInfo.InvariantCulture))"
                                                                @onchange="OnFirstEmiAmountChanged" />
                                                     </div>
                                                 </FormField>
 
-                                                <FormField Label="Round regular EMI to nearest" For="ps-emiround">
+                                                <FormField Label="Round the EMI to the nearest" For="ps-emiround">
                                                     <select id="ps-emiround" disabled="@PayoutLocked" class="field-input" @bind="EmiRoundedToChoice">
                                                         <option value="">None</option>
                                                         <option value="10">₹10</option>
@@ -400,10 +391,10 @@ else
                                                 </FormField>
 
                                                 <FormField Label="First EMI date" For="ps-firstemi">
-                                                    <input id="ps-firstemi" type="date" class="field-input" @bind="_disbursement.FirstEmiDate" />
+                                                    <input id="ps-firstemi" type="date" class="field-input" disabled="@PayoutLocked" @bind="_disbursement.FirstEmiDate" />
                                                     @if (_disbursement.EmiDayOfMonth is { } day)
                                                     {
-                                                        <span class="field-caption">Set to the next @Ordinal(day) on/after the value date; every EMI falls on the @Ordinal(day).</span>
+                                                        <span class="field-caption">The next @Ordinal(day) on or after the payment date. Every EMI falls on the @Ordinal(day).</span>
                                                     }
                                                 </FormField>
                                             </div>
@@ -453,7 +444,7 @@ else
                                                 }
                                                 <div class="doc-row">
                                                     <button type="button" class="doc-action" @onclick="GenerateWelcomeLetterAsync">
-                                                        @(welcome is null ? "Generate Welcome Letter" : "Regenerate")
+                                                        @(welcome is null ? "Generate welcome letter" : "Regenerate")
                                                     </button>
                                                     @if (welcome is not null)
                                                     {
@@ -465,7 +456,7 @@ else
                                                 <div class="sms-preview">@WelcomeSmsText</div>
                                                 <div class="doc-row">
                                                     <button type="button" class="doc-action" @onclick="SendWelcomeSmsAsync">Send SMS</button>
-                                                    <span class="doc-status">Status: @_disbursement.WelcomeSmsStatus</span>
+                                                    <span class="doc-status">Status: @_disbursement.WelcomeSmsStatus?.Replace("NotSent", "Not sent")</span>
                                                 </div>
                                                 @if (_smsNotice is not null)
                                                 {
@@ -481,7 +472,7 @@ else
                                                 }
                                                 <div class="doc-row">
                                                     <button type="button" class="doc-action" @onclick="GenerateAgreementAsync">
-                                                        @(agreement is null ? "Generate Agreement" : "Regenerate")
+                                                        @(agreement is null ? "Generate agreement" : "Regenerate")
                                                     </button>
                                                     @if (agreement is not null)
                                                     {
@@ -543,7 +534,7 @@ else
                                                             var overdue = DaysOverdue(due);
                                                             <tr class="@(overdue > 0 ? "is-overdue" : null)">
                                                                 <td>@row.Month</td>
-                                                                <td>@(due?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</td>
+                                                                <td>@(due?.ToDmy() ?? "—")</td>
                                                                 <td class="align-right">@FormatInr(row.Emi)</td>
                                                                 <td class="align-right">@FormatInr(row.Principal)</td>
                                                                 <td class="align-right">@FormatInr(row.Interest)</td>
@@ -576,8 +567,8 @@ else
                                                 <input id="ps-enach-debit" type="date" class="field-input" @bind="_enach.DebitDate" />
                                             </FormField>
 
-                                            <FormField Label="Linked bank account (label)" For="ps-enach-acct">
-                                                <input id="ps-enach-acct" class="field-input" @bind="_enach.LinkedAccount" />
+                                            <FormField Label="Linked bank account" For="ps-enach-acct">
+                                                <input id="ps-enach-acct" class="field-input" title="@_enach.LinkedAccount" @bind="_enach.LinkedAccount" />
                                             </FormField>
                                         </div>
 
@@ -757,7 +748,7 @@ else
                                         <span class="mandate-label">E-Nach</span>
                                         <span class="mandate-value">@_enach.Status</span>
                                         <span class="mandate-caption">
-                                            debit @(_enach.DebitDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                                            debit @(_enach.DebitDate?.ToDmy() ?? "—")
                                         </span>
                                     </div>
 
@@ -782,12 +773,13 @@ else
                     </div>
 
                     @* ---------- PDD panel ---------- *@
-                    <Panel Title="PDD · post-disbursement documents">
+                    @* Nothing to collect until the money is out, so this starts closed before that. *@
+                    <CollapsibleSection Title="Documents to collect after disbursement (PDD)" Collapsed="PddClosed" SummaryText="@($"{_pdds.Count(p => p.Status != "Open")} of {_pdds.Count} done")" OnToggle="() => _pddClosed = !PddClosed">
                         <div class="table-scroll">
                             <table class="row-table pdd-table">
                                 <thead>
                                     <tr>
-                                        <th>PDD item</th>
+                                        <th>Document</th>
                                         <th>Responsible</th>
                                         <th>Expected date</th>
                                         <th>Status</th>
@@ -801,7 +793,7 @@ else
                                             <td class="cell-name">@row.Item</td>
                                             <td class="cell-muted">@row.Responsible</td>
                                             <td class="cell-muted">
-                                                @(row.ExpectedDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                                                @(row.ExpectedDate?.ToDmy() ?? "—")
                                             </td>
                                             <td>
                                                 <select class="flag-select flag-@PddBandFor(row.Status)"
@@ -830,7 +822,7 @@ else
                                 </tbody>
                             </table>
                         </div>
-                    </Panel>
+                    </CollapsibleSection>
                 </div>
             </div>
         </div>
@@ -882,8 +874,6 @@ else
     private const string ReceiptSlot = "receipt";
 
     private static readonly string[] AllowedExtensions = { ".pdf", ".jpg", ".jpeg", ".png" };
-
-    private static readonly CultureInfo IndianCulture = new("en-IN");
 
     private Application? _application;
     private bool _loading = true;
@@ -1230,13 +1220,16 @@ else
         _ => "Submit for approval",
     };
 
+    private bool? _pddClosed;
+    private bool PddClosed => _pddClosed ?? !_disbursed;
+
     private bool PrimaryBlocked => PrimaryBlockedReason is not null;
 
     private string? PrimaryBlockedReason => _disbursed
         ? "This loan has already been released."
         : _disbursement.PayoutStatus switch
         {
-            DisbursementWorkflow.Draft => Missing.Count > 0 ? "Finish the items listed below to send this to an Admin." : null,
+            DisbursementWorkflow.Draft => Missing.Count > 0 ? "Finish the items listed at the top of the page to send this to an Admin." : null,
             DisbursementWorkflow.PendingApproval => "An Admin must approve the payment first.",
             DisbursementWorkflow.Approved when !_isElevated => "An Admin pays it from the bank and confirms the payment.",
             DisbursementWorkflow.Approved when DigioBlocked => _digioGate.BlockedReason,
@@ -1262,7 +1255,7 @@ else
                 ? "Only an Admin can clear this item."
                 : null;
 
-    private static string Ist(DateTime utc) => utc.AddMinutes(330).ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+    private static string Ist(DateTime utc) => utc.AddMinutes(330).ToDmyHm();
 
     // ---------------------------------------------------------------------
     // Sanctioned terms — Stage 7's decision, not the originally requested figures
@@ -1414,6 +1407,8 @@ else
             return;
         }
 
+        await SaveDisbursementAsync();
+
         List<Party> parties;
         SecurityDetail? security;
         Company? lender;
@@ -1464,7 +1459,7 @@ else
         // An agreement without the lender's signature is not a document we hand out: stop here rather than produce an unsigned one.
         if (lenderSignature is not { Length: > 0 } || lender is null)
         {
-            await ShowToastAsync("Upload the lender signature in Settings → Company Profile before generating the agreement.");
+            await ShowToastAsync("Upload the lender signature in Settings → Company profile before generating the agreement.");
             return;
         }
 
@@ -1572,6 +1567,7 @@ else
         }
 
         _activeTab = DisbursementTab;
+        await SaveDisbursementAsync();
         var schedule = Schedule;
         var data = new DisbursementMemoData(
             _companyName, _application.Id, _application.CustomerName, SanctionedAmount, _decision?.SanctionedRoi, SanctionedTenure,
@@ -2054,7 +2050,7 @@ else
     };
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 
     private async Task ShowToastAsync(string message)
     {

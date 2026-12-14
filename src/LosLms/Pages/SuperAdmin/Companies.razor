@@ -96,44 +96,44 @@
 </div></div>
 
 <style>
-    .sa-page { min-height: 100vh; background: #eef1f5; color: #1a1f29; }
-    .sa-companies { max-width: 1000px; margin: 0 auto; padding: 32px 16px 64px; }
-    .sa-head h1 { font-size: 1.6rem; margin: 0 0 4px; }
-    .sa-head p { color: #5b6472; margin: 0 0 24px; }
-    .sa-muted { color: #5b6472; }
-    .sa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .sa-page { min-height: 100vh; background: var(--c-page); color: var(--c-text); }
+    .sa-companies { max-width: 1000px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) 64px; }
+    .sa-head h1 { font-size: var(--fs-2xl); margin: 0 0 var(--sp-1); }
+    .sa-head p { color: var(--c-text-muted); margin: 0 0 var(--sp-5); }
+    .sa-muted { color: var(--c-text-muted); }
+    .sa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-4); }
     .sa-card {
-        display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-        text-align: left; padding: 18px; border: 1px solid #e2e6ec; border-radius: 12px;
+        display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2);
+        text-align: left; padding: var(--sp-4); border: 1px solid #e2e6ec; border-radius: 12px;
         background: #fff; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s;
     }
-    .sa-card:hover { border-color: #1a1f29; box-shadow: 0 6px 20px rgba(26,31,41,.08); transform: translateY(-2px); }
-    .sa-card:focus-visible { outline: 2px solid #1a1f29; outline-offset: 2px; }
-    .sa-item { display: flex; flex-direction: column; gap: 6px; }
+    .sa-card:hover { border-color: var(--c-text); box-shadow: 0 6px 20px rgba(26,31,41,.08); transform: translateY(-2px); }
+    .sa-card:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .sa-item { display: flex; flex-direction: column; gap: var(--sp-2); }
     .sa-item .sa-card { width: 100%; }
-    .sa-switch { display: flex; gap: 8px; align-items: flex-start; font-size: .8rem; color: #5b6472; cursor: pointer; }
+    .sa-switch { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-md); color: var(--c-text-muted); cursor: pointer; }
     .sa-code {
-        font: 600 .72rem/1 ui-monospace, monospace; letter-spacing: .08em; color: #1a1f29;
-        background: #eef1f5; border-radius: 6px; padding: 5px 8px;
+        font: 600 .72rem/1 ui-monospace, monospace; color: var(--c-text);
+        background: var(--c-page); border-radius: 6px; padding: var(--sp-1) var(--sp-2);
     }
-    .sa-name { font-size: 1.1rem; font-weight: 600; color: #1a1f29; }
-    .sa-meta { font-size: .82rem; color: #5b6472; }
-    .sa-create-btn, .sa-copy { padding: 9px 14px; border: 1px solid #1a1f29; border-radius: 8px; background: #1a1f29; color: #fff; font-weight: 600; cursor: pointer; margin-right: 8px; }
-    .sa-copy { background: #fff; color: #1a1f29; }
-    .sa-form { display: grid; gap: 10px; max-width: 520px; padding: 18px; margin-bottom: 24px; border: 1px solid #e2e6ec; border-radius: 12px; background: #fff; }
-    .sa-form label { display: grid; gap: 4px; font-size: .85rem; color: #1a1f29; }
-    .sa-form input { padding: 8px 10px; border: 1px solid #cfd5df; border-radius: 6px; font: inherit; }
-    .sa-form h2 { margin: 0; font-size: 1.1rem; }
-    .sa-created { padding: 16px 18px; margin-bottom: 24px; border: 2px solid #1f7a3d; border-radius: 12px; background: #f1faf4; }
-    .sa-created dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; margin: 10px 0; }
-    .sa-created dt { color: #5b6472; } .sa-created dd { margin: 0; } .sa-created code { font-size: 1.05rem; user-select: all; }
-    .sa-demo { font-size: .8rem; color: #5b6472; }
+    .sa-name { font-size: var(--fs-xl); font-weight: 600; color: var(--c-text); }
+    .sa-meta { font-size: var(--fs-md); color: var(--c-text-muted); }
+    .sa-create-btn, .sa-copy { padding: var(--sp-2) var(--sp-4); border: 1px solid var(--c-text); border-radius: 8px; background: var(--c-text); color: #fff; font-weight: 600; cursor: pointer; margin-right: var(--sp-2); }
+    .sa-copy { background: #fff; color: var(--c-text); }
+    .sa-form { display: grid; gap: var(--sp-3); max-width: 520px; padding: var(--sp-4); margin-bottom: var(--sp-5); border: 1px solid #e2e6ec; border-radius: 12px; background: #fff; }
+    .sa-form label { display: grid; gap: var(--sp-1); font-size: var(--fs-md); color: var(--c-text); }
+    .sa-form input { padding: var(--sp-2) var(--sp-3); border: 1px solid #cfd5df; border-radius: 6px; font: inherit; }
+    .sa-form h2 { margin: 0; font-size: var(--fs-xl); }
+    .sa-created { padding: var(--sp-4) var(--sp-4); margin-bottom: var(--sp-5); border: 2px solid #1f7a3d; border-radius: 12px; background: #f1faf4; }
+    .sa-created dl { display: grid; grid-template-columns: 170px 1fr; gap: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0; }
+    .sa-created dt { color: var(--c-text-muted); } .sa-created dd { margin: 0; } .sa-created code { font-size: var(--fs-xl); user-select: all; }
+    .sa-demo { font-size: var(--fs-md); color: var(--c-text-muted); }
     .sa-demo summary { cursor: pointer; }
-    .sa-demo input { padding: 6px 8px; border: 1px solid #cfd5df; border-radius: 6px; margin: 4px 6px 4px 0; }
-    .sa-demo .sa-copy { padding: 6px 10px; margin-top: 4px; }
-    .sa-warn { color: #9a3412; font-weight: 600; margin: 10px 0 0; }
+    .sa-demo input { padding: var(--sp-2) var(--sp-2); border: 1px solid #cfd5df; border-radius: 6px; margin: var(--sp-1) var(--sp-2) var(--sp-1) 0; }
+    .sa-demo .sa-copy { padding: var(--sp-2) var(--sp-3); margin-top: var(--sp-1); }
+    .sa-warn { color: #9a3412; font-weight: 600; margin: var(--sp-3) 0 0; }
     .sa-error { color: #b42318; }
-    .sa-open { margin-top: 8px; font-size: .85rem; font-weight: 600; color: #1a1f29; }
+    .sa-open { margin-top: var(--sp-2); font-size: var(--fs-md); font-weight: 600; color: var(--c-text); }
 </style>
 
 @code {

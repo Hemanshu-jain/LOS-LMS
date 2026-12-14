@@ -80,23 +80,14 @@ else
                 </div>
             }
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="2" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="2" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            @* Bound to the live in-memory application, so the amount, tenure and ROI here
+               track what is typed on the Loan Details tab before anything is saved. *@
+            <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    @* Bound to the live in-memory application, so the amount, tenure and ROI here
-                       track what is typed on the Loan Details tab before anything is saved. *@
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">STAGE 2 — LOAN &amp; SECURITY</span>
-                        <span class="stage-title-of">Stage 2 of 8</span>
-                    </div>
-
                     <div class="loan-tabs" role="tablist" aria-label="Loan and security sections">
                         @foreach (var tab in Tabs)
                         {
@@ -111,7 +102,7 @@ else
                                 @TabLabel(tab)
                                 @if (isStale && !isActive)
                                 {
-                                    <span class="stale-dot" title="Loan terms changed since you last viewed this"></span>
+                                    <span class="stale-dot" title="The loan terms changed after you last opened this"></span>
                                 }
                                 else if (isComplete && !isStale)
                                 {
@@ -126,25 +117,6 @@ else
                     {
                         <Panel Title="Loan details">
                             <div class="field-grid">
-                                <FormField Label="DSA / sourcing channel" For="ls-dsa">
-                                    <select id="ls-dsa" class="field-input" @bind="_application!.SourcingChannel">
-                                        <option value="">@BlankOption</option>
-                                        @foreach (var o in _channelOptions) { <option value="@o">@ChannelLabel(o)</option> }
-                                    </select>
-                                </FormField>
-
-                                <FormField Label="Sourcing branch" For="ls-branch">
-                                    <select id="ls-branch" class="field-input" @bind="_application!.Branch">
-                                        <option value="">@BlankOption</option>
-                                        @foreach (var o in _branchOptions) { <option value="@o">@o</option> }
-                                    </select>
-                                    @if (_inactiveBranch is { Length: > 0 } closed
-                                         && string.Equals(_application.Branch, closed, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        <span class="field-caption">@closed is no longer an active branch — kept because this application was sourced through it.</span>
-                                    }
-                                </FormField>
-
                                 <FormField Label="Scheme" For="ls-scheme">
                                     <select id="ls-scheme" class="field-input" @bind="_application!.Scheme" @bind:after="OnSchemeChangedAsync">
                                         <option value="">@BlankOption</option>
@@ -168,9 +140,28 @@ else
                                            @bind="_application!.Tenure" />
                                 </FormField>
 
-                                <FormField Label="ROI %" For="ls-roi">
+                                <FormField Label="Interest rate %" For="ls-roi">
                                     <input id="ls-roi" type="number" min="0" step="0.01" class="field-input"
                                            @bind="_application!.Roi" />
+                                </FormField>
+
+                                <FormField Label="Sourcing channel" For="ls-dsa">
+                                    <select id="ls-dsa" class="field-input" @bind="_application!.SourcingChannel">
+                                        <option value="">@BlankOption</option>
+                                        @foreach (var o in _channelOptions) { <option value="@o">@ChannelLabel(o)</option> }
+                                    </select>
+                                </FormField>
+
+                                <FormField Label="Branch" For="ls-branch">
+                                    <select id="ls-branch" class="field-input" @bind="_application!.Branch">
+                                        <option value="">@BlankOption</option>
+                                        @foreach (var o in _branchOptions) { <option value="@o">@o</option> }
+                                    </select>
+                                    @if (_inactiveBranch is { Length: > 0 } closed
+                                         && string.Equals(_application.Branch, closed, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="field-caption">@closed is closed now. It stays here because this application came through it.</span>
+                                    }
                                 </FormField>
 
                                 <FormField Label="Processing fee" For="ls-fee">
@@ -196,14 +187,14 @@ else
                                     </select>
                                 </FormField>
 
-                                <FormField Label="Expected disbursal date" For="ls-disbursal">
+                                <FormField Label="Expected payout date" For="ls-disbursal">
                                     <input id="ls-disbursal" type="date" class="field-input"
                                            @bind="_application!.DisbursalDate" />
                                 </FormField>
 
                                 <FormField Label="Preferred EMI date" For="ls-emiday">
                                     <select id="ls-emiday" class="field-input" @bind="EmiDayChoice">
-                                        <option value="">Use exact date below</option>
+                                        <option value="">Use the exact date</option>
                                         <option value="5">5th of the month</option>
                                         <option value="10">10th of the month</option>
                                     </select>
@@ -250,7 +241,7 @@ else
                                             {
                                                 <FormField Label="Make &amp; model" For="sec-make">
                                                     <div id="sec-make" class="catalog-empty">
-                                                        No vehicle catalog configured — add makes/models in Company Setup
+                                                        No vehicles set up yet. An Admin can add them in Settings, under Vehicle loan caps.
                                                     </div>
                                                 </FormField>
                                             }
@@ -317,8 +308,7 @@ else
                                                 <FormField Label="Recorded vehicle" For="sec-make-legacy">
                                                     <div id="sec-make-legacy" class="catalog-unmatched">@unmatched</div>
                                                     <span class="field-caption">
-                                                        Not in the vehicle catalog — pick a Make and Model above to replace it,
-                                                        or add this vehicle in Company Setup.
+                                                        Not in the vehicle list. Choose a make and model above, or ask an Admin to add it in Settings.
                                                     </span>
                                                 </FormField>
                                             }
@@ -328,11 +318,11 @@ else
                                                catalog updates. Admins apply it on the spot. *@
                                             @if (MatchedCap is { } matched)
                                             {
-                                                <FormField Label="Vehicle cap" For="sec-cap">
+                                                <FormField Label="Highest loan for this vehicle" For="sec-cap">
                                                     <div id="sec-cap" class="resolved-year">@FormatInr(matched.MaxLoanAmount)</div>
                                                     @if (_capChangePending)
                                                     {
-                                                        <span class="field-caption">Cap change requested — awaiting an Admin.</span>
+                                                        <span class="field-caption">Change requested. An Admin will decide.</span>
                                                     }
                                                     else
                                                     {
@@ -340,11 +330,11 @@ else
                                                             <div class="currency-input">
                                                                 <span class="currency-symbol">₹</span>
                                                                 <input type="number" min="0" step="1" class="field-input has-prefix"
-                                                                       placeholder="New cap" @bind="_capChangeAmount" />
+                                                                       placeholder="New limit" @bind="_capChangeAmount" />
                                                             </div>
                                                             <button type="button" class="add-row-button"
                                                                     disabled="@(_capChangeAmount is not > 0m)"
-                                                                    @onclick="RequestCapChangeAsync">Request cap change</button>
+                                                                    @onclick="RequestCapChangeAsync">Ask to change it</button>
                                                         </div>
                                                     }
                                                     @if (_capChangeMessage is { } capMsg)
@@ -373,13 +363,13 @@ else
                                                         <input id="sec-nm-year" type="number" min="1990" max="2100" step="1" class="field-input"
                                                                @bind="_newYear" @bind:after="OnNewVehicleChangedAsync" />
                                                     </FormField>
-                                                    <FormField Label="Proposed cap" For="sec-nm-cap">
+                                                    <FormField Label="Highest loan for this vehicle" For="sec-nm-cap">
                                                         <div class="currency-input">
                                                             <span class="currency-symbol">₹</span>
                                                             <input id="sec-nm-cap" type="number" min="0" step="1" class="field-input has-prefix"
                                                                    @bind="_newVehicleCap" @bind:after="RefreshCapGateAsync" />
                                                         </div>
-                                                        <span class="field-caption">Added to the catalog as this vehicle's cap when you complete the stage.</span>
+                                                        <span class="field-caption">Added to the vehicle list when you complete the stage.</span>
                                                         <button type="button" class="row-action" @onclick="CancelAddNewVehicle">Cancel</button>
                                                     </FormField>
                                                 }
@@ -422,6 +412,14 @@ else
                                                 <input id="sec-engine" type="text" class="field-input" @bind="_security.EngineNo" />
                                             </FormField>
 
+                                            <FormField Label="Assessed asset value" For="sec-assessed">
+                                                <div class="currency-input">
+                                                    <span class="currency-symbol">₹</span>
+                                                    <input id="sec-assessed" type="number" min="0" step="1" class="field-input has-prefix"
+                                                           @bind="_security.AssessedValue" />
+                                                </div>
+                                            </FormField>
+
                                             <div style="grid-column: 1 / -1;">
                                                 @* Extras on this page: if one of them fails it shows a short note (and logs), and the page still loads. *@
                                                 <ErrorBoundary>
@@ -440,45 +438,6 @@ else
                                                     <ErrorContent><span class="inline-error" role="alert">The TG portal record is unavailable right now.</span></ErrorContent>
                                                 </ErrorBoundary>
                                             </div>
-
-                                            <FormField Label="Invoice no." For="sec-invno">
-                                                <input id="sec-invno" type="text" class="field-input" @bind="_security.InvoiceNo" />
-                                            </FormField>
-
-                                            <FormField Label="Invoice date" For="sec-invdate">
-                                                <input id="sec-invdate" type="date" class="field-input" @bind="_security.InvoiceDate" />
-                                            </FormField>
-
-                                            <FormField Label="Invoice value" For="sec-invval">
-                                                <div class="currency-input">
-                                                    <span class="currency-symbol">₹</span>
-                                                    <input id="sec-invval" type="number" min="0" step="1" class="field-input has-prefix"
-                                                           @bind="_security.InvoiceValue" />
-                                                </div>
-                                            </FormField>
-
-                                            <FormField Label="Insurance provider" For="sec-insurer">
-                                                <select id="sec-insurer" class="field-input" @bind="_security.InsuranceProvider">
-                                                    <option value="">@BlankOption</option>
-                                                    @foreach (var o in InsurerOptions) { <option value="@o">@o</option> }
-                                                </select>
-                                            </FormField>
-
-                                            <FormField Label="Policy no." For="sec-policy">
-                                                <input id="sec-policy" type="text" class="field-input" @bind="_security.PolicyNo" />
-                                            </FormField>
-
-                                            <FormField Label="Policy expiry" For="sec-policyexp">
-                                                <input id="sec-policyexp" type="date" class="field-input" @bind="_security.PolicyExpiry" />
-                                            </FormField>
-
-                                            <FormField Label="Assessed asset value" For="sec-assessed">
-                                                <div class="currency-input">
-                                                    <span class="currency-symbol">₹</span>
-                                                    <input id="sec-assessed" type="number" min="0" step="1" class="field-input has-prefix"
-                                                           @bind="_security.AssessedValue" />
-                                                </div>
-                                            </FormField>
                                         }
                                         else
                                         {
@@ -526,28 +485,74 @@ else
                                         }
                                     </div>
 
-                                    <div class="upload-row">
-                                        <div class="upload-slot">
-                                            <span class="upload-label">Invoice</span>
-                                            <label class="upload-target @(_security.HasInvoiceFile ? "is-filled" : null)">
-                                                @(_security.HasInvoiceFile
-                                                    ? "✓ " + Path.GetFileName(_security.InvoiceFilePath)
-                                                    : "Upload proforma / tax invoice")
-                                                <InputFile class="visually-hidden" accept="image/*,application/pdf"
-                                                           OnChange="@(e => OnFileSelectedAsync(e, UploadKind.Invoice))" />
-                                            </label>
+                                    <CollapsibleSection Title="Invoice (optional)" Collapsed="_invoiceClosed" SummaryText="@InvoiceSummary" OnToggle="() => _invoiceClosed = !_invoiceClosed">
+                                        <div class="optional-fields">
+                                            @if (_security.AssetType == "Vehicle")
+                                            {
+                                                <div class="field-grid">
+                                                    <FormField Label="Invoice no." For="sec-invno">
+                                                        <input id="sec-invno" type="text" class="field-input" @bind="_security.InvoiceNo" />
+                                                    </FormField>
+
+                                                    <FormField Label="Invoice date" For="sec-invdate">
+                                                        <input id="sec-invdate" type="date" class="field-input" @bind="_security.InvoiceDate" />
+                                                    </FormField>
+
+                                                    <FormField Label="Invoice value" For="sec-invval">
+                                                        <div class="currency-input">
+                                                            <span class="currency-symbol">₹</span>
+                                                            <input id="sec-invval" type="number" min="0" step="1" class="field-input has-prefix"
+                                                                   @bind="_security.InvoiceValue" />
+                                                        </div>
+                                                    </FormField>
+                                                </div>
+                                            }
+                                            <div class="upload-slot">
+                                                <span class="upload-label">Invoice</span>
+                                                <label class="upload-target @(_security.HasInvoiceFile ? "is-filled" : null)">
+                                                    @(_security.HasInvoiceFile
+                                                        ? "✓ " + Path.GetFileName(_security.InvoiceFilePath)
+                                                        : "Upload proforma / tax invoice")
+                                                    <InputFile class="visually-hidden" accept="image/*,application/pdf"
+                                                               OnChange="@(e => OnFileSelectedAsync(e, UploadKind.Invoice))" />
+                                                </label>
+                                            </div>
                                         </div>
-                                        <div class="upload-slot">
-                                            <span class="upload-label">Insurance</span>
-                                            <label class="upload-target @(_security.HasInsuranceFile ? "is-filled" : null)">
-                                                @(_security.HasInsuranceFile
-                                                    ? "✓ " + Path.GetFileName(_security.InsuranceFilePath)
-                                                    : "Upload policy copy")
-                                                <InputFile class="visually-hidden" accept="image/*,application/pdf"
-                                                           OnChange="@(e => OnFileSelectedAsync(e, UploadKind.Insurance))" />
-                                            </label>
+                                    </CollapsibleSection>
+
+                                    <CollapsibleSection Title="Insurance (optional)" Collapsed="_insuranceClosed" SummaryText="@InsuranceSummary" OnToggle="() => _insuranceClosed = !_insuranceClosed">
+                                        <div class="optional-fields">
+                                            @if (_security.AssetType == "Vehicle")
+                                            {
+                                                <div class="field-grid">
+                                                    <FormField Label="Insurance provider" For="sec-insurer">
+                                                        <select id="sec-insurer" class="field-input" @bind="_security.InsuranceProvider">
+                                                            <option value="">@BlankOption</option>
+                                                            @foreach (var o in InsurerOptions) { <option value="@o">@o</option> }
+                                                        </select>
+                                                    </FormField>
+
+                                                    <FormField Label="Policy no." For="sec-policy">
+                                                        <input id="sec-policy" type="text" class="field-input" @bind="_security.PolicyNo" />
+                                                    </FormField>
+
+                                                    <FormField Label="Policy expiry" For="sec-policyexp">
+                                                        <input id="sec-policyexp" type="date" class="field-input" @bind="_security.PolicyExpiry" />
+                                                    </FormField>
+                                                </div>
+                                            }
+                                            <div class="upload-slot">
+                                                <span class="upload-label">Insurance</span>
+                                                <label class="upload-target @(_security.HasInsuranceFile ? "is-filled" : null)">
+                                                    @(_security.HasInsuranceFile
+                                                        ? "✓ " + Path.GetFileName(_security.InsuranceFilePath)
+                                                        : "Upload policy copy")
+                                                    <InputFile class="visually-hidden" accept="image/*,application/pdf"
+                                                               OnChange="@(e => OnFileSelectedAsync(e, UploadKind.Insurance))" />
+                                                </label>
+                                            </div>
                                         </div>
-                                    </div>
+                                    </CollapsibleSection>
 
                                     @if (_uploadError is not null)
                                     {
@@ -661,7 +666,7 @@ else
                     @* ---------- Tab 4: Viability ---------- *@
                     @if (_activeTab == ViabilityTab)
                     {
-                        <Panel Title="Viability · income vs expense">
+                        <Panel Title="Viability · income and expenses">
                             <ViabilityPanel Model="_viability" ProposedEmi="ProposedEmi" Policy="_policy" />
                         </Panel>
                     }
@@ -1151,6 +1156,20 @@ else
     /// <summary>In-memory only, reset on reload — deliberately not persisted.</summary>
     private bool ViabilityStale => _viabilityLastSeen != CurrentTermsKey;
 
+    // Optional groups on the security tab: closed until opened, with a count of what is already in them.
+    private bool _invoiceClosed = true;
+    private bool _insuranceClosed = true;
+
+    private string InvoiceSummary => _security.AssetType == "Vehicle"
+        ? FilledOf(!string.IsNullOrWhiteSpace(_security.InvoiceNo), _security.InvoiceDate.HasValue, _security.InvoiceValue > 0, _security.HasInvoiceFile)
+        : FilledOf(_security.HasInvoiceFile);
+
+    private string InsuranceSummary => _security.AssetType == "Vehicle"
+        ? FilledOf(!string.IsNullOrWhiteSpace(_security.InsuranceProvider), !string.IsNullOrWhiteSpace(_security.PolicyNo), _security.PolicyExpiry.HasValue, _security.HasInsuranceFile)
+        : FilledOf(_security.HasInsuranceFile);
+
+    private static string FilledOf(params bool[] filled) => $"{filled.Count(f => f)} of {filled.Length} filled";
+
     private bool IsTabComplete(string tab) => tab switch
     {
         LoanTab => IsLoanComplete,
@@ -1630,7 +1649,7 @@ else
     }
 
     private static string FormatInr(decimal amount) =>
-        "₹" + amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+        Fmt.Money(amount);
 
     private async Task CompleteStageAsync()
     {

@@ -120,5 +120,5 @@ public static class VehicleCapCheck
     }
 
     private static string Inr(decimal amount) =>
-        "₹" + amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+        Fmt.Money(amount);
 }

@@ -44,7 +44,7 @@
                     @if (access.Allowed)
                     {
                         <span>A bill of <strong>@Money(access.AmountDue)</strong> (incl. GST) is pending. Please pay by
-                            <strong>@access.DueDate.Value.ToString("d MMM yyyy", Ci)</strong> to avoid interruption.</span>
+                            <strong>@access.DueDate.Value.ToDmy()</strong> to avoid interruption.</span>
                     }
                     else
                     {
@@ -158,7 +158,7 @@
                         @foreach (var e in _entries.OrderByDescending(e => e.At).Take(500))
                         {
                             <tr>
-                                <td>@e.At.ToLocalTime().ToString("d MMM yyyy, h:mm tt", Ci)</td>
+                                <td>@e.At.ToLocalTime().ToDmyHm()</td>
                                 @if (_allCompanies) { <td>@CompanyName(e.CompanyId)</td> }
                                 <td>@(e.ApplicationId ?? "—")</td>
                                 <td>@(e.Party ?? "—")</td>
@@ -202,16 +202,16 @@
                                 @if (_allCompanies) { <td>@CompanyName(i.CompanyId)</td> }
                                 <td>@i.PeriodStart.ToString("MMMM yyyy", Ci)</td>
                                 <td class="num">@Money(i.Total)</td>
-                                <td>@i.DueDate.ToString("d MMM yyyy", Ci)</td>
+                                <td>@i.DueDate.ToDmy()</td>
                                 <td>
-                                    @if (i.PaidAt is not null) { <span class="pill pill-ok">Paid @i.PaidAt.Value.ToLocalTime().ToString("d MMM", Ci)</span> }
+                                    @if (i.PaidAt is not null) { <span class="pill pill-ok">Paid @i.PaidAt.Value.ToLocalTime().ToDmy()</span> }
                                     else if (overdue) { <span class="pill pill-stop">Overdue — API paused</span> }
                                     else { <span class="pill pill-warn">Payment due</span> }
                                     @if (i.PaidAt is null && i.ClaimedAt is not null)
                                     {
                                         @* The customer says they paid; nothing changes until Mark paid. *@
-                                        <div class="usage-claim">Claimed paid: UTR <code>@i.ClaimUtr</code>, @i.ClaimPaidOn?.ToString("d MMM yyyy", Ci)
-                                            (by @i.ClaimedBy, @i.ClaimedAt.Value.ToLocalTime().ToString("d MMM, h:mm tt", Ci))
+                                        <div class="usage-claim">Claimed paid: UTR <code>@i.ClaimUtr</code>, @i.ClaimPaidOn?.ToDmy()
+                                            (by @i.ClaimedBy, @i.ClaimedAt.Value.ToLocalTime().ToDmyHm())
                                             @if (!string.IsNullOrEmpty(i.ClaimNote)) { <span>— @i.ClaimNote</span> }</div>
                                     }
                                 </td>
@@ -257,7 +257,7 @@
 
     private decimal Subtotal => _lines.Sum(l => l.Amount);
 
-    private static string Money(decimal v) => "₹" + v.ToString("N2", Ci);
+    private static string Money(decimal v) => Fmt.Money(v);
 
     private string CompanyName(int id) => _companyNames.TryGetValue(id, out var n) ? n : $"#{id}";
 

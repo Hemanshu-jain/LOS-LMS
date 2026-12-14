@@ -50,7 +50,7 @@
                         <li>@Describe(scope)</li>
                     }
                 </ul>
-                <p class="auth-sub">Code <strong>@r.UserCode</strong>, requested @r.RequestedAt.ToLocalTime().ToString("d MMM yyyy, h:mm tt")@(r.RequesterIp is null ? "" : $" from {r.RequesterIp}").
+                <p class="auth-sub">Code <strong>@r.UserCode</strong>, requested @r.RequestedAt.ToLocalTime().ToDmyHm()@(r.RequesterIp is null ? "" : $" from {r.RequesterIp}").
                     Only continue if this is the code shown in @r.ClientName on your computer.</p>
                 }
 

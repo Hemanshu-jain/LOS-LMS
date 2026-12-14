@@ -4,9 +4,8 @@
 
 <div class="preview-backdrop" @onclick="OnClose">
     <div class="preview-panel" role="dialog" aria-modal="true" aria-label="Document preview"
-         tabindex="-1" @ref="_panel"
-         @onclick:stopPropagation="true"
-         @onkeydown="HandleKeyDown">
+         tabindex="-1"
+         @onclick:stopPropagation="true">
 
         <div class="preview-header">
             <div>
@@ -15,11 +14,11 @@
                     @FileName
                     @if (UploadedOn is { } uploaded)
                     {
-                        <span> · uploaded @uploaded.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                        <span> · uploaded @uploaded.ToDmy()</span>
                     }
                 </div>
             </div>
-            <button type="button" class="preview-close" aria-label="Close preview" @onclick="OnClose">✕</button>
+            <button type="button" class="preview-close" data-esc aria-label="Close preview" @onclick="OnClose">✕</button>
         </div>
 
         <div class="preview-body">
@@ -62,29 +61,10 @@
 
     private static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
 
-    private ElementReference _panel;
-    private bool _shouldFocus = true;
 
     private string Extension => Path.GetExtension(FileName).ToLowerInvariant();
 
     private bool IsImage => ImageExtensions.Contains(Extension);
 
     private bool IsPdf => Extension == ".pdf";
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_shouldFocus)
-        {
-            _shouldFocus = false;
-            await _panel.FocusAsync();
-        }
-    }
-
-    private async Task HandleKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            await OnClose.InvokeAsync();
-        }
-    }
 }

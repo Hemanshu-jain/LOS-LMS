@@ -111,8 +111,6 @@
     /// </summary>
     [Parameter] public CompanyPolicy Policy { get; set; } = CompanyPolicy.Fallback;
 
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
-
     private decimal TotalIncome => Model.IncomeFreight + Model.IncomeSalary + Model.IncomeOther;
 
     private decimal TotalExpense =>
@@ -132,5 +130,5 @@
         : "risk";
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 }

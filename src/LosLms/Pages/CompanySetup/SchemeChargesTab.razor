@@ -37,7 +37,7 @@
             <div class="field-grid">
                 <label>Requested amount (₹)<input class="field-input" type="number" min="0" step="1" @bind="_terms.Amount" /></label>
                 <label>Tenure (months)<input class="field-input" type="number" min="0" step="1" @bind="_terms.Tenure" /></label>
-                <label>ROI %<input class="field-input" type="number" min="0" step="0.01" @bind="_terms.Roi" /></label>
+                <label>Interest rate %<input class="field-input" type="number" min="0" step="0.01" @bind="_terms.Roi" /></label>
                 <label>Processing fee (₹)<input class="field-input" type="number" min="0" step="1" @bind="_terms.ProcessingFee" /></label>
                 <label>Advance EMI (₹)<input class="field-input" type="number" min="0" step="1" @bind="_terms.AdvanceEmi" /></label>
             </div>
@@ -47,7 +47,7 @@
                 <table class="row-table">
                     <thead>
                         <tr>
-                            <th>Charge head</th>
+                            <th>Charge</th>
                             <th>Basis</th>
                             <th>Value</th>
                             <th>GST</th>
@@ -84,7 +84,7 @@
             </div>
 
             <div class="setup-inline-add">
-                <input class="field-input" placeholder="Charge head (e.g. Documentation)" maxlength="80"
+                <input class="field-input" placeholder="Charge (e.g. Documentation)" maxlength="80"
                        @bind="_newHead" @bind:event="oninput" />
                 <select class="field-input" @bind="_newIsPercent">
                     <option value="false">Flat (₹)</option>

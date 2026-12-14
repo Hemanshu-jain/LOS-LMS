@@ -21,7 +21,7 @@
         </ol>
         @if (Mandate.DigioState == "Registered" && Mandate.Umrn is { Length: > 0 } umrn)
         {
-            <p class="dg-muted">UMRN ••••@(umrn.Length > 4 ? umrn[^4..] : umrn). Registered@(Mandate.RegisteredAt is { } at ? " " + at.ToLocalTime().ToString("d MMM HH:mm") : "").</p>
+            <p class="dg-muted">UMRN ••••@(umrn.Length > 4 ? umrn[^4..] : umrn). Registered@(Mandate.RegisteredAt is { } at ? " " + at.ToLocalTime().ToDmyHm() : "").</p>
         }
         else
         {

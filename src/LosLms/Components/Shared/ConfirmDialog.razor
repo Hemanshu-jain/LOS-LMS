@@ -6,17 +6,16 @@
 
 <div class="confirm-backdrop" @onclick="OnCancel">
     <div class="confirm-panel" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"
-         tabindex="-1" @ref="_panel"
-         @onclick:stopPropagation="true"
-         @onkeydown="HandleKeyDown">
+         tabindex="-1"
+         @onclick:stopPropagation="true">
 
         <div class="confirm-title" id="confirm-title">@Title</div>
         <p class="confirm-message">@Message</p>
 
         <div class="confirm-actions">
-            <button type="button" class="confirm-cancel" @onclick="OnCancel">@CancelLabel</button>
+            <button type="button" class="confirm-cancel" data-esc data-autofocus="@Destructive" @onclick="OnCancel">@CancelLabel</button>
             <button type="button" class="confirm-ok @(Destructive ? "is-destructive" : null)"
-                    @onclick="OnConfirm">@ConfirmLabel</button>
+                    data-autofocus="@(!Destructive)" @onclick="OnConfirm">@ConfirmLabel</button>
         </div>
     </div>
 </div>
@@ -30,32 +29,14 @@
 
     [Parameter] public string CancelLabel { get; set; } = "Cancel";
 
-    /// <summary>Renders the confirm action in risk colouring for irreversible operations.</summary>
+    /// <summary>
+    /// Renders the confirm action in risk colouring for irreversible operations, and starts focus on Cancel, so
+    /// Enter confirms an ordinary question but never an irreversible one by accident.
+    /// </summary>
     [Parameter] public bool Destructive { get; set; }
 
     [Parameter] public EventCallback OnConfirm { get; set; }
 
     [Parameter] public EventCallback OnCancel { get; set; }
 
-    private ElementReference _panel;
-    private bool _shouldFocus = true;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_shouldFocus)
-        {
-            _shouldFocus = false;
-            await _panel.FocusAsync();
-        }
-    }
-
-    private async Task HandleKeyDown(KeyboardEventArgs e)
-    {
-        // Escape cancels — never confirms. Enter is deliberately not bound: a confirmation the user
-        // can trigger by leaning on the keyboard is not a confirmation.
-        if (e.Key == "Escape")
-        {
-            await OnCancel.InvokeAsync();
-        }
-    }
 }

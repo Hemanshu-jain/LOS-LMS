@@ -44,36 +44,31 @@
                 <div class="search-wrap">
                     <span class="search-icon"><Icon Name="search" /></span>
                     <input id="app-search" type="text" class="search-input"
-                           placeholder="Application number, PAN or customer name (press / to focus)"
-                           aria-label="Search applications"
+                           placeholder="Application number, PAN or customer name"
+                           aria-label="Search applications" title="Press / to search"
                            @bind="_searchInput" @bind:event="oninput" @bind:after="DebounceSearchAsync" />
                 </div>
 
                 <button type="button" class="ghost-button" aria-expanded="@_showFilterPanel"
                         @onclick="() => _showFilterPanel = !_showFilterPanel">
-                    Filters
+                    @(_applied == FilterSet.Empty ? "Filters" : "Filters (on)")
                     <Icon Name="@(_showFilterPanel ? "chevron-up" : "chevron-down")" Size="13" />
                 </button>
 
-                <button type="button" class="ghost-button" aria-expanded="@_showColumnPanel"
-                        @onclick="() => _showColumnPanel = !_showColumnPanel">
-                    <Icon Name="columns" Size="14" /> Columns
-                </button>
-
-                <button type="button" class="ghost-button" title="Put every column back to its original width" @onclick="ResetColumnWidthsAsync">
-                    Reset columns
-                </button>
-
-                <button type="button" class="ghost-button" @onclick="() => ExportCsvAsync(filtered)">
-                    <Icon Name="download" Size="14" /> Export
-                </button>
-
-                @if (Tenant.IsSuperAdmin || Tenant.IsAdmin)
-                {
-                    <button type="button" class="ghost-button" @onclick="ExportRejectionsCsvAsync">
-                        <Icon Name="download" Size="14" /> Rejections (CIBIL)
-                    </button>
-                }
+                <details class="more-menu" data-menu>
+                    <summary class="ghost-button">More</summary>
+                    <div class="more-list">
+                        <button type="button" @onclick="() => _showColumnPanel = !_showColumnPanel">@(_showColumnPanel ? "Hide the column list" : "Choose columns")</button>
+                        <button type="button" @onclick="ResetColumnWidthsAsync">Reset column widths</button>
+                        <button type="button" @onclick="() => ExportCsvAsync(filtered)">Download this list</button>
+                        @if (Tenant.IsSuperAdmin || Tenant.IsAdmin)
+                        {
+                            <button type="button" @onclick="ExportRejectionsCsvAsync">Download rejections for CIBIL</button>
+                        }
+                        <button type="button" @onclick="() => ShowMine(null)">Show my applications</button>
+                        <button type="button" @onclick="() => ShowMine(RejectedStatus)">Show my rejected applications</button>
+                    </div>
+                </details>
             </div>
 
             <button type="button" class="primary-button" @onclick="CreateApplicationAsync">
@@ -90,7 +85,7 @@
                     <label class="checkbox-label">
                         <input type="checkbox"
                                checked="@_visibleColumns.Contains(column.Key)"
-                               @onchange="() => ToggleColumn(column.Key)" />
+                               @onchange="() => ToggleColumnAsync(column.Key)" />
                         @column.Label
                     </label>
                 }
@@ -110,18 +105,14 @@
                                  Value="@_draft.Branch"
                                  ValueChanged="@(v => _draft = _draft with { Branch = v })" />
 
-                    <FilterField Label="Stage / status" Options="StageOptions"
-                                 Value="@_draft.Stage"
-                                 ValueChanged="@(v => _draft = _draft with { Stage = v })" />
-
                     <div class="date-range-field">
-                        <span class="field-label">Queued between</span>
+                        <span class="field-label">Created between</span>
                         <div class="date-range-inputs">
-                            <input type="date" class="date-input" aria-label="Queued from"
+                            <input type="date" class="date-input" aria-label="Created from"
                                    value="@_draft.From"
                                    @onchange="e => _draft = _draft with { From = e.Value?.ToString() ?? string.Empty }" />
                             <span class="date-range-dash">–</span>
-                            <input type="date" class="date-input" aria-label="Queued to"
+                            <input type="date" class="date-input" aria-label="Created to"
                                    value="@_draft.To"
                                    @onchange="e => _draft = _draft with { To = e.Value?.ToString() ?? string.Empty }" />
                         </div>
@@ -143,15 +134,6 @@
             </div>
         }
 
-        @* ---------- Saved views ---------- *@
-        <div class="chip-row">
-            <span class="chip-row-label">Saved views:</span>
-            @foreach (var view in SavedViews)
-            {
-                <button type="button" class="chip-button" @onclick="() => ApplySavedView(view)">@view</button>
-            }
-        </div>
-
         @* ---------- Recently viewed ---------- *@
         @if (_recentIds.Count > 0)
         {
@@ -164,32 +146,6 @@
                 }
             </div>
         }
-
-        @* ---------- Triage strip ---------- *@
-        <div class="triage-strip">
-            @foreach (var status in StatusOrder)
-            {
-                var colors = StatusColors[status];
-                var isActive = _statusFilter == status;
-                var cardStyle = isActive ? "background:" + colors.Bg + ";" : null;
-                var countStyle = "color:" + colors.Text + ";";
-
-                <button type="button"
-                        class="triage-card @(isActive ? "is-active" : null)"
-                        aria-pressed="@isActive"
-                        style="@cardStyle"
-                        @onclick="() => ToggleStatusFilter(status)">
-                    <span class="triage-count" style="@countStyle">@_statusCounts[status]</span>
-                    <span class="triage-label">@status</span>
-                </button>
-            }
-            @if (_statusFilter is not null)
-            {
-                <button type="button" class="link-button triage-clear" @onclick="() => ToggleStatusFilter(_statusFilter)">
-                    Clear filter
-                </button>
-            }
-        </div>
 
         @* ---------- Tabs ---------- *@
         <div class="tabs" role="tablist">
@@ -208,15 +164,28 @@
         }
         else
         {
+            @* ---------- Status boxes: how many, and one click shows only those ---------- *@
+            <div class="triage-strip" role="group" aria-label="Show by status">
+                <button type="button" class="triage-card @(_statusFilter is null ? "is-active" : null)"
+                        aria-pressed="@(_statusFilter is null ? "true" : "false")" @onclick="() => SetStatusFilter(null)">
+                    <span class="triage-count">@TabRows.Count()</span> All
+                </button>
+                @foreach (var status in StatusOrder)
+                {
+                    <button type="button" class="triage-card @(_statusFilter == status ? "is-active" : null)"
+                            aria-pressed="@(_statusFilter == status ? "true" : "false")" @onclick="() => SetStatusFilter(status)">
+                        <span class="triage-count" style="color:@StatusColors[status].Text">@TabRows.Count(row => row.Status == status)</span> @status
+                    </button>
+                }
+            </div>
+
             @* ---------- Bulk action bar ---------- *@
             @if (_selected.Count > 0)
             {
                 <div class="bulk-bar">
                     <span class="bulk-count">@_selected.Count selected</span>
                     <div class="bulk-actions">
-                        @* Reassign and Export are visual stubs for this pass. *@
-                        <button type="button" class="chip-button">Reassign</button>
-                        <button type="button" class="chip-button">Export</button>
+                        <button type="button" class="chip-button" @onclick="() => ExportCsvAsync(filtered.Where(row => _selected.Contains(row.Id)).ToList())">Download selected</button>
                         <button type="button" class="chip-button" @onclick="() => _selected.Clear()">Clear selection</button>
                     </div>
                 </div>
@@ -250,7 +219,7 @@
                             var overdue = age > _policy.SlaOverdueDays;
                             var badgeStyle = "background:" + statusColors.Bg + ";color:" + statusColors.Text + ";";
                             var selectLabel = "Select application " + row.Id;
-                            var overdueTitle = age + " days since queued — past " + _policy.SlaOverdueDays + "-day SLA";
+                            var overdueTitle = $"Open for {age} days. The limit is {_policy.SlaOverdueDays} days.";
 
                             <tr @key="row.Id" class="data-row" @onclick="() => OpenDrawer(row.Id)">
                                 <td class="checkbox-cell" @onclick:stopPropagation="true">
@@ -258,8 +227,13 @@
                                            checked="@_selected.Contains(row.Id)"
                                            @onchange="() => ToggleRow(row.Id)" />
                                 </td>
-                                <td class="cell-id">@row.Id</td>
+                                @* The click bubbles to the row, so Enter here opens the quick view. *@
+                                <td class="cell-id"><button type="button" class="row-open">@row.Id</button></td>
 
+                                @if (_visibleColumns.Contains("customer"))
+                                {
+                                    <td class="cell-truncate is-wide" title="@row.CustomerName">@row.CustomerName</td>
+                                }
                                 @if (_visibleColumns.Contains("product"))
                                 {
                                     <td class="cell-truncate" title="@row.LoanProduct">@row.LoanProduct</td>
@@ -268,26 +242,22 @@
                                 {
                                     <td class="cell-truncate" title="@row.Branch">@row.Branch</td>
                                 }
-                                @if (_visibleColumns.Contains("customer"))
-                                {
-                                    <td class="cell-truncate" title="@row.CustomerName">@row.CustomerName</td>
-                                }
                                 @if (_visibleColumns.Contains("amount"))
                                 {
                                     <td class="cell-amount">@FormatInr(row.LoanAmount)</td>
                                 }
                                 @if (_visibleColumns.Contains("status"))
                                 {
-                                    <td>
+                                    <td class="cell-status">
                                         <span class="status-badge" style="@badgeStyle">@row.Status</span>
-                                        <div class="cell-stage">@StageLabel(row.CurrentStage)</div>
+                                        <span class="cell-stage">@StageLabel(row.CurrentStage)</span>
                                     </td>
                                 }
                                 @if (_visibleColumns.Contains("queueDate"))
                                 {
                                     <td class="cell-queue-date">
                                         <div class="queue-date-inner">
-                                            @QueueDateOf(row).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                            @QueueDateOf(row).ToDmy()
                                             @if (overdue)
                                             {
                                                 <span class="sla-warning" title="@overdueTitle">
@@ -391,19 +361,16 @@
             var drawerBadgeStyle = "background:" + drawerColors.Bg + ";color:" + drawerColors.Text + ";";
 
             <div class="drawer-backdrop" @onclick="CloseDrawer">
-                @* Escape is handled here rather than through a global JS listener — the drawer is
-                   focused when it opens, so a locally scoped keydown is all it needs. *@
                 <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Application quick view"
-                     tabindex="-1" @ref="_drawerPanel"
-                     @onclick:stopPropagation="true"
-                     @onkeydown="HandleDrawerKeyDown">
+                     tabindex="-1"
+                     @onclick:stopPropagation="true">
 
                     <div class="drawer-header">
                         <div>
                             <div class="drawer-id">@drawerApp.Id</div>
                             <span class="status-badge drawer-status" style="@drawerBadgeStyle">@drawerApp.Status</span>
                         </div>
-                        <button type="button" class="drawer-close" aria-label="Close" @onclick="CloseDrawer">
+                        <button type="button" class="drawer-close" data-esc aria-label="Close" @onclick="CloseDrawer">
                             <Icon Name="x" Size="16" />
                         </button>
                     </div>
@@ -414,7 +381,7 @@
                     {
                         var rejection = _latestRejections.TryGetValue(drawerApp.Id, out var info) ? info : default;
                         <div class="drawer-rejected-banner" role="alert">
-                            ⛔ This application was rejected@(rejection.At == default ? null : " on " + DateOnly.FromDateTime(rejection.At.ToLocalTime()).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))@(string.IsNullOrWhiteSpace(rejection.Reason) ? null : " — " + rejection.Reason).
+                            ⛔ This application was rejected@(rejection.At == default ? null : " on " + DateOnly.FromDateTime(rejection.At.ToLocalTime()).ToDmy())@(string.IsNullOrWhiteSpace(rejection.Reason) ? null : " — " + rejection.Reason).
                         </div>
                     }
 
@@ -422,7 +389,7 @@
                     <DrawerRow Label="Branch" Value="@(drawerApp.Branch ?? "—")" />
                     <DrawerRow Label="Customer" Value="@(drawerApp.CustomerName ?? "—")" />
                     <DrawerRow Label="Loan amount" Value="@FormatInr(drawerApp.LoanAmount)" />
-                    <DrawerRow Label="Queue date" Value="@QueueDateOf(drawerApp).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                    <DrawerRow Label="Created on" Value="@QueueDateOf(drawerApp).ToDmy()" />
 
                     @* The one editable drawer field — saves on change, no separate save button. *@
                     <div class="drawer-assign">
@@ -444,7 +411,7 @@
                         </div>
                     </div>
 
-                    <button type="button" class="drawer-open-button"
+                    <button type="button" class="drawer-open-button" data-autofocus
                             @onclick="() => OpenFullApplication(drawerApp.Id)">
                         Open full application →
                     </button>
@@ -497,7 +464,6 @@
 
     private const string AllProductsOption = "All products";
     private const string AllBranchesOption = "All branches";
-    private const string AllStagesOption = "All stages";
     private const string AllChannelsOption = "All channels";
     private const string AllOfficersOption = "All officers";
 
@@ -507,7 +473,7 @@
 
     private static readonly string[] Tabs = { AllApplicationsTab, AssignedToMeTab, MigratedTab };
     private static readonly string[] StatusOrder = { "New", "In progress", "Sanctioned", "Rejected" };
-    private static readonly string[] SavedViews = { "My open cases", "Rejected only" };
+    private const string RejectedStatus = "Rejected";
     private static readonly int[] PageSizes = { 25, 50, 100 };
 
     private static readonly string[] ProductOptions =
@@ -517,9 +483,6 @@
     // filter. The sentinel is prepended in LoadAsync so it always heads the list.
     private string[] _branchOptions = { AllBranchesOption };
 
-    private static readonly string[] StageOptions =
-        { AllStagesOption, "New", "In progress", "Sanctioned", "Rejected" };
-
     // Widened when Stage 2 introduced named sourcing partners; seeded "DSA" rows were migrated to
     // "DSA — Patil Motors" so this filter and the stored values share one vocabulary.
     private static readonly string[] ChannelOptions =
@@ -527,32 +490,13 @@
 
     private static readonly (string Key, string Label)[] ColumnDefs =
     {
+        ("customer", "Customer name"),
         ("product", "Product"),
         ("branch", "Branch"),
-        ("customer", "Customer name"),
         ("amount", "Loan amount"),
         ("status", "Status · stage"),
-        ("queueDate", "Queue date"),
+        ("queueDate", "Created on"),
         ("requests", "Approval"),
-    };
-
-    /// <summary>
-    /// Stage text for the dashboard's "Status · stage" column, indexed by CurrentStage.
-    /// </summary>
-    /// <remarks>
-    /// Kept in the dashboard's own wording rather than the stepper's, so the column renders exactly
-    /// as it did before the schema landed and the stage number became the stored value.
-    /// </remarks>
-    private static readonly string[] StageLabels =
-    {
-        "Stage 1 · Customer details",
-        "Stage 2 · Loan & security",
-        "Stage 3 · Bank & financial",
-        "Stage 4 · Documents",
-        "Stage 5 · Reports (RCU)",
-        "Stage 6 · Eligibility",
-        "Stage 7 · Approvals",
-        "Stage 8 · Post sanction",
     };
 
     private static readonly Dictionary<string, (string Bg, string Text)> StatusColors = new()
@@ -571,8 +515,6 @@
         ["Rejected"] = 3,
     };
 
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
-
     // ---------------------------------------------------------------------
     // State
     // ---------------------------------------------------------------------
@@ -580,14 +522,13 @@
     private sealed record FilterSet(
         string Product,
         string Branch,
-        string Stage,
         string Channel,
         string Officer,
         string From,
         string To)
     {
         public static readonly FilterSet Empty = new(
-            AllProductsOption, AllBranchesOption, AllStagesOption,
+            AllProductsOption, AllBranchesOption,
             AllChannelsOption, AllOfficersOption, string.Empty, string.Empty);
     }
 
@@ -605,19 +546,15 @@
     private string? _drawerId;
 
     private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
+    /// <summary>Product and branch start hidden; whatever the user ticks is kept in this browser.</summary>
     private readonly HashSet<string> _visibleColumns =
-        new(ColumnDefs.Select(c => c.Key), StringComparer.Ordinal);
+        new(ColumnDefs.Select(c => c.Key).Except(["product", "branch"]), StringComparer.Ordinal);
+    private const string ColumnsKey = "lms.list-columns";
     private readonly List<string> _recentIds = new();
 
     private string _searchInput = string.Empty;
     private string _searchApplied = string.Empty;
     private CancellationTokenSource? _searchDebounce;
-
-    // Seeded with zeros rather than left empty. OnInitializedAsync returns an incomplete task, so
-    // Blazor renders the component once before the counts have loaded; without every key present
-    // that first pass throws KeyNotFoundException on the triage strip.
-    private Dictionary<string, int> _statusCounts =
-        StatusOrder.ToDictionary(status => status, _ => 0, StringComparer.Ordinal);
 
     private List<Application> _allRows = new();
     private Dictionary<string, List<string>> _pansByApplication = new(StringComparer.Ordinal);
@@ -635,8 +572,6 @@
     private bool _drawerRejectRequested;
     private string? _officerSavedMessage;
 
-    private ElementReference _drawerPanel;
-    private bool _shouldFocusDrawer;
 
     private sealed record AppRequestSummary(int Stage, int Count, string Tooltip);
     private Dictionary<string, AppRequestSummary> _pendingRequests = new(StringComparer.Ordinal);
@@ -649,6 +584,25 @@
     {
         Notifier.Changed += OnNotifierChangedAsync;
         await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", ColumnsKey) is { } saved)
+            {
+                _visibleColumns.Clear();
+                _visibleColumns.UnionWith(saved.Split(',').Intersect(ColumnDefs.Select(c => c.Key)));
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { /* storage is blocked in this browser: the default columns stay */ }
     }
 
     private async Task ResetColumnWidthsAsync() => await JS.InvokeVoidAsync("lmsTableResize.reset", "applications");
@@ -741,20 +695,6 @@
                 },
                 StringComparer.Ordinal);
 
-        // Triage counts come from the whole dataset, unfiltered, matching the reference spec.
-        // In production this belongs in a server-side aggregate query, not a client-side scan.
-        _statusCounts = StatusOrder.ToDictionary(
-            status => status,
-            status => _allRows.Count(row => row.Status == status));
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_shouldFocusDrawer && _drawerId is not null)
-        {
-            _shouldFocusDrawer = false;
-            await _drawerPanel.FocusAsync();
-        }
     }
 
     public void Dispose()
@@ -775,18 +715,15 @@
     private Application? DrawerApp =>
         _drawerId is null ? null : _allRows.FirstOrDefault(row => row.Id == _drawerId);
 
+    /// <summary>The open tab's applications before any filter: the signed-in officer's own, or the whole company's.</summary>
+    private IEnumerable<Application> TabRows =>
+        _activeTab == AssignedToMeTab ? _allRows.Where(row => row.AssignedOfficerId == Tenant.UserId) : _allRows;
+
     private List<Application> FilteredRows
     {
         get
         {
-            IEnumerable<Application> rows = _allRows;
-
-            // "Assigned to me" narrows to the signed-in officer's own files; "All applications" shows
-            // the whole company list (already company-scoped by the DbContext query filter).
-            if (_activeTab == AssignedToMeTab)
-            {
-                rows = rows.Where(row => row.AssignedOfficerId == Tenant.UserId);
-            }
+            var rows = TabRows;
 
             if (_applied.Product != AllProductsOption)
             {
@@ -796,11 +733,6 @@
             if (_applied.Branch != AllBranchesOption)
             {
                 rows = rows.Where(row => row.Branch == _applied.Branch);
-            }
-
-            if (_applied.Stage != AllStagesOption)
-            {
-                rows = rows.Where(row => row.Status == _applied.Stage);
             }
 
             if (_applied.Channel != AllChannelsOption)
@@ -879,7 +811,7 @@
 
     /// <summary>Stage text for the dashboard, derived rather than stored.</summary>
     private static string StageLabel(int stage) =>
-        stage >= 1 && stage <= StageLabels.Length ? StageLabels[stage - 1] : $"Stage {stage}";
+        stage >= 1 && stage <= LoanStages.Count ? $"Stage {stage} · {LoanStages.Labels[stage - 1]}" : $"Stage {stage}";
 
     private bool MatchesPan(string applicationId, string term) =>
         _pansByApplication.TryGetValue(applicationId, out var pans)
@@ -890,7 +822,7 @@
     private static int DaysQueued(DateOnly queueDate) =>
         DateOnly.FromDateTime(DateTime.Today).DayNumber - queueDate.DayNumber;
 
-    private static string FormatInr(decimal amount) => "₹" + amount.ToString("N0", IndianCulture);
+    private static string FormatInr(decimal amount) => Fmt.Money(amount);
 
     private bool AllPagedSelected(IReadOnlyList<Application> paged) =>
         paged.Count > 0 && paged.All(row => _selected.Contains(row.Id));
@@ -984,12 +916,18 @@
         _page = 1;
     }
 
-    private void ToggleColumn(string key)
+    private async Task ToggleColumnAsync(string key)
     {
         if (!_visibleColumns.Remove(key))
         {
             _visibleColumns.Add(key);
         }
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", ColumnsKey, string.Join(',', _visibleColumns));
+        }
+        catch (JSException) { /* storage is blocked in this browser: the choice lasts until the page closes */ }
     }
 
     private void ToggleRow(string id)
@@ -1018,9 +956,9 @@
         }
     }
 
-    private void ToggleStatusFilter(string? status)
+    private void SetStatusFilter(string? status)
     {
-        _statusFilter = _statusFilter == status ? null : status;
+        _statusFilter = status;
         _page = 1;
     }
 
@@ -1038,22 +976,10 @@
         _page = 1;
     }
 
-    private void ApplySavedView(string view)
+    private void ShowMine(string? status)
     {
-        switch (view)
-        {
-            case "My open cases":
-                _statusFilter = null;
-                _activeTab = AssignedToMeTab;
-                break;
-
-            case "Rejected only":
-                _statusFilter = "Rejected";
-                _activeTab = AssignedToMeTab;
-                break;
-        }
-
-        _page = 1;
+        SelectTab(AssignedToMeTab);
+        _statusFilter = status;
     }
 
     private void SelectTab(string tab)
@@ -1085,7 +1011,6 @@
             _recentIds.RemoveRange(MaxRecentlyViewed, _recentIds.Count - MaxRecentlyViewed);
         }
 
-        _shouldFocusDrawer = true;
     }
 
     private void CloseDrawer()
@@ -1157,14 +1082,6 @@
 
         _drawerRejectRequested = true;
         await LoadAsync();
-    }
-
-    private void HandleDrawerKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            CloseDrawer();
-        }
     }
 
     private async Task ExportCsvAsync(IReadOnlyList<Application> rows)

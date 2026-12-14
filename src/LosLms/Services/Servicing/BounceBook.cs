@@ -106,6 +106,6 @@ public static partial class BounceBook
             return new(Escalate, null, $"{rule.Name} (code {code}): {attemptsMade} attempt(s) made, no more allowed.", "AttemptsExhausted");
         }
 
-        return new(Represent, earliest, $"{rule.Name} (code {code}): present again on {earliest:d MMM}.");
+        return new(Represent, earliest, $"{rule.Name} (code {code}): present again on {earliest.ToDmy()}.");
     }
 }

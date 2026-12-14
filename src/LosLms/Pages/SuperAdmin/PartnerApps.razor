@@ -69,23 +69,23 @@
 </div>
 
 <style>
-    .pa-page { min-height: 100vh; padding: 20px 24px 40px; background: #eef1f5; }
-    .pa-card { max-width: 900px; margin: 0 auto; padding: 18px 22px 26px; background: #fff; border: 1px solid #d8dee7; border-radius: 4px; }
-    .pa-title { margin: 4px 0 4px; font-size: 17px; font-weight: 600; color: #1d2733; }
-    .pa-muted { color: #6b7686; font-size: 12.5px; margin: 6px 0; }
-    .pa-msg { color: #1d6b2c; font-size: 12.5px; }
-    .pa-add { display: flex; gap: 8px; margin: 12px 0 6px; }
+    .pa-page { min-height: 100vh; padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); }
+    .pa-card { max-width: 900px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
+    .pa-title { margin: var(--sp-1) 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 600; color: var(--c-text); }
+    .pa-muted { color: var(--c-text-muted); font-size: var(--fs-md); margin: var(--sp-2) 0; }
+    .pa-msg { color: var(--c-ok); font-size: var(--fs-md); }
+    .pa-add { display: flex; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-2); }
     .pa-add .field-input { flex: 1; }
-    .pa-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; }
-    .pa-table th, .pa-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e4e8ee; }
-    .pa-btn { padding: 4px 12px; font-size: 12px; font-weight: 600; color: #1d2733; background: #fff; border: 1px solid #b8c1cd; border-radius: 3px; cursor: pointer; }
-    .pa-btn:hover { background: #eef1f5; }
-    .pa-btn:focus-visible { outline: 2px solid #1d2733; outline-offset: 2px; }
-    .pa-primary { color: #fff; background: #1d2733; border-color: #1d2733; }
+    .pa-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); margin-top: var(--sp-3); }
+    .pa-table th, .pa-table td { text-align: left; padding: var(--sp-2) var(--sp-2); border-bottom: 1px solid var(--c-border-soft); }
+    .pa-btn { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-md); font-weight: 600; color: var(--c-text); background: #fff; border: 1px solid #b8c1cd; border-radius: 3px; cursor: pointer; }
+    .pa-btn:hover { background: var(--c-page); }
+    .pa-btn:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .pa-primary { color: #fff; background: var(--c-text); border-color: var(--c-text); }
     .pa-primary:hover { background: #0f161e; }
     .pa-danger { color: #fff; background: #a32020; border-color: #a32020; }
     .pa-danger:hover { background: #7f1818; }
-    code { font-size: 12px; background: #f4f6f9; padding: 1px 5px; border-radius: 3px; word-break: break-all; }
+    code { font-size: var(--fs-md); background: #f4f6f9; padding: 1px var(--sp-1); border-radius: 3px; word-break: break-all; }
 </style>
 
 @code {

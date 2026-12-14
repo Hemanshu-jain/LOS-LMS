@@ -1,4 +1,5 @@
-@* Read-only application summary, shared by screens 02-09. *@
+@* Read-only application summary, shared by the eight stage screens and the loan page: one line, and the rest behind
+   "Show summary". Whether it is open is kept in the browser (data-remember, js/shortcuts.js). *@
 @using System.Globalization
 @using LosLms.Data
 @using LosLms.Models
@@ -7,78 +8,45 @@
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject IJSRuntime JS
 
-<div class="summary-rail">
-    <div class="summary-header">
-        <span class="summary-header-label">Application summary</span>
-    </div>
+<details class="summary-strip" data-remember="lms.summary-open">
+    <summary class="summary-line">
+        <strong class="summary-name">@(string.IsNullOrWhiteSpace(Application.CustomerName) ? "New application" : Application.CustomerName)</strong>
+        @if (Application.LoanAmount > 0) { <span class="summary-fact">@FormatInr(Application.LoanAmount)</span> }
+        @if (Application.Tenure > 0) { <span class="summary-fact">@FormatTenure(Application.Tenure) at @FormatRoi(Application.Roi)</span> }
+        @if (!string.IsNullOrWhiteSpace(Application.LoanProduct)) { <span class="summary-fact">@Application.LoanProduct</span> }
+        <span class="summary-fact">Officer: @_officerName</span>
+        <span class="summary-toggle"></span>
+    </summary>
 
     <div class="summary-body">
-        <div class="summary-row">
-            <span class="summary-label">Customer type</span>
-            <span class="summary-value">@Display(Application.CustomerType)</span>
-        </div>
-        <div class="summary-row">
-            <span class="summary-label">Branch</span>
-            <span class="summary-value">@Display(Application.Branch)</span>
-        </div>
-        <div class="summary-row">
-            <span class="summary-label">Loan product</span>
-            <span class="summary-value">@Display(Application.LoanProduct)</span>
-        </div>
-        <div class="summary-row">
-            <span class="summary-label">Scheme</span>
-            <span class="summary-value">@Display(Application.Scheme)</span>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-row">
-            <span class="summary-label">Loan amount</span>
-            <span class="summary-value is-big">@FormatInr(Application.LoanAmount)</span>
-        </div>
-
-        <div class="summary-split">
-            <div class="summary-row">
-                <span class="summary-label">Tenure</span>
-                <span class="summary-value">@FormatTenure(Application.Tenure)</span>
-            </div>
-            <div class="summary-row">
-                <span class="summary-label">ROI</span>
-                <span class="summary-value">@FormatRoi(Application.Roi)</span>
-            </div>
-        </div>
-
-        <div class="summary-divider"></div>
-
-        <div class="summary-row">
-            <span class="summary-label">Assigned officer</span>
-            <span class="summary-value">@_officerName</span>
-        </div>
-
-        <div class="summary-divider"></div>
+        <dl class="summary-grid">
+            <div><dt>Customer type</dt><dd>@Display(Application.CustomerType)</dd></div>
+            <div><dt>Branch</dt><dd>@Display(Application.Branch)</dd></div>
+            <div><dt>Loan product</dt><dd>@Display(Application.LoanProduct)</dd></div>
+            <div><dt>Scheme</dt><dd>@Display(Application.Scheme)</dd></div>
+            <div><dt>Loan amount</dt><dd>@FormatInr(Application.LoanAmount)</dd></div>
+            <div><dt>Tenure</dt><dd>@FormatTenure(Application.Tenure)</dd></div>
+            <div><dt>Interest rate</dt><dd>@FormatRoi(Application.Roi)</dd></div>
+            <div><dt>Assigned officer</dt><dd>@_officerName</dd></div>
+        </dl>
 
         <div class="quick-actions">
-            <span class="summary-label">Quick actions</span>
-
             <button type="button" class="quick-action" @onclick="ViewCamAsync">View CAM.pdf</button>
+            <button type="button" class="quick-action" @onclick="ShowActivityMessage">Activity log</button>
             @if (_camMessage is not null)
             {
-                <p class="inline-notice" role="status">@_camMessage</p>
+                <span class="inline-notice" role="status">@_camMessage</span>
             }
-
-            <button type="button" class="quick-action" @onclick="ShowActivityMessage">Activity log</button>
             @if (_activityMessage is not null)
             {
-                <p class="inline-notice" role="status">@_activityMessage</p>
+                <span class="inline-notice" role="status">@_activityMessage</span>
             }
         </div>
     </div>
-</div>
+</details>
 
 @code {
     [Parameter, EditorRequired] public Application Application { get; set; } = default!;
-
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
 
     private string? _camMessage;
     private string? _activityMessage;
@@ -115,7 +83,7 @@
     /// <remarks>
     /// The gate is <see cref="CamCostBreakdown.LastRecalculatedAt"/>, not merely the row existing —
     /// a breakdown can be saved as a draft without ever being recalculated, and its Applied columns
-    /// would still be zero. Same generator the Bank &amp; Financial screen uses.
+    /// would still be zero. Same generator the Verification screen uses.
     /// </remarks>
     private async Task ViewCamAsync()
     {
@@ -128,7 +96,7 @@
 
         if (cam is null)
         {
-            _camMessage = "CAM not yet available — generated during Bank & Financial stage.";
+            _camMessage = "CAM not yet available — generated at Stage 3 (Verification).";
             return;
         }
 
@@ -146,7 +114,7 @@
 
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 
-    private static string FormatInr(decimal amount) => "₹" + amount.ToString("N0", IndianCulture);
+    private static string FormatInr(decimal amount) => Fmt.Money(amount);
 
     // Tenure and ROI are numeric columns; the unit and the percent sign are presentation, applied
     // here at render time rather than baked into the stored value.

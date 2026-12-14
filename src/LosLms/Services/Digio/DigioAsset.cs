@@ -310,14 +310,14 @@ public static class RcChecks
         }
         else if (insured < i.Today)
         {
-            rows.Add(new("Insurance", "bad", $"Insurance expired on {insured:d MMM yyyy}."));
+            rows.Add(new("Insurance", "bad", $"Insurance expired on {insured.ToDmy()}."));
         }
         else
         {
             var insurer = S(fin, "insurance_company");
             rows.Add(!string.IsNullOrWhiteSpace(i.InsuranceProvider) && !string.IsNullOrWhiteSpace(insurer) && DigioKyc.NameScore(insurer, i.InsuranceProvider) < 50
-                ? new("Insurance", "warn", $"Valid till {insured:d MMM yyyy}, but the insurer on the RC is {insurer}, not {i.InsuranceProvider}.")
-                : new("Insurance", "ok", $"Valid till {insured:d MMM yyyy}."));
+                ? new("Insurance", "warn", $"Valid till {insured.ToDmy()}, but the insurer on the RC is {insurer}, not {i.InsuranceProvider}.")
+                : new("Insurance", "ok", $"Valid till {insured.ToDmy()}."));
         }
 
         // 6. RC status, blacklist, challans
@@ -336,7 +336,7 @@ public static class RcChecks
 
         // fitness (commercial vehicles)
         rows.Add(DateOnly.TryParse(S(vd, "fit_up_to"), out var fit)
-            ? fit >= i.Today ? new("Fitness", "ok", $"Fit till {fit:d MMM yyyy}.") : new("Fitness", "warn", $"Fitness expired on {fit:d MMM yyyy}.")
+            ? fit >= i.Today ? new("Fitness", "ok", $"Fit till {fit.ToDmy()}.") : new("Fitness", "warn", $"Fitness expired on {fit.ToDmy()}.")
             : new("Fitness", "warn", "Digio gave no fitness date."));
         return rows;
     }

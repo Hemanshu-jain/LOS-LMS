@@ -14,7 +14,7 @@
             <p class="walkthrough-body">@Steps[_step].Body</p>
 
             <div class="walkthrough-actions">
-                <button type="button" class="walkthrough-skip" @onclick="DismissAsync">Skip</button>
+                <button type="button" class="walkthrough-skip" data-esc @onclick="DismissAsync">Skip</button>
                 <div class="walkthrough-nav">
                     @if (_step > 0)
                     {
@@ -22,11 +22,11 @@
                     }
                     @if (_step < Steps.Length - 1)
                     {
-                        <button type="button" class="walkthrough-next" @onclick="() => _step++">Next</button>
+                        <button type="button" class="walkthrough-next" data-autofocus @onclick="() => _step++">Next</button>
                     }
                     else
                     {
-                        <button type="button" class="walkthrough-next" @onclick="DismissAsync">Got it</button>
+                        <button type="button" class="walkthrough-next" data-autofocus @onclick="DismissAsync">Got it</button>
                     }
                 </div>
             </div>
@@ -48,12 +48,12 @@
     private (string Title, string Body)[] Steps { get; } =
     {
         ("Welcome — let's set up your company",
-         "A few details are needed before the rest of the app unlocks. This takes a minute. You can reopen these tabs any time from Company Setup."),
-        ("1 · Company Profile",
+         "A few details are needed before the rest of the app unlocks. This takes a minute. You can come back to these sections any time from Settings."),
+        ("1 · Company profile",
          "Enter your company's name, contact email, phone and registered address. All four are required — they identify your company — before the app can be used."),
         ("2 · Branches",
          "Add at least one branch. Applications are booked against a branch, so the app stays locked until one exists."),
-        ("3 · Policy Thresholds",
+        ("3 · Policy limits",
          "Review the underwriting limits — FOIR/LTV caps, GST, CIBIL band and so on. Sensible defaults are pre-filled; confirm or adjust them to your policy."),
         ("You're ready to go",
          "Once the company profile and at least one branch are saved, the redirect lifts and the full app opens for everyone in your company."),

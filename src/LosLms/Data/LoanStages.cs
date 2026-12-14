@@ -27,14 +27,14 @@ public static class LoanStages
     /// <summary>Display label for each stage, index 0 = stage 1. Parallel to <see cref="Routes"/>.</summary>
     public static readonly string[] Labels =
     {
-        "Customer Details",
-        "Loan & Security",
+        "Customer details",
+        "Loan & security",
         "Verification",
-        "Document Checklist",
+        "Document checklist",
         "Reports",
         "Eligibility",
         "Approvals",
-        "Post Sanction",
+        "Post sanction",
     };
 
     /// <summary>Total number of stages.</summary>
