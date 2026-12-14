@@ -49,9 +49,9 @@ else
             <StageSubHeader ApplicationId="@_application.Id"
                             BreadcrumbSuffix="@_application.Status"
                             SecondaryLabel="Disbursement memo"
-                            PrimaryLabel="@PrimaryLabel"
+                            PrimaryLabel="@(_disbursed ? null : PrimaryLabel)"
                             CompleteBlocked="PrimaryBlocked"
-                            BlockedReason="@PrimaryBlockedReason"
+                            BlockedReason="@(_disbursed ? null : PrimaryBlockedReason)"
                             OnSaveDraft="GenerateDisbursementMemoAsync"
                             OnCompleteStage="PrimaryActionAsync" />
 
@@ -1225,7 +1225,7 @@ else
         ? "This loan has already been released."
         : _disbursement.PayoutStatus switch
         {
-            DisbursementWorkflow.Draft => Missing.Count > 0 ? "Finish the items listed below to send this to an Admin." : null,
+            DisbursementWorkflow.Draft => Missing.Count > 0 ? "Finish the items listed at the top of the page to send this to an Admin." : null,
             DisbursementWorkflow.PendingApproval => "An Admin must approve the payment first.",
             DisbursementWorkflow.Approved when !_isElevated => "An Admin pays it from the bank and confirms the payment.",
             DisbursementWorkflow.Approved when DigioBlocked => _digioGate.BlockedReason,

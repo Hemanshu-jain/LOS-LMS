@@ -53,15 +53,18 @@
            let a keyboard or screen-reader user activate it. The gate is OR'd with the page's own
            reason, so a screen that was already blocked stays blocked and says why. Also disabled
            until the circuit is live, so an early click is not silently lost. *@
-        <button type="button"
-                class="stage-button is-primary @(EffectivelyBlocked ? "is-blocked" : null)"
-                disabled="@(EffectivelyBlocked || !_interactive || _busy || _status == "Rejected")"
-                aria-disabled="@(EffectivelyBlocked || !_interactive || _status == "Rejected")"
-                title="@(!_interactive ? "Connecting…" : _status == "Rejected" ? "This application was rejected." : EffectivelyBlocked ? EffectiveBlockedReason : null)"
-                data-shortcut="@(PrimaryLabel == CompleteLabel ? "complete" : "focus-complete")"
-                @onclick="() => RunAsync(CompletePrimaryAsync)">
-            @(!_interactive ? "Connecting…" : _busy ? "Working…" : PrimaryLabel)
-        </button>
+        @if (PrimaryLabel is not null)
+        {
+            <button type="button"
+                    class="stage-button is-primary @(EffectivelyBlocked ? "is-blocked" : null)"
+                    disabled="@(EffectivelyBlocked || !_interactive || _busy || _status == "Rejected")"
+                    aria-disabled="@(EffectivelyBlocked || !_interactive || _status == "Rejected")"
+                    title="@(!_interactive ? "Connecting…" : _status == "Rejected" ? "This application was rejected." : EffectivelyBlocked ? EffectiveBlockedReason : null)"
+                    data-shortcut="@(PrimaryLabel == CompleteLabel ? "complete" : "focus-complete")"
+                    @onclick="() => RunAsync(CompletePrimaryAsync)">
+                @(!_interactive ? "Connecting…" : _busy ? "Working…" : PrimaryLabel)
+            </button>
+        }
     </div>
 </SectionContent>
 
@@ -218,6 +221,7 @@
     /// <summary>
     /// Label for the primary action. Defaults to "Complete stage →"; Approvals overrides it with
     /// "Sanction", which ends the credit decision rather than merely advancing a stage.
+    /// Null leaves the button out: nothing is left to do, as on a released loan.
     /// </summary>
     /// <remarks>
     /// The two callbacks are still named <see cref="OnSaveDraft"/> and
@@ -225,7 +229,7 @@
     /// On Approvals they open the send-back panel and sanction the loan. Renaming them would touch
     /// every screen for no change in behaviour, so the labels carry the meaning instead.
     /// </remarks>
-    [Parameter] public string PrimaryLabel { get; set; } = CompleteLabel;
+    [Parameter] public string? PrimaryLabel { get; set; } = CompleteLabel;
 
     // Ctrl+S and Ctrl+Enter only press the buttons that really save or complete. On the screens that put another
     // action in these places (send back, re-submit, memo, sanction) Ctrl+S does nothing and Ctrl+Enter only moves
