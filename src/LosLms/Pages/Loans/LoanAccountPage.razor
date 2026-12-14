@@ -49,23 +49,25 @@ else
                 <div class="loan-head-side">
                     <span>EMI mandate: <span class="dg-chip dg-@(_mandate?.DigioState == NachLifecycle.Registered ? "ok" : "off")">@(_mandate?.DigioState ?? _mandate?.Status ?? "None")</span>
                         @(_mandate?.Umrn is { Length: > 0 } u ? "UMRN ••••" + (u.Length > 4 ? u[^4..] : u) : "")</span>
-                    <span class="dg-muted">@(_standing.NextDue is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : "All EMIs paid")</span>
+                    @if (_standing.OverdueSince is { } since)
+                    {
+                        <span class="loan-overdue">Overdue since @Day(since)</span>
+                    }
+                    <span class="dg-muted">@(_standing.Upcoming is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : _standing.OverdueSince is null ? "All EMIs paid" : "No more EMIs to fall due")</span>
                 </div>
             </div>
 
             @* The application's own sections, one click away. CurrentStep past the end = every section shows as done. *@
-            <div class="stepper-band">
+            <details class="stepper-band">
+                <summary>Application: completed</summary>
                 <StageStepper CurrentStep="LoanStages.Count + 1" ApplicationId="@_account.ApplicationId" />
-            </div>
+                @if (_app is not null)
+                {
+                    <ApplicationSummaryRail Application="_app" />
+                }
+            </details>
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    @if (_app is not null)
-                    {
-                        <ApplicationSummaryRail Application="_app" />
-                    }
-                </div>
-
                 <div class="stage-main">
                     <div class="stage-title">
                         <span class="stage-title-text">LOAN ACCOUNT — @_account.LoanAccountNo</span>
