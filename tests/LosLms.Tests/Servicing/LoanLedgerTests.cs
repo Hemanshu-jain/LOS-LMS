@@ -94,6 +94,7 @@ public sealed class LoanLedgerTests : IDisposable
         Assert.Equal(72m + 74m, s.OutstandingPrincipal);
         Assert.Equal(100m, s.TotalPaid);
         Assert.Equal(2, s.NextDue!.No);
+        Assert.Equal((new DateOnly(2026, 12, 5), 3), (s.OverdueSince, s.Upcoming!.No)); // both are shown: since when, and what falls due next
     }
 
     [Fact]

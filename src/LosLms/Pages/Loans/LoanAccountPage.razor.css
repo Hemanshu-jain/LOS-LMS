@@ -44,8 +44,23 @@
     color: #5b6472;
 }
 
+.stepper-band summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.stepper-band[open] summary {
+    margin-bottom: 10px;
+}
+
+.loan-overdue {
+    color: #b42318;
+    font-weight: 600;
+}
+
 .stepper-band {
-    padding: 12px 14px;
+    padding: 8px 14px;
     border-bottom: 1px solid #dcdcdc;
     background: #fbfbfb;
 }
@@ -54,14 +69,6 @@
     display: flex;
     align-items: stretch;
     flex-wrap: wrap;
-}
-
-.stage-rail {
-    width: 230px;
-    flex: none;
-    padding: 14px;
-    border-right: 1px solid #dcdcdc;
-    background: #f7f7f7;
 }
 
 .stage-main {

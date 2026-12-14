@@ -17,6 +17,7 @@
    proof, and the video KYC. This component reads and writes ONLY these fields, straight on the party row, so Stage 1's auto-save
    cannot overwrite them and these cannot overwrite Stage 1's. *@
 
+<LiveWatch ApplicationId="@ApplicationId" OnChange="ReloadAsync" />
 @if (_parties.Count == 0)
 {
     <p class="pv-note">No party details yet. Complete Stage 1 first.</p>
@@ -63,7 +64,7 @@ else
             <PartyKycPanel CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="party.Id"
                            FullName="@party.FullName" Pan="@party.Pan" Dob="party.DateOfBirth" Mobile="@party.Mobile"
                            Individual="@(party.CustomerCategory is null || !party.CustomerCategory.Contains("Company", StringComparison.OrdinalIgnoreCase))"
-                           OnChanged="OnDigioChangedAsync" Inline="true" />
+                           OnChanged="OnDigioChangedAsync" Version="_version" Inline="true" />
         </div>
 
         <div class="pv-col">
@@ -111,7 +112,7 @@ else
 
             <label class="pv-field">
                 <span>Aadhaar generated / downloaded on</span>
-                <input type="date" class="field-input" value="@(party.AadhaarGeneratedOn?.ToString("yyyy-MM-dd"))"
+                <input type="date" data-no-dirty class="field-input" value="@(party.AadhaarGeneratedOn?.ToString("yyyy-MM-dd"))"
                        @onchange="e => SetAadhaarDateAsync(party, e.Value?.ToString())" />
                 @if (AadhaarStale(party))
                 {
@@ -120,7 +121,7 @@ else
             </label>
 
             <label class="scan-check">
-                <input type="checkbox" checked="@party.AddressChangedSinceAadhaar" @onchange="e => SetAddressChangedAsync(party, (bool)(e.Value ?? false))" />
+                <input type="checkbox" data-no-dirty checked="@party.AddressChangedSinceAadhaar" @onchange="e => SetAddressChangedAsync(party, (bool)(e.Value ?? false))" />
                 <span>Current address differs from Aadhaar — attach proof</span>
             </label>
             @if (party.AddressChangedSinceAadhaar)
@@ -166,8 +167,15 @@ else
     protected override async Task OnParametersSetAsync()
     {
         if (!_subscribed) { _subscribed = true; DigioNotifier.Changed += OnDigioNotifiedAsync; }
+        // Runs on every redraw of the page. Read only for a different file: LiveWatch and the Digio notifier re-read after a change.
+        if (_loadedFor == ApplicationId) { return; }
+
+        _loadedFor = ApplicationId;
         await ReloadAsync();
     }
+
+    private string? _loadedFor;
+    private int _version;
 
     private async Task ReloadAsync()
     {
@@ -175,6 +183,7 @@ else
         var app = await db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == ApplicationId);
         if (app is null) { return; }
 
+        _version++;
         CompanyId = app.CompanyId;
         var digio = await db.DigioSettings.AsNoTracking().FirstOrDefaultAsync(d => d.CompanyId == app.CompanyId);
         _digioPan = digio?.PanVerify == true;

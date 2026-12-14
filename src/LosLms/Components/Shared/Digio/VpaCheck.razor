@@ -8,6 +8,7 @@
 @inject TenantContext Tenant
 
 @* UPI id check next to the penny drop: does the UPI id exist, and is it the account holder's? Shown only when the company switched it on. *@
+<LiveWatch ApplicationId="@ApplicationId" OnChange="LoadAsync" />
 @if (_loaded && _on)
 {
     <div class="dg-panel">
@@ -16,7 +17,7 @@
             <input class="field-input" placeholder="name@bank" maxlength="100" style="max-width:260px" aria-label="UPI id" @bind="_vpa" @bind:event="oninput" />
             <VerifyBadge Info="@Badge" />
             <VerifyButton Label="Verify UPI id" DisabledReason="@Reason" OnClick="VerifyAsync" />
-            <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" Subject="UPI_VPA" OnGranted="OnParametersSetAsync" />
+            <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" Subject="UPI_VPA" OnGranted="LoadAsync" />
         </div>
         @if (_message is not null) { <p class="@(_error ? "inline-error" : "dg-muted")" role="status">@_message</p> }
     </div>
@@ -42,6 +43,18 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // Runs on every redraw of the parent. Read only when what is shown changes; LiveWatch re-reads after a save.
+        var key = $"{CompanyId}|{ApplicationId}";
+        if (_loadedKey == key) { return; }
+
+        _loadedKey = key;
+        await LoadAsync();
+    }
+
+    private string? _loadedKey;
+
+    private async Task LoadAsync()
+    {
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         _on = (await db.DigioSettings.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == CompanyId))?.UpiVpa == true;
@@ -56,6 +69,6 @@
         var o = await Kyc.VerifyVpaAsync(CompanyId, ApplicationId, _vpa, HolderName, Tenant.UserId);
         _message = o.Message;
         _error = o.Verdict is null or "Failed" or "Unavailable";
-        await OnParametersSetAsync();
+        await LoadAsync();
     }
 }
