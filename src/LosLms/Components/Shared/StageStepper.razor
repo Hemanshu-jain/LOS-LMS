@@ -1,43 +1,51 @@
-@* Eight-stage progress strip, shared by screens 02-09. Each segment is a link so users
-   can jump freely between completed/unlocked stages; locked stages are rendered as non-link divs. *@
+@* One row, shared by the eight stage screens and the loan page: "Stage 1 of 8: Customer details" with eight
+   progress marks. Opening it lists every stage with its status. A native <details>, so Tab and Enter work by
+   themselves; js/shortcuts.js closes it on Esc or a click elsewhere. Locked stages are not links. *@
 
 @using LosLms.Data
 
-<div class="stage-stepper">
-    @for (var i = 0; i < LoanStages.Count; i++)
-    {
-        var number = i + 1;
-        var numberText = number.ToString("00");
-        var label = LoanStages.Labels[i];
-        var href = LoanStages.Path(ApplicationId, number);
+<details class="stage-stepper" data-menu>
+    <summary class="stage-row">
+        <h1 class="stage-now">@Heading</h1>
+        <span class="stage-marks" aria-hidden="true">
+            @for (var i = 1; i <= LoanStages.Count; i++)
+            {
+                <span class="stage-mark @StateClass(i) @(i == CurrentStep ? "is-viewed" : null)"></span>
+            }
+        </span>
+        <span class="stage-open">All stages</span>
+    </summary>
 
-        if (number == CurrentStep)
+    <ol class="stage-list">
+        @for (var i = 1; i <= LoanStages.Count; i++)
         {
-            <div class="stage-segment is-current" aria-current="step" title="Current stage: @label">
-                <span class="stage-status">&#9679; @numberText Current</span>
-                <span class="stage-label">@label</span>
-            </div>
+            var number = i;
+            var viewed = number == CurrentStep;
+            <li>
+                @if (number <= EffectiveMaxStep)
+                {
+                    <a class="stage-item @StateClass(number)" data-stage="@(viewed ? null : number)" aria-current="@(viewed ? "page" : null)"
+                       href="@LoanStages.Path(ApplicationId, number)">
+                        <span class="stage-mark @StateClass(number)" aria-hidden="true"></span>
+                        <span class="stage-name">@number. @LoanStages.Labels[number - 1]</span>
+                        <span class="stage-status">@StatusText(number)</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="stage-item is-locked">
+                        <span class="stage-mark is-locked" aria-hidden="true"></span>
+                        <span class="stage-name">@number. @LoanStages.Labels[number - 1]</span>
+                        <span class="stage-status">Locked</span>
+                    </span>
+                }
+            </li>
         }
-        else if (number <= EffectiveMaxStep)
-        {
-            var statusText = number < CurrentStep ? "Done" : "Unlocked";
-            <a class="stage-segment is-done" data-stage="@number" href="@href" title="Go to @label">
-                <span class="stage-status">&#10003; @numberText @statusText</span>
-                <span class="stage-label">@label</span>
-            </a>
-        }
-        else
-        {
-            <div class="stage-segment is-locked" aria-disabled="true" title="Locked stage: @label">
-                <span class="stage-status">&#9675; @numberText Locked</span>
-                <span class="stage-label">@label</span>
-            </div>
-        }
-    }
-</div>
+    </ol>
+</details>
 
 @code {
-    /// <summary>1-8. Stage screen currently being viewed.</summary>
+    /// <summary>1-8. Stage screen being viewed; past the end (the loan page) means every stage is done.</summary>
     [Parameter] public int CurrentStep { get; set; } = 1;
 
     /// <summary>
@@ -48,8 +56,18 @@
     /// </summary>
     [Parameter] public int? MaxStep { get; set; }
 
-    /// <summary>Application the segments link to.</summary>
+    /// <summary>Application the stages link to.</summary>
     [Parameter] public string ApplicationId { get; set; } = string.Empty;
 
     private int EffectiveMaxStep => Math.Max(CurrentStep, MaxStep ?? CurrentStep);
+
+    private string Heading => CurrentStep <= LoanStages.Count
+        ? $"Stage {CurrentStep} of {LoanStages.Count}: {LoanStages.Labels[CurrentStep - 1]}"
+        : $"All {LoanStages.Count} stages done";
+
+    private string StateClass(int stage) =>
+        stage < EffectiveMaxStep ? "is-done" : stage == EffectiveMaxStep ? "is-open" : "is-locked";
+
+    private string StatusText(int stage) =>
+        (stage < EffectiveMaxStep ? "Done" : "In progress") + (stage == CurrentStep ? " · you are here" : null);
 }

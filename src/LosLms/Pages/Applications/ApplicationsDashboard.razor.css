@@ -96,7 +96,7 @@
 
 .search-wrap {
     position: relative;
-    width: 300px;
+    width: 370px;
     max-width: 100%;
 }
 
@@ -456,6 +456,11 @@
 
 .checkbox-cell {
     width: 32px;
+}
+
+/* Small laptops: tighter cells, so the default columns fit without a sideways scroll. */
+@media (max-width: 1320px) {
+    .applications-table td { padding-inline: var(--sp-2); }
 }
 
 .cell-id {

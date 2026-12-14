@@ -44,8 +44,8 @@
                 <div class="search-wrap">
                     <span class="search-icon"><Icon Name="search" /></span>
                     <input id="app-search" type="text" class="search-input"
-                           placeholder="Application number, PAN or customer name (press / to focus)"
-                           aria-label="Search applications"
+                           placeholder="Application number, PAN or customer name"
+                           aria-label="Search applications" title="Press / to search"
                            @bind="_searchInput" @bind:event="oninput" @bind:after="DebounceSearchAsync" />
                 </div>
 
@@ -534,25 +534,6 @@
         ("requests", "Approval"),
     };
 
-    /// <summary>
-    /// Stage text for the dashboard's "Status · stage" column, indexed by CurrentStage.
-    /// </summary>
-    /// <remarks>
-    /// Kept in the dashboard's own wording rather than the stepper's, so the column renders exactly
-    /// as it did before the schema landed and the stage number became the stored value.
-    /// </remarks>
-    private static readonly string[] StageLabels =
-    {
-        "Stage 1 · Customer details",
-        "Stage 2 · Loan & security",
-        "Stage 3 · Bank & financial",
-        "Stage 4 · Documents",
-        "Stage 5 · Reports (RCU)",
-        "Stage 6 · Eligibility",
-        "Stage 7 · Approvals",
-        "Stage 8 · Post sanction",
-    };
-
     private static readonly Dictionary<string, (string Bg, string Text)> StatusColors = new()
     {
         ["New"] = ("#e8e9ec", "#3b4453"),
@@ -864,7 +845,7 @@
 
     /// <summary>Stage text for the dashboard, derived rather than stored.</summary>
     private static string StageLabel(int stage) =>
-        stage >= 1 && stage <= StageLabels.Length ? StageLabels[stage - 1] : $"Stage {stage}";
+        stage >= 1 && stage <= LoanStages.Count ? $"Stage {stage} · {LoanStages.Labels[stage - 1]}" : $"Stage {stage}";
 
     private bool MatchesPan(string applicationId, string term) =>
         _pansByApplication.TryGetValue(applicationId, out var pans)

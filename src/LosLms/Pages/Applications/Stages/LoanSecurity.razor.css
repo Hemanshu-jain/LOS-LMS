@@ -63,61 +63,6 @@
     cursor: pointer;
 }
 
-/* ---------- Shell ---------- */
-.stepper-band {
-    padding: var(--sp-3) var(--sp-4);
-    border-bottom: 1px solid var(--c-border);
-    background: var(--c-surface-alt);
-}
-
-.stage-body {
-    display: flex;
-    align-items: stretch;
-    flex-wrap: wrap;
-}
-
-.stage-rail {
-    width: 230px;
-    flex: none;
-    padding: var(--sp-4);
-    border-right: 1px solid var(--c-border);
-    background: var(--c-surface-alt);
-}
-
-.stage-main {
-    flex: 1;
-    min-width: 280px;
-    padding: var(--sp-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-4);
-}
-
-.stage-title {
-    display: flex;
-    align-items: baseline;
-    gap: var(--sp-3);
-    border-bottom: 2px solid var(--c-text);
-    padding-bottom: var(--sp-2);
-    flex-wrap: wrap;
-}
-
-.stage-title-number {
-    font-size: var(--fs-md);
-    font-weight: 700;
-}
-
-.stage-title-text {
-    font-size: var(--fs-lg);
-    font-weight: 700;
-}
-
-.stage-title-of {
-    font-size: var(--fs-xs);
-    font-weight: 500;
-    color: var(--c-text-muted);
-}
-
 /* ---------- Tabs ---------- */
 .loan-tabs {
     display: flex;
@@ -174,7 +119,7 @@
 /* ---------- Fields ---------- */
 .field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: var(--sp-3) var(--sp-4);
     width: 100%;
 }
@@ -220,6 +165,9 @@
 .field-input.has-prefix {
     padding-left: var(--sp-5);
 }
+
+.cap-change-row { flex-wrap: wrap; }
+.cap-change-row .currency-input { flex: 1 1 140px; width: auto; }
 
 /* ---------- Security ---------- */
 .asset-toggle {
@@ -364,7 +312,9 @@
 
 .reference-input {
     height: var(--control-h);
-    width: 100%;
+    width: auto;
+    min-width: 100%;
+    field-sizing: content;
     border: 1px solid var(--c-border);
     font-size: var(--fs-sm);
     padding: 0 var(--sp-2);

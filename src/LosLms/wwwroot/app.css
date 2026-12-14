@@ -54,6 +54,14 @@ body {
     color: var(--c-text);
 }
 
+/* The form area of the stage screens and the loan page: the full width under the stage row and the summary. */
+.stage-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
 /* One focus ring everywhere, shown for keyboard use. */
 :focus-visible,
 label:has(input[type="file"]:focus-visible) {
@@ -652,32 +660,36 @@ a.auth-submit {
 .setup-back { font-size: var(--fs-sm); color: var(--c-text-muted); text-decoration: none; }
 .setup-back:hover { color: var(--c-text); }
 
-.setup-tabs {
+.setup-layout { display: flex; align-items: flex-start; }
+
+/* Stays in view while a long section scrolls. */
+.setup-nav {
+    position: sticky;
+    top: 0;
+    flex: none;
+    width: 210px;
+    box-sizing: border-box;
     display: flex;
-    gap: 2px;
-    padding: var(--sp-3) var(--sp-4) 0;
-    flex-wrap: wrap;
+    flex-direction: column;
+    padding: var(--sp-3) 0;
 }
 
-.setup-tab {
-    border: 1px solid var(--c-border);
-    border-bottom: none;
-    background: var(--c-page);
-    font-family: inherit;
-    font-size: var(--fs-sm);
-    color: var(--c-text-muted);
-    padding: var(--sp-2) var(--sp-4);
+.setup-nav-item {
+    min-height: var(--control-h);
+    padding: 0 var(--sp-4);
+    border: 0;
+    border-left: 4px solid transparent;
+    background: none;
+    font-size: var(--fs-md);
+    text-align: left;
+    color: var(--c-text-2);
     cursor: pointer;
 }
 
-.setup-tab:hover { background: var(--c-page); }
+.setup-nav-item:hover { background: var(--c-page); }
+.setup-nav-item[aria-current] { border-left-color: var(--c-accent); background: var(--c-fill); font-weight: 700; color: var(--c-text); }
 
-.setup-tab.is-active {
-    background: #fff;
-    color: var(--c-text);
-    font-weight: 600;
-    border-top: 2px solid var(--c-accent);
-}
+.setup-content { flex: 1; min-width: 0; border-left: 1px solid var(--c-border); }
 
 .setup-note {
     margin: 0 0 var(--sp-4);
@@ -1297,6 +1309,7 @@ a.auth-submit {
 .loan-overdue td { background: #fbeeee; }
 .loan-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .loan-form .field-input { max-width: 190px; }
+.loan-form select.field-input { width: auto; max-width: 100%; }
 .loan-page { min-height: 100vh; padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); color: var(--c-text); }
 .loan-sheet { max-width: 1040px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
 .loan-page .file-link { color: #1d4f91; }

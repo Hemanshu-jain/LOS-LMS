@@ -8,6 +8,8 @@
 //                                                          presses and data-autofocus where focus starts
 //   data-enter-clicks                                      a one-line field whose Enter presses the button after it
 //   data-shortcuts-help                                    opens the list of shortcuts
+//   details[data-menu]                                     a drop-down list: Esc or a click elsewhere closes it
+//   details[data-remember="key"]                           open or closed is kept in this browser
 (() => {
     const visible = (el) => el.getClientRects().length > 0;
     const topPopup = () => [...document.querySelectorAll('[aria-modal="true"]')].filter(visible).pop() ?? null;
@@ -57,6 +59,14 @@
             return;
         }
 
+        const menu = e.key === 'Escape' && document.querySelector('details[data-menu][open]');
+        if (menu) {
+            e.preventDefault();
+            if (menu.contains(document.activeElement)) menu.querySelector('summary').focus();
+            menu.open = false;
+            return;
+        }
+
         if (e.key === 'Enter' && !e.repeat && e.target.matches?.('[data-enter-clicks]')) {
             press(e.target.nextElementSibling);
             return;
@@ -96,12 +106,33 @@
 
     document.addEventListener('click', (e) => {
         if (e.target.closest?.('[data-shortcuts-help]')) helpList()?.showModal();
+
+        const menu = document.querySelector('details[data-menu][open]');
+        if (menu && !menu.contains(e.target)) menu.open = false;
+
+        // Saved on the click (Enter and Space send one too), not on 'toggle', which also fires when the page is redrawn.
+        const strip = e.target.closest?.('details[data-remember] > summary')?.parentElement;
+        if (strip) {
+            try { localStorage.setItem(strip.dataset.remember, strip.open ? '' : '1'); } catch { /* private window */ }
+        }
     });
+
+    const restored = new WeakSet();
+    function restoreOpen() {
+        for (const strip of document.querySelectorAll('details[data-remember]')) {
+            if (restored.has(strip)) continue;
+            restored.add(strip);
+            try { strip.open = localStorage.getItem(strip.dataset.remember) === '1'; } catch { /* private window */ }
+        }
+    }
+    restoreOpen();
 
     // Popups come and go with Blazor's rendering. When one opens, move focus into it; when it closes, give focus
     // back to whatever opened it, unless the page has already put it somewhere else.
     const open = [];
     new MutationObserver(() => {
+        restoreOpen();
+
         while (open.length && !(open[open.length - 1].popup.isConnected && visible(open[open.length - 1].popup))) {
             const { opener } = open.pop();
             if (opener?.isConnected && (document.activeElement === document.body || !document.activeElement)) {

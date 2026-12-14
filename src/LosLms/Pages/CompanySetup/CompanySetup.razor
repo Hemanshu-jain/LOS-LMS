@@ -52,16 +52,16 @@
                 <SetupWalkthrough Visible="true" CompanyId="_company.Id" />
             }
 
-            <div class="setup-tabs" role="tablist" aria-label="Company setup sections">
+            <div class="setup-layout">
+            <nav class="setup-nav" aria-label="Settings sections">
                 @foreach (var tab in Tabs)
                 {
-                    <button type="button" role="tab"
-                            class="setup-tab @(_activeTab == tab ? "is-active" : null)"
-                            aria-selected="@(_activeTab == tab)"
+                    <button type="button" class="setup-nav-item" aria-current="@(_activeTab == tab ? "page" : null)"
                             @onclick="() => _activeTab = tab">@tab</button>
                 }
-            </div>
+            </nav>
 
+            <div class="setup-content">
             @if (_toast is not null)
             {
                 <div class="toast" role="status">@_toast</div>
@@ -434,6 +434,8 @@
             {
                 <ToolsTab />
             }
+            </div>
+            </div>
         }
     </div>
 </div>
@@ -446,17 +448,17 @@
     private static readonly string[] VintageOptions =
         { "< 1 year", "1-3 years", "3-5 years", "5-10 years", "10+ years" };
 
-    private const string ProfileTab = "Company Profile";
+    private const string ProfileTab = "Company profile";
     private const string BranchesTab = "Branches";
-    private const string PolicyTab = "Policy Thresholds";
-    private const string VehicleTab = "Vehicle Loan Caps";
-    private const string SourcingTab = "Sourcing Channels";
+    private const string PolicyTab = "Policy thresholds";
+    private const string VehicleTab = "Vehicle loan caps";
+    private const string SourcingTab = "Sourcing channels";
     private const string SchemeTab = "Schemes";
-    private const string ClassificationListsTab = "Classification Lists";
-    private const string RcuVendorTab = "RCU Vendors";
-    private const string DisbursementAccountsTab = "Disbursement Accounts";
-    private const string UsersTab = "User Management";
-    private const string ToolsTabName = "Usage & Updates";
+    private const string ClassificationListsTab = "Classification lists";
+    private const string RcuVendorTab = "RCU vendors";
+    private const string DisbursementAccountsTab = "Disbursement accounts";
+    private const string UsersTab = "Users";
+    private const string ToolsTabName = "Usage, apps and updates";
 
     private static readonly string[] Tabs =
         { ProfileTab, BranchesTab, PolicyTab, VehicleTab, SourcingTab, SchemeTab, ClassificationListsTab, RcuVendorTab, DisbursementAccountsTab, UsersTab, ToolsTabName };

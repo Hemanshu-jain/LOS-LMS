@@ -50,21 +50,12 @@ else
                             OnSaveDraft="() => _showResubmitConfirm = true"
                             OnCompleteStage="CompleteStageAsync" />
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">Reports (RCU)</span>
-                        <span class="stage-title-of">Stage 5 of 8</span>
-                    </div>
-
                     @* ---------- RCU initiation ---------- *@
                     <Panel Title="RCU initiation">
                         <Right>
@@ -252,9 +243,9 @@ else
                                                         }
                                                     </td>
                                                     <td>
-                                                        <input type="text" class="remarks-input"
+                                                        <textarea class="remarks-input" rows="1"
                                                                aria-label="@($"Remarks for {name}")"
-                                                               @bind="outcome.Remarks" />
+                                                               @bind="outcome.Remarks"></textarea>
                                                     </td>
                                                 </tr>
                                             }

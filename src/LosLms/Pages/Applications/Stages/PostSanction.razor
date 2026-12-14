@@ -86,21 +86,12 @@ else
                 </div>
             }
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="8" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="8" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">Post sanction and disbursement</span>
-                        <span class="stage-title-of">Stage 8 of 8</span>
-                    </div>
-
                     @if (_disbursed)
                     {
                         <div class="disbursed-banner">✓ Funds released — this application is fully disbursed</div>
@@ -330,7 +321,7 @@ else
                                                     else
                                                     {
                                                         <input id="ps-fromacct" class="field-input" disabled="@PayoutLocked"
-                                                               placeholder="Add your accounts in Settings → Disbursement Accounts"
+                                                               placeholder="Add accounts in Settings"
                                                                @bind="_disbursement.DisburseFromAccount" @bind:event="oninput" />
                                                     }
                                                 </FormField>
@@ -581,7 +572,7 @@ else
                                             </FormField>
 
                                             <FormField Label="Linked bank account (label)" For="ps-enach-acct">
-                                                <input id="ps-enach-acct" class="field-input" @bind="_enach.LinkedAccount" @bind:event="oninput" />
+                                                <input id="ps-enach-acct" class="field-input" title="@_enach.LinkedAccount" @bind="_enach.LinkedAccount" @bind:event="oninput" />
                                             </FormField>
                                         </div>
 
@@ -1456,7 +1447,7 @@ else
         // An agreement without the lender's signature is not a document we hand out: stop here rather than produce an unsigned one.
         if (lenderSignature is not { Length: > 0 } || lender is null)
         {
-            await ShowToastAsync("Upload the lender signature in Settings → Company Profile before generating the agreement.");
+            await ShowToastAsync("Upload the lender signature in Settings → Company profile before generating the agreement.");
             return;
         }
 

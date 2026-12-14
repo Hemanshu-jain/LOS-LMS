@@ -53,6 +53,9 @@
     z-index: 2;
 }
 
+/* The last one would stick out past the table and give it a 4px sideways scroll. */
+th:last-child .col-resizer { right: 0; }
+
 .col-resizer::after {
     content: "";
     position: absolute;

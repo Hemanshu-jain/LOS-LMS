@@ -54,21 +54,12 @@ else
                             OnSaveDraft="SaveDraftAsync"
                             OnCompleteStage="CompleteStageAsync" />
 
-            <div class="stepper-band">
-                <StageStepper CurrentStep="3" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-            </div>
+            <StageStepper CurrentStep="3" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+
+            <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
-                <div class="stage-rail">
-                    <ApplicationSummaryRail Application="_application" />
-                </div>
-
                 <div class="stage-main">
-                    <div class="stage-title">
-                        <span class="stage-title-text">Verification</span>
-                        <span class="stage-title-of">Stage 3 of 8</span>
-                    </div>
-
                     <div class="bf-tabs" role="tablist" aria-label="Bank and financial sections">
                         @foreach (var tab in Tabs)
                         {
