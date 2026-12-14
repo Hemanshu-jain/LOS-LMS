@@ -537,11 +537,11 @@ a.auth-submit {
     text-decoration: underline;
 }
 
-.not-authorised,
 .boot-note:not(:first-child) {
     display: none;
 }
 
+.not-authorised,
 .loading-note {
     padding: 24px;
     font-family: 'IBM Plex Sans', system-ui, sans-serif;
