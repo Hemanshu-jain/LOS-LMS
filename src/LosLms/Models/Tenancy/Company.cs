@@ -48,6 +48,12 @@ public class Company
     /// </summary>
     public bool PaysDigioDirectly { get; set; }
 
+    /// <summary>
+    /// Apply EMI date changes sent by a connected partner app (Paavan) at once, without an Admin's approval. Off by default; only a
+    /// company Admin changes it (Connected apps page).
+    /// </summary>
+    public bool ApplyPartnerDateChanges { get; set; }
+
     // ---- Profile ----
 
     [MaxLength(400)] public string? Address { get; set; }

@@ -56,7 +56,7 @@ internal static class LoanEventCapture
                     events.Add(new LoanEvent
                     {
                         Type = "emi.rescheduled", CompanyId = i.CompanyId, LoanAccountNo = await AccountNoAsync(db, i.LoanAccountId, ct),
-                        InstalmentNo = i.No, Amount = i.Emi, Date = i.DueDate,
+                        InstalmentNo = i.No, Amount = i.Emi, Date = i.DueDate, OriginClientId = db.EventOrigin,
                         Reference = "was " + was.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                     });
                     break;
