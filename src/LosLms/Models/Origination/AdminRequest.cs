@@ -118,13 +118,19 @@ public class AdminRequest
     public const string DueDateMove = "DueDateMove";
 
     /// <summary>
+    /// A partner app's list of new EMI dates (Services/PartnerApi/PartnerDateChanges.cs). Decided on the loan page, all or nothing;
+    /// with the company setting on it is stored already Approved. No requester: the list is in <see cref="PartnerDateChange"/>.
+    /// </summary>
+    public const string PartnerDueDates = "PartnerDueDates";
+
+    /// <summary>
     /// Staff ask an Admin to allow ONE re-check of a verification that is already on file (Services/Digio/VerificationLock.cs). Subject key =
     /// "SUBJECT|partyId". Approving it IS the Allow re-check grant; it is decided where that button is, on the stage page.
     /// </summary>
     public const string RecheckRequest = "RecheckRequest";
 
     /// <summary>Raised and decided on the loan page, never on a stage page.</summary>
-    public static readonly string[] LoanPageTypes = { EarlyCollection, DueDateMove };
+    public static readonly string[] LoanPageTypes = { EarlyCollection, DueDateMove, PartnerDueDates };
 
     // ---- Statuses ----
 
@@ -147,6 +153,7 @@ public class AdminRequest
         DigioReleaseBypass => "Release without signed agreement / mandate",
         EarlyCollection => "Early / part collection",
         DueDateMove => "Move EMI due date",
+        PartnerDueDates => "Move EMI dates (partner app)",
         RecheckRequest => "Re-check a verification",
         RcuReview => "RCU outcome for review",
         DisbursementApproval => "Payment approval (disbursement)",

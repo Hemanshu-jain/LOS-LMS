@@ -28,7 +28,7 @@
                     <td>
                         @if (_admin && c.Status == "Open")
                         {
-                            <input class="field-input" placeholder="Why waive" maxlength="150" @bind="_waiveNote[c.Id]" @bind:event="oninput" />
+                            <input class="field-input" placeholder="Why waive" maxlength="150" @bind="_waiveNote[c.Id]" />
                             <button type="button" class="setup-save" @onclick="() => WaiveAsync(c.Id)">Waive</button>
                         }
                     </td>
@@ -43,7 +43,7 @@
         <h2 class="loan-h">Close this loan</h2>
         <p class="dg-muted">Cancels every debit not yet taken, cancels the mandate at Digio, then closes the loan.</p>
         <div class="dg-row">
-            <select class="field-input" @bind="_reason" style="max-width:260px">
+            <select class="field-input" @bind="_reason" style="max-width:420px">
                 <option value="">Cancellation reason…</option>
                 @foreach (var (rcCode, label) in LoanClosureService.Reasons) { <option value="@rcCode">@(rcCode) · @label</option> }
             </select>

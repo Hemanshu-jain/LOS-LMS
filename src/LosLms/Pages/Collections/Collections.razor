@@ -106,7 +106,7 @@
                             <td>@t.Reason</td>
                             <td>@t.CreatedAt.ToLocalTime().ToDmy()</td>
                             <td>
-                                <input class="field-input" placeholder="What was done" maxlength="300" @bind="_notes[t.Id]" @bind:event="oninput" />
+                                <input class="field-input" placeholder="What was done" maxlength="300" @bind="_notes[t.Id]" />
                                 <button type="button" class="verify-button" @onclick="() => ResolveAsync(t.Id)">Done</button>
                             </td>
                         </tr>
@@ -134,7 +134,7 @@
             @if (Tenant.IsAdmin || Tenant.IsSuperAdmin)
             {
                 <p class="dg-muted">Paste the settlement id (CID) from Digio's settlement email to compare it with our debits.</p>
-                <input class="field-input" placeholder="Settlement id" maxlength="80" @bind="_cid" @bind:event="oninput" style="max-width:320px" />
+                <input class="field-input" placeholder="Settlement id" maxlength="80" @bind="_cid" style="max-width:320px" />
                 <button type="button" class="verify-button" disabled="@_checking" @onclick="CheckAsync">Check</button>
                 @if (_settlementMessage is not null) { <p class="dg-muted">@_settlementMessage</p> }
             }

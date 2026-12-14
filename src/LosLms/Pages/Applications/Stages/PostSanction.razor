@@ -27,7 +27,6 @@
 }
 else if (_application is null)
 {
-    <NotFoundStatus />
     <div class="stage-page">
         <div class="not-found">
             <h1 class="not-found-title">Application not found</h1>
@@ -90,6 +89,11 @@ else
 
             <ApplicationSummary Application="_application" />
 
+            @if (!_disbursed && _disbursement.PayoutStatus == DisbursementWorkflow.Draft)
+            {
+                <MissingList Items="Missing" />
+            }
+
             <div class="stage-body">
                 <div class="stage-main">
                     @if (_disbursed)
@@ -106,7 +110,7 @@ else
                         </Right>
                         <ChildContent>
                             <div class="table-scroll">
-                                <table class="row-table checklist-table">
+                                <table class="row-table checklist-table" id="ps-checklist" tabindex="-1">
                                     <thead>
                                         <tr>
                                             <th>Checklist item</th>
@@ -146,7 +150,7 @@ else
                                                 <td>
                                                     <input class="cell-input w-remarks" aria-label="@("Remarks for " + row.Item)"
                                                            disabled="@(ChecklistLockReason(row) is not null)"
-                                                           @bind="row.Remarks" @bind:event="oninput" />
+                                                           @bind="row.Remarks" />
                                                 </td>
                                             </tr>
                                         }
@@ -206,14 +210,6 @@ else
                                 }
                             </dl>
 
-                            @if (_disbursement.PayoutStatus == DisbursementWorkflow.Draft && MissingForSubmit.Count > 0)
-                            {
-                                <div class="pay-missing">
-                                    <span class="sub-block-label">Before it can go to an Admin</span>
-                                    <ul>@foreach (var m in MissingForSubmit) { <li>@m</li> }</ul>
-                                </div>
-                            }
-
                             @if (_disbursement.PayoutStatus == DisbursementWorkflow.PendingApproval)
                             {
                                 <p class="field-caption">An Admin approves this from the request at the top of the page (another Admin if you prepared it).
@@ -247,7 +243,7 @@ else
                             {
                                 <div class="pay-withdraw">
                                     <input class="field-input" placeholder="Reason for withdrawing" maxlength="300" aria-label="Reason for withdrawing"
-                                           @bind="_withdrawReason" @bind:event="oninput" />
+                                           @bind="_withdrawReason" />
                                     <button type="button" class="doc-action" disabled="@_payBusy" @onclick="WithdrawPaymentAsync">
                                         @(_disbursement.PayoutStatus == DisbursementWorkflow.Approved ? "Cancel approval" : "Withdraw")
                                     </button>
@@ -322,7 +318,7 @@ else
                                                     {
                                                         <input id="ps-fromacct" class="field-input" disabled="@PayoutLocked"
                                                                placeholder="Add accounts in Settings"
-                                                               @bind="_disbursement.DisburseFromAccount" @bind:event="oninput" />
+                                                               @bind="_disbursement.DisburseFromAccount" />
                                                     }
                                                 </FormField>
 
@@ -330,7 +326,7 @@ else
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
                                                         <input id="ps-tradeadv" type="number" min="0" step="1" class="field-input has-prefix"
-                                                               @bind="_disbursement.TradeAdvance" @bind:event="oninput" />
+                                                               @bind="_disbursement.TradeAdvance" />
                                                     </div>
                                                 </FormField>
 
@@ -353,12 +349,12 @@ else
 
                                                 <FormField Label="Payee name (as on the bank account)" For="ps-benname">
                                                     <input id="ps-benname" class="field-input" maxlength="200" disabled="@PayoutLocked"
-                                                           @bind="_disbursement.BeneficiaryName" @bind:event="oninput" />
+                                                           @bind="_disbursement.BeneficiaryName" />
                                                 </FormField>
 
                                                 <FormField Label="Payee account number" For="ps-benacct">
                                                     <input id="ps-benacct" class="field-input" maxlength="34" inputmode="numeric" autocomplete="off" disabled="@PayoutLocked"
-                                                           @bind="_disbursement.BeneficiaryAccount" @bind:event="oninput" />
+                                                           @bind="_disbursement.BeneficiaryAccount" />
                                                 </FormField>
 
                                                 <FormField Label="Payee IFSC" For="ps-benifsc">
@@ -572,7 +568,7 @@ else
                                             </FormField>
 
                                             <FormField Label="Linked bank account (label)" For="ps-enach-acct">
-                                                <input id="ps-enach-acct" class="field-input" title="@_enach.LinkedAccount" @bind="_enach.LinkedAccount" @bind:event="oninput" />
+                                                <input id="ps-enach-acct" class="field-input" title="@_enach.LinkedAccount" @bind="_enach.LinkedAccount" />
                                             </FormField>
                                         </div>
 
@@ -698,12 +694,12 @@ else
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
                                                         <input id="ps-dp-amount" type="number" min="0" step="1" class="field-input"
-                                                               @bind="_downPayment.AmountReceived" @bind:event="oninput" />
+                                                               @bind="_downPayment.AmountReceived" />
                                                     </div>
                                                 </FormField>
 
                                                 <FormField Label="Receipt number" For="ps-dp-receipt">
-                                                    <input id="ps-dp-receipt" class="field-input" @bind="_downPayment.ReceiptNo" @bind:event="oninput" />
+                                                    <input id="ps-dp-receipt" class="field-input" @bind="_downPayment.ReceiptNo" />
                                                 </FormField>
 
                                                 <FormField Label="Received date" For="ps-dp-date">
@@ -940,6 +936,7 @@ else
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
+                await JS.InvokeVoidAsync("losUnsaved.clear");
             }), TimeSpan.FromSeconds(8));
         }
     }
@@ -1197,7 +1194,16 @@ else
     /// <summary>Amount-, payee- and EMI-related fields are frozen from the moment the payment is submitted.</summary>
     private bool PayoutLocked => _disbursement.PayoutStatus != DisbursementWorkflow.Draft || _disbursed;
 
-    private List<string> MissingForSubmit => DisbursementWorkflow.MissingForSubmit(_disbursement, NetDisbursement, _checklist);
+    private List<MissingList.Item> Missing => DisbursementWorkflow.MissingForSubmit(_disbursement, NetDisbursement, _checklist)
+        .Select(m => new MissingList.Item(m.Text, () => JumpToAsync(m.FieldId))).ToList();
+
+    private async Task JumpToAsync(string fieldId)
+    {
+        _activeTab = DisbursementTab;
+        StateHasChanged();
+        await Task.Yield(); // let the tab render before looking for the field
+        await JS.InvokeVoidAsync("losFocusField", fieldId);
+    }
 
     // The Digio gate (agreement signed, mandate registered) blocks officers; an Admin may release anyway and that is logged.
     private bool DigioBlocked => !_digioGate.CanAdvance && !_isElevated;
@@ -1219,7 +1225,7 @@ else
         ? "This loan has already been released."
         : _disbursement.PayoutStatus switch
         {
-            DisbursementWorkflow.Draft => MissingForSubmit.Count > 0 ? MissingForSubmit[0] : null,
+            DisbursementWorkflow.Draft => Missing.Count > 0 ? "Finish the items listed below to send this to an Admin." : null,
             DisbursementWorkflow.PendingApproval => "An Admin must approve the payment first.",
             DisbursementWorkflow.Approved when !_isElevated => "An Admin pays it from the bank and confirms the payment.",
             DisbursementWorkflow.Approved when DigioBlocked => _digioGate.BlockedReason,
@@ -1534,6 +1540,7 @@ else
         await using var db = await DbFactory.CreateDbContextAsync();
         await PersistAsync(db);
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
     }
 
     // ---------------------------------------------------------------------
@@ -2024,6 +2031,7 @@ else
         await using var db = await DbFactory.CreateDbContextAsync();
         await PersistAsync(db);
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Mandate saved");
     }
 

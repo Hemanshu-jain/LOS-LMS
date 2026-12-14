@@ -28,7 +28,7 @@
         </li>
         <li>
             <label class="tg-check">
-                <input type="checkbox" checked="@_verified" @onchange="ToggleAsync" />
+                <input type="checkbox" data-no-dirty checked="@_verified" @onchange="ToggleAsync" />
                 <span>I checked this vehicle on the TG portal</span>
             </label>
             @if (_verified)

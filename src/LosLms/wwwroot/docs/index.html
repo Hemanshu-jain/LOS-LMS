@@ -32,6 +32,7 @@
     <li><a href="#disbursals">Disbursals</a></li>
     <li><a href="#receipts">Receipts</a></li>
     <li><a href="#events">Loan events</a></li>
+    <li><a href="#datechanges">EMI date changes</a></li>
     <li><a href="#fields">Fields</a></li>
     <li><a href="#statuses">Statuses</a></li>
     <li><a href="#errors">Errors</a></li>
@@ -267,8 +268,53 @@
     <tr><td><code>debit.failed</code></td><td>An auto-debit bounced; <code>reference</code> holds the bank's reason.</td></tr>
     <tr><td><code>charge.raised</code></td><td>A charge was added; <code>amount</code> includes GST, <code>reference</code> is its kind.</td></tr>
     <tr><td><code>loan.closed</code></td><td>The loan was closed or foreclosed (<code>reference</code> says which).</td></tr>
-    <tr><td><code>emi.rescheduled</code></td><td>An instalment's due date was moved; <code>date</code> is the new date, <code>reference</code> is <code>was yyyy-MM-dd</code>. No money moved. Skip types you do not know: new ones may be added.</td></tr>
+    <tr><td><code>emi.rescheduled</code></td><td>An instalment's due date was moved; <code>date</code> is the new date, <code>reference</code> is <code>was yyyy-MM-dd</code>. Not sent back to the app that asked for the change. No money moved. Skip types you do not know: new ones may be added.</td></tr>
   </table></div>
+</section>
+
+<section id="datechanges">
+  <h2>EMI date changes</h2>
+  <div class="endpoint"><span class="verb post">POST</span><span class="path">/api/v1/due-date-changes</span><span class="scope">scope: loans:write</span></div>
+  <p>New due dates for unpaid or part-paid EMIs of one loan. Only dates change, never amounts or interest. All or nothing: one EMI that cannot move means nothing moves. The company decides whether your changes apply at once or wait for its Admin (the default).</p>
+<pre><code>{
+  "externalChangeId": "PV-DD-1001",
+  "accountNumber": "KIS-2026-000010",
+  "reason": "Salary date changed",
+  "changes": [
+    { "instalmentNo": 5, "oldDueDate": "2027-01-05", "newDueDate": "2027-01-20" }
+  ]
+}</code></pre>
+  <p><code>externalChangeId</code> (at most 60 characters) and <code>accountNumber</code> are required, <code>reason</code> is optional (at most 500), <code>changes</code> holds 1 to 360 instalments, each once.</p>
+<pre><code>{
+  "externalChangeId": "PV-DD-1001", "accountNumber": "KIS-2026-000010", "status": "pending",
+  "changes": [ { "instalmentNo": 5, "oldDueDate": "2027-01-05", "newDueDate": "2027-01-20" } ],
+  "receivedAt": "2026-12-14T08:30:00Z", "decidedAt": null, "note": null
+}</code></pre>
+  <div class="tablewrap"><table>
+    <tr><th>Reply</th><th>Meaning</th></tr>
+    <tr><td><code>201</code>, <code>status: approved</code></td><td>Applied now.</td></tr>
+    <tr><td><code>202</code>, <code>status: pending</code></td><td>Waiting for the company's Admin. Nothing has changed yet.</td></tr>
+    <tr><td><code>200</code></td><td>The same id with the same account and changes was sent before: the stored answer with its current status (<code>reason</code> is not compared).</td></tr>
+    <tr><td><code>409 conflict</code></td><td>The id was already used with different content.</td></tr>
+    <tr><td><code>409 loan_not_active</code></td><td>The loan is closed or foreclosed.</td></tr>
+    <tr><td><code>409 refused</code></td><td>One or more EMIs cannot move. <code>details</code> lists each <code>instalmentNo</code>, <code>code</code> and <code>reason</code>.</td></tr>
+    <tr><td><code>404 not_found</code></td><td>No such loan for this connection.</td></tr>
+    <tr><td><code>422 validation_failed</code></td><td>The request is badly formed.</td></tr>
+  </table></div>
+  <div class="tablewrap"><table>
+    <tr><th><code>code</code></th><th>Why the EMI cannot move</th></tr>
+    <tr><td><code>conflict</code></td><td><code>oldDueDate</code> is not what LMS has, or there is no such instalment. Read <code>/disbursals</code> again.</td></tr>
+    <tr><td><code>paid</code></td><td>Paid, or otherwise no longer open.</td></tr>
+    <tr><td><code>bounced</code></td><td>Its auto-debit bounced.</td></tr>
+    <tr><td><code>debit_on_the_way</code></td><td>An auto-debit for it has already started.</td></tr>
+    <tr><td><code>date_passed</code></td><td>The new date is not after today (India time).</td></tr>
+    <tr><td><code>neighbour</code></td><td>It must stay after the EMI before it and before the EMI after it, judged on the final dates.</td></tr>
+    <tr><td><code>last_limit</code></td><td>The last EMI may go at most one month past its first date. Lifted only when you send two or more EMIs and every unpaid EMI from the first one you change to the last is in the list.</td></tr>
+  </table></div>
+  <p>A refused or badly formed request is not stored, so the same id can be sent again once fixed.</p>
+  <h3>Check a change</h3>
+  <div class="endpoint"><span class="verb get">GET</span><span class="path">/api/v1/due-date-changes/{externalChangeId}</span><span class="scope">scope: loans:read</span></div>
+  <p>The same body, with <code>status</code> <code>pending</code>, <code>approved</code> or <code>denied</code>, and the Admin's <code>note</code> if one was written. Dates are checked again when the Admin approves; if one no longer fits, nothing moves and the request stays pending until it is denied.</p>
 </section>
 
 <section id="fields">
@@ -309,6 +355,7 @@
     <tr><td>400</td><td><code>bad_request</code></td><td>The body is not valid JSON, or a field has the wrong type (for example text where a number belongs).</td><td>Fix the request. Nothing was saved.</td></tr>
     <tr><td>401</td><td><code>unauthorized</code></td><td>No token, an expired token, or a connection that was cut in LMS.</td><td>Refresh the token and retry once. If that is refused, ask the user to Connect again.</td></tr>
     <tr><td>403</td><td><code>insufficient_scope</code></td><td>The connection was approved without the scope this call needs.</td><td>Ask the user to Connect again and allow both scopes.</td></tr>
+    <tr><td>403</td><td><code>api_paused</code></td><td>API access is paused for an unpaid bill.</td><td>Ask the finance company to settle it, then retry.</td></tr>
     <tr><td>404</td><td><code>not_found</code></td><td>No loan with that account number in this company.</td><td>Treat as "not in LMS".</td></tr>
     <tr><td>405</td><td><code>method_not_allowed</code></td><td>Wrong HTTP method for that address.</td><td>Check the method.</td></tr>
     <tr><td>413</td><td><code>too_large</code></td><td>The request body is over 2 MB.</td><td>Send fewer loans per call.</td></tr>

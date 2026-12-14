@@ -49,7 +49,11 @@ else
                 <div class="loan-head-side">
                     <span>EMI mandate: <span class="dg-chip dg-@(_mandate?.DigioState == NachLifecycle.Registered ? "ok" : "off")">@(_mandate?.DigioState ?? _mandate?.Status ?? "None")</span>
                         @(_mandate?.Umrn is { Length: > 0 } u ? "UMRN ••••" + (u.Length > 4 ? u[^4..] : u) : "")</span>
-                    <span class="dg-muted">@(_standing.NextDue is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : "All EMIs paid")</span>
+                    @if (_standing.OverdueSince is { } since)
+                    {
+                        <span class="loan-overdue">Overdue since @Day(since)</span>
+                    }
+                    <span class="dg-muted">@(_standing.Upcoming is { } n ? "Next EMI " + Money(n.Emi) + ", due " + Day(n.DueDate) : _standing.OverdueSince is null ? "All EMIs paid" : "No more EMIs to fall due")</span>
                 </div>
             </div>
 
@@ -84,7 +88,7 @@ else
                     @foreach (var q in _requests.Where(q => q.Status == AdminRequest.Pending))
                     {
                         <div class="loan-form loan-ask" role="group" aria-label="Request waiting">
-                            <span><strong>Waiting for Admin:</strong> @Describe(q) · by @NameOf(q.RequestedByUserId) · "@q.RequestReason"</span>
+                            <span><strong>Waiting for Admin:</strong> @Describe(q) · by @Asker(q) · "@q.RequestReason"</span>
                             @if (_isAdmin && q.RequestedByUserId != Tenant.UserId)
                             {
                                 <input class="field-input" maxlength="1000" placeholder="Note (needed to deny)" aria-label="Admin note" @bind="_decisionNote" />
@@ -132,7 +136,7 @@ else
                                 <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
                                 <input class="field-input" type="date" aria-label="Received on" @bind="_mDate" />
                                 <input class="field-input" placeholder="Cheque no. / reference" aria-label="Reference" @bind="_mRef" />
-                                <button type="button" class="setup-save" @onclick="RecordAsync">Record receipt</button>
+                                <button type="button" class="setup-save" disabled="@_busy" @onclick="RecordAsync">@(_busy ? "Recording…" : "Record receipt")</button>
                             </div>
                         }
                     }
@@ -235,7 +239,7 @@ else
                                 <tr>
                                     <td>@Day(row.On)</td>
                                     <td>@row.What</td>
-                                    <td>@Money(row.Amount)</td>
+                                    <td>@(row.Request?.RequestType == AdminRequest.PartnerDueDates ? "—" : Money(row.Amount))</td>
                                     <td>@(row.Reference.Length > 0 ? row.Reference : "—")</td>
                                     <td>
                                         @if (row.Receipt is { } rc)
@@ -249,7 +253,7 @@ else
                                         else if (row.Request is { } q)
                                 {
                                     <span class="dg-chip dg-@(q.Status == AdminRequest.Approved ? "ok" : "warn")">@q.Status</span>
-                                    <span class="dg-muted">by @NameOf(q.ReviewedByUserId)@(q.ReviewNote is { Length: > 0 } note ? ": " + note : "")</span>
+                                    <span class="dg-muted">@(q.RequestType == AdminRequest.PartnerDueDates && q.ReviewedByUserId is null ? "applied at once (company setting)" : "by " + NameOf(q.ReviewedByUserId))@(q.ReviewNote is { Length: > 0 } note ? ": " + note : "")</span>
                                 }
                                 else if (row.Debit is { } p)
                                         {
@@ -269,7 +273,7 @@ else
                                             }
                                             else if (r.Status == "Pending" && _isAdmin)
                                             {
-                                                <button type="button" class="row-action" @onclick="() => ApproveAsync(r)">Approve</button>
+                                                <button type="button" class="row-action" disabled="@_busy" @onclick="() => ApproveAsync(r)">Approve</button>
                                             }
                                             @if (_isAdmin && _account.Status == "Active" && r.Status is "Approved" or "Pending" && _cancelId != r.Id)
                                             {
@@ -323,6 +327,7 @@ else
     private DateOnly _mDate = DateOnly.FromDateTime(DateTime.Today);
     private bool _subscribed, _hasMandate, _busy, _askAgreed;
     private List<AdminRequest> _requests = new();
+    private Dictionary<int, PartnerDateChange> _sent = new();
     private Dictionary<string, string> _names = new();
     private int _askFor;
     private decimal _askAmount;
@@ -379,6 +384,9 @@ else
             _requests = await db.AdminRequests.AsNoTracking()
                 .Where(q => q.ApplicationId == _account.ApplicationId && AdminRequest.LoanPageTypes.Contains(q.RequestType))
                 .OrderBy(q => q.Id).ToListAsync();
+            var accountNo = _account.LoanAccountNo;
+            _sent = await db.PartnerDateChanges.AsNoTracking().Where(x => x.LoanAccountNo == accountNo)
+                .ToDictionaryAsync(x => x.AdminRequestId);
             var who = _requests.SelectMany(q => new[] { q.RequestedByUserId, q.ReviewedByUserId }).Where(x => x != null).ToList();
             _names = await db.Users.AsNoTracking().Where(x => who.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.DisplayName);
             var ids = _account.Instalments.Select(i => i.Id).ToList();
@@ -389,11 +397,14 @@ else
     private async Task RecordAsync()
     {
         _notice = null;
+        if (_busy) { return; }
         if (_account is null || _mAmount <= 0)
         {
             _notice = "Enter the amount received.";
             return;
         }
+
+        _busy = true;
 
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
@@ -404,14 +415,18 @@ else
         _mRef = null;
         _notice = "Recorded. It counts once an Admin approves it.";
         await LoadAsync();
+        _busy = false;
     }
 
     private async Task ApproveAsync(Receipt r)
     {
+        if (_busy) { return; } // a second press while the first is saving would apply the money twice
+        _busy = true;
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         _notice = await ReceiptService.ApproveManualAsync(db, r.Id, Tenant.UserId ?? "", db.IsElevatedUser) ?? "Approved.";
         await LoadAsync();
+        _busy = false;
     }
 
     private void AskCancel(int receiptId)
@@ -493,10 +508,19 @@ else
 
     private string NameOf(string? userId) => userId is not null && _names.TryGetValue(userId, out var name) ? name : "—";
 
+    private string Asker(AdminRequest q) =>
+        _sent.TryGetValue(q.Id, out var sent) ? sent.PartnerName : NameOf(q.RequestedByUserId);
+
     /// <summary>"EMI 3: ₹5,000.00 on 7 Jan 2027" or "EMI 3: move due date from 7 Jan 2027 to 20 Jan 2027".</summary>
     private string Describe(AdminRequest q)
     {
         string No(int id) => "EMI " + _account!.Instalments.FirstOrDefault(i => i.Id == id)?.No;
+        if (q.RequestType == AdminRequest.PartnerDueDates)
+        {
+            return !_sent.TryGetValue(q.Id, out var sent) ? "Move EMI dates"
+                : "Move EMI dates: " + string.Join("; ", DueDateMove.Decode(sent.Changes).Select(c => $"EMI {c.No} {Day(c.Was)} to {Day(c.On)}"));
+        }
+
         if (q.RequestType == AdminRequest.DueDateMove)
         {
             var move = DueDateMove.Parse(q.SubjectKey!);
@@ -508,7 +532,7 @@ else
     }
 
     /// <summary>The money a request is about: what would be debited, or the EMI whose date moves.</summary>
-    private decimal AmountOf(AdminRequest q) => q.RequestType == AdminRequest.DueDateMove
+    private decimal AmountOf(AdminRequest q) => q.RequestType == AdminRequest.PartnerDueDates ? 0m : q.RequestType == AdminRequest.DueDateMove
         ? _account!.Instalments.FirstOrDefault(i => i.Id == DueDateMove.Parse(q.SubjectKey!).InstalmentId)?.Emi ?? 0m
         : DigioCollect.ParseEarlyKey(q.SubjectKey!).Amount;
 
@@ -580,7 +604,8 @@ else
             await Tenant.EnsureLoadedAsync();
             bool ok;
             string message;
-            if (_requests.Any(q => q.Id == requestId && q.RequestType == AdminRequest.DueDateMove))
+            if (_requests.Any(q => q.Id == requestId
+                    && q.RequestType is AdminRequest.DueDateMove or AdminRequest.PartnerDueDates))
             {
                 await using var db = await DbFactory.CreateDbContextAsync();
                 (ok, message) = await DueDateMove.DecideAsync(db, requestId, approve, _decisionNote, Tenant.UserId ?? "");
@@ -614,7 +639,7 @@ else
             string.Join(" · ", new[] { p.Utr is { Length: > 0 } ? "UTR " + p.Utr : null, p.DigioTxnId is { Length: > 0 } ? "Txn " + p.DigioTxnId : null }.Where(x => x is not null)),
             null, p));
         var asked = _requests.Where(q => q.Status != AdminRequest.Pending).Select(q => new HistoryRow(
-            DateOnly.FromDateTime((q.ReviewedAt ?? q.RequestedAt).AddHours(5.5)), "Request · " + Describe(q) + " · asked by " + NameOf(q.RequestedByUserId),
+            DateOnly.FromDateTime((q.ReviewedAt ?? q.RequestedAt).AddHours(5.5)), "Request · " + Describe(q) + " · asked by " + Asker(q),
             AmountOf(q), q.RequestReason ?? "", null, null, q));
         return received.Concat(debits).Concat(asked).OrderByDescending(x => x.On);
     }

@@ -12,6 +12,7 @@
 @inject TenantContext Tenant
 @inject AdminRequestNotifier Notifier
 @inject DigioAsset Kyb
+@inject IJSRuntime JS
 
 <PageTitle>Approvals · @ApplicationId</PageTitle>
 
@@ -21,7 +22,6 @@
 }
 else if (_application is null)
 {
-    <NotFoundStatus />
     <div class="stage-page">
         <div class="not-found">
             <h1 class="not-found-title">Application not found</h1>
@@ -118,7 +118,7 @@ else
                             <div class="stacked">
                                 <div class="field-grid">
                                     <FormField Label="Firm name" For="ap-firm">
-                                        <input id="ap-firm" class="field-input" @bind="_business.FirmName" @bind:event="oninput" />
+                                        <input id="ap-firm" class="field-input" @bind="_business.FirmName" />
                                     </FormField>
 
                                     <FormField Label="Constitution" For="ap-constitution">
@@ -133,11 +133,11 @@ else
                                     </FormField>
 
                                     <FormField Label="GSTIN" For="ap-gstin">
-                                        <input id="ap-gstin" class="field-input" maxlength="15" @bind="_business.Gstin" @bind:event="oninput" />
+                                        <input id="ap-gstin" class="field-input" maxlength="15" @bind="_business.Gstin" />
                                     </FormField>
 
                                     <FormField Label="CIN (companies / LLPs)" For="ap-cin">
-                                        <input id="ap-cin" class="field-input" maxlength="25" @bind="_business.Cin" @bind:event="oninput" />
+                                        <input id="ap-cin" class="field-input" maxlength="25" @bind="_business.Cin" />
                                     </FormField>
 
                                     <FormField Label="Business vintage" For="ap-vintage">
@@ -170,7 +170,7 @@ else
                                     <textarea class="long-text" rows="3"
                                               aria-label="Business process narrative"
                                               placeholder="How the business earns, routes operated, counterparties, seasonality…"
-                                              @bind="_business.Narrative" @bind:event="oninput"></textarea>
+                                              @bind="_business.Narrative"></textarea>
                                 </div>
                             </div>
                         </Panel>
@@ -183,7 +183,7 @@ else
                             <div class="stacked">
                                 <div class="field-grid">
                                     <FormField Label="TVR agent" For="ap-agent">
-                                        <input id="ap-agent" class="field-input" @bind="_tvr.Agent" @bind:event="oninput" />
+                                        <input id="ap-agent" class="field-input" @bind="_tvr.Agent" />
                                     </FormField>
 
                                     <FormField Label="Call date &amp; time" For="ap-calltime">
@@ -191,7 +191,7 @@ else
                                     </FormField>
 
                                     <FormField Label="Person contacted" For="ap-contacted">
-                                        <input id="ap-contacted" class="field-input" @bind="_tvr.PersonContacted" @bind:event="oninput" />
+                                        <input id="ap-contacted" class="field-input" @bind="_tvr.PersonContacted" />
                                     </FormField>
 
                                     <FormField Label="Relationship" For="ap-relationship">
@@ -210,7 +210,7 @@ else
                                     </FormField>
 
                                     <FormField Label="Recording ref." For="ap-recording">
-                                        <input id="ap-recording" class="field-input" @bind="_tvr.RecordingRef" @bind:event="oninput" />
+                                        <input id="ap-recording" class="field-input" @bind="_tvr.RecordingRef" />
                                     </FormField>
                                 </div>
 
@@ -218,7 +218,7 @@ else
                                     <span class="sub-block-label">Response summary / discrepancies noted</span>
                                     <textarea class="long-text" rows="2"
                                               aria-label="Response summary"
-                                              @bind="_tvr.Summary" @bind:event="oninput"></textarea>
+                                              @bind="_tvr.Summary"></textarea>
                                 </div>
                             </div>
                         </Panel>
@@ -232,7 +232,7 @@ else
                                 <textarea class="long-text note-box" rows="7"
                                           aria-label="Approval note"
                                           placeholder="Written rationale for recommending this application…"
-                                          @bind="_decision.ApprovalNote" @bind:event="oninput"></textarea>
+                                          @bind="_decision.ApprovalNote"></textarea>
 
                                 <div class="reference-card">
                                     <span class="sub-block-label">For reference</span>
@@ -325,7 +325,7 @@ else
                                             <div class="currency-input">
                                                 <span class="currency-symbol">₹</span>
                                                 <input id="ap-sanc-amount" type="number" min="0" step="1" class="field-input"
-                                                       @bind="_decision.SanctionedAmount" @bind:event="oninput" />
+                                                       @bind="_decision.SanctionedAmount" />
                                             </div>
                                         }
                                     </FormField>
@@ -372,7 +372,7 @@ else
                                         }
                                         else
                                         {
-                                            <input id="ap-authority" class="field-input" @bind="_decision.Authority" @bind:event="oninput" />
+                                            <input id="ap-authority" class="field-input" @bind="_decision.Authority" />
                                         }
                                     </FormField>
                                 </div>
@@ -395,7 +395,7 @@ else
                                     else
                                     {
                                         <textarea class="long-text" rows="2" aria-label="Conditions or deviations"
-                                                  @bind="_decision.Conditions" @bind:event="oninput"></textarea>
+                                                  @bind="_decision.Conditions"></textarea>
                                     }
                                 </div>
 
@@ -461,7 +461,7 @@ else
                                                     {
                                                         <input class="cell-input w-money" type="number" min="0" step="1"
                                                                aria-label="@(row.Head + " amount")"
-                                                               @bind="row.Amount" @bind:event="oninput" />
+                                                               @bind="row.Amount" />
                                                     }
                                                 </td>
 
@@ -475,7 +475,7 @@ else
                                                         <input class="cell-input w-money" type="number" min="0" step="1"
                                                                aria-label="@(row.Head + " GST")"
                                                                disabled="@row.Waived"
-                                                               @bind="row.Gst" @bind:event="oninput" />
+                                                               @bind="row.Gst" />
                                                     }
                                                 </td>
 
@@ -493,7 +493,7 @@ else
                                                             {
                                                                 <input class="cell-input w-reason" placeholder="Reason (required)"
                                                                        aria-label="@("Waiver reason for " + row.Head)"
-                                                                       @bind="row.WaiveReason" @bind:event="oninput" />
+                                                                       @bind="row.WaiveReason" />
                                                             }
                                                         </div>
                                                     }
@@ -644,6 +644,7 @@ else
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
+                await JS.InvokeVoidAsync("losUnsaved.clear");
             })), TimeSpan.FromSeconds(8));
         }
     }
@@ -1059,6 +1060,7 @@ else
         decision.SanctionConfirmedAt = null;
 
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         Navigation.NavigateTo($"/applications/{ApplicationId}/{target.Route}");
     }
@@ -1076,6 +1078,7 @@ else
             await using var saveDb = await DbFactory.CreateDbContextAsync();
             await PersistAsync(saveDb);
             await saveDb.SaveChangesAsync();
+            await JS.InvokeVoidAsync("losUnsaved.clear");
         });
         await OnParametersSetAsync();
     }
@@ -1123,6 +1126,7 @@ else
         decision.RecommenderUserId ??= _application.AssignedOfficerId ?? Tenant.UserId;
         decision.RecommenderDate ??= DateOnly.FromDateTime(DateTime.Today);
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         var raised = await GateCheckService.RaiseRequestAsync(
             db, Notifier, ApplicationId, AdminRequest.SanctionApproval, Tenant.UserId,
@@ -1173,6 +1177,7 @@ else
         }
 
         await db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("losUnsaved.clear");
 
         Navigation.NavigateTo($"/applications/{ApplicationId}/post-sanction");
     }

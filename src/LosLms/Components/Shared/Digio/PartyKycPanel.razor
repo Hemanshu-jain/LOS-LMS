@@ -13,7 +13,8 @@
    A switched-off product shows nothing. Consent is recorded automatically on every request (signed application / DigiLocker journey). *@
 @if (_loaded && _settings is not null && (_settings.PanVerify || _settings.DigiLocker || _settings.Aml || _settings.AadhaarMask))
 {
-    <div class="dg-panel @(Inline ? "is-inline" : null)">
+    <LiveWatch ApplicationId="@ApplicationId" OnChange="LoadAsync" />
+<div class="dg-panel @(Inline ? "is-inline" : null)">
         <div class="dg-panel-head"><strong>Digio checks</strong></div>
 
         @if (PartyId == 0)
@@ -29,7 +30,7 @@
                     <VerifyBadge Info="@BadgeFor(null, "PAN", KycEvidenceCheck.FingerprintOf(Pan, FullName, Dob))" />
                     @ReuseNote("PAN")
                     <VerifyButton Label="Verify PAN only" DisabledReason="@PanReason" OnClick="VerifyPanAsync" />
-                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="PAN" OnGranted="OnParametersSetAsync" />
+                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="PAN" OnGranted="LoadAsync" />
                 </div>
             }
 
@@ -46,7 +47,7 @@
                     }
                     <VerifyButton Label="Verify Aadhaar + PAN (DigiLocker)" DisabledReason="@DigiLockerReason" OnClick="() => StartDigiLockerAsync(true)" />
                     <VerifyButton Label="Send link to customer" DisabledReason="@DigiLockerReason" OnClick="() => StartDigiLockerAsync(false)" />
-                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AADHAAR" OnGranted="OnParametersSetAsync" />
+                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AADHAAR" OnGranted="LoadAsync" />
                 </div>
                 @if (_dl is { Status: "WaitingForCustomer" })
                 {
@@ -61,12 +62,12 @@
                     <span>AML</span>
                     <VerifyBadge Info="@BadgeFor(null, "AML", KycEvidenceCheck.AmlFingerprintOf(FullName, Pan))" />
                     <VerifyButton Label="Screen now" DisabledReason="@AmlReason" OnClick="ScreenAmlAsync" />
-                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AML" OnGranted="OnParametersSetAsync" />
+                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AML" OnGranted="LoadAsync" />
                 </div>
                 @if (Latest("AML") is { Verdict: "Mismatch" } && (Tenant.IsAdmin || Tenant.IsSuperAdmin))
                 {
                     <div class="dg-row">
-                        <input class="field-input" placeholder="Why these are false positives" @bind="_amlNote" @bind:event="oninput" maxlength="300" />
+                        <input class="field-input" placeholder="Why these are false positives" @bind="_amlNote" maxlength="300" />
                         <button type="button" class="verify-button" @onclick="AcceptAmlAsync">Accept as false positive</button>
                     </div>
                 }
@@ -77,7 +78,7 @@
                 <div class="dg-row">
                     <span>Aadhaar masking</span>
                     <span class="dg-muted">@(Lock("AADHAAR_MASK") is { HasResult: true } m ? "Done" + (m.VerifiedOn is { } on ? " on " + on.ToLocalTime().ToDmy() : "") : "Runs when the Aadhaar scan is uploaded")</span>
-                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AADHAAR_MASK" OnGranted="OnParametersSetAsync" />
+                    <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AADHAAR_MASK" OnGranted="LoadAsync" />
                 </div>
             }
 
@@ -116,6 +117,21 @@
     private string _amlNote = "";
 
     protected override async Task OnParametersSetAsync()
+    {
+        // Runs on every redraw of the parent. Read only when what is shown changes; LiveWatch re-reads after a save.
+        var key = $"{CompanyId}|{ApplicationId}|{PartyId}|{Version}";
+        if (_loadedKey == key) { return; }
+
+        _loadedKey = key;
+        await LoadAsync();
+    }
+
+    private string? _loadedKey;
+
+    /// <summary>The parent counts its own re-reads here: a Digio answer changes rows LiveWatch is not told about.</summary>
+    [Parameter] public int Version { get; set; }
+
+    private async Task LoadAsync()
     {
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
@@ -196,7 +212,7 @@
     {
         _message = o.Message;
         _messageIsError = o.Verdict is null or "Failed";
-        await OnParametersSetAsync();
+        await LoadAsync();
         await OnChanged.InvokeAsync();
     }
 

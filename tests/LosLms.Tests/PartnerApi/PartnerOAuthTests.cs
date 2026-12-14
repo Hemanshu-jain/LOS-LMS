@@ -330,6 +330,24 @@ public sealed class PartnerOAuthTests : IDisposable
     }
 
     [Fact]
+    public async Task SeveralPcs_ShareOneConnection_AndItsFirstConnectedDate()
+    {
+        var pc1 = await ConnectAsync();
+        var pc2 = await ConnectAsync(now: T0.AddDays(30));
+
+        var one = await _svc.AuthenticateAsync(pc1.AccessToken, T0.AddMinutes(1));
+        var two = await _svc.AuthenticateAsync(pc2.AccessToken, T0.AddDays(30).AddMinutes(1));
+        Assert.Equal(one!.ConnectionId, two!.ConnectionId); // one app to the sync: echo suppression is per app, not per PC
+        await using (var db = NewContext())
+        {
+            Assert.Equal(T0.AddSeconds(10), Assert.Single(db.PartnerConnections.ToList()).CreatedAt); // the first approval's
+        }
+
+        Assert.True(await _svc.RevokeAsync(_clientId, pc2.RefreshToken, T0.AddDays(31)));
+        Assert.Null(await _svc.AuthenticateAsync(pc1.AccessToken, T0.AddDays(31))); // signing one PC out signs them all out
+    }
+
+    [Fact]
     public async Task Revoke_AlwaysSucceedsForAValidClient_AndCutsTheConnection()
     {
         var tokens = await ConnectAsync();

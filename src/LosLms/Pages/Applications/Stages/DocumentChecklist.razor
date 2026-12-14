@@ -22,7 +22,6 @@
 }
 else if (_application is null)
 {
-    <NotFoundStatus />
     <div class="stage-page">
         <div class="not-found">
             <h1 class="not-found-title">Application not found</h1>
@@ -864,6 +863,7 @@ else
     private async Task SaveDraftAsync()
     {
         await PersistAsync(completeStage: false);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
 
@@ -879,6 +879,7 @@ else
             }
         }
         await PersistAsync(completeStage: true);
+        await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/reports-rcu");
     }
 

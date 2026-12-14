@@ -19,7 +19,7 @@
             <FormField Label="IFSC" For="@($"{IdPrefix}-ifsc")" Error="@_ifscError">
                 <input id="@($"{IdPrefix}-ifsc")" class="field-input" maxlength="11"
                        value="@Mandate.Ifsc"
-                       @oninput="e => Mandate.Ifsc = Upper(e.Value)"
+                       @onchange="e => Mandate.Ifsc = Upper(e.Value)"
                        @onblur="LookupIfscAsync" />
                 @if (_ifscBusy)
                 {
@@ -35,7 +35,7 @@
                 }
                 else
                 {
-                    <input id="@($"{IdPrefix}-bank")" class="field-input" @bind="Mandate.BankName" @bind:event="oninput" />
+                    <input id="@($"{IdPrefix}-bank")" class="field-input" @bind="Mandate.BankName" />
                     @if (_ifscNote is not null)
                     {
                         <span class="field-caption">@_ifscNote</span>
@@ -59,12 +59,12 @@
         <div class="field-grid">
             <FormField Label="Account number" For="@($"{IdPrefix}-acct")">
                 <input id="@($"{IdPrefix}-acct")" class="field-input" maxlength="18"
-                       @bind="Mandate.AccountNumber" @bind:event="oninput" />
+                       @bind="Mandate.AccountNumber" />
             </FormField>
 
             <FormField Label="Re-enter account number" For="@($"{IdPrefix}-acct2")" Error="@AccountMismatchError">
                 <input id="@($"{IdPrefix}-acct2")" class="field-input" maxlength="18"
-                       @bind="_accountConfirm" @bind:event="oninput" />
+                       @bind="_accountConfirm" />
             </FormField>
         </div>
     </div>
@@ -154,7 +154,7 @@
 
                     <FormField Label="UMRN (from the signed form)" For="@($"{IdPrefix}-umrn")">
                         <input id="@($"{IdPrefix}-umrn")" class="field-input" maxlength="40"
-                               @bind="Mandate.Umrn" @bind:event="oninput" />
+                               @bind="Mandate.Umrn" />
                     </FormField>
                 </div>
             }

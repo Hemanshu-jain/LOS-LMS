@@ -55,14 +55,20 @@
     // rather than making the field editable and touching eight screens' save logic.
     private string _officerName = "Unassigned";
 
+    private string? _officerFor;
+
     protected override async Task OnParametersSetAsync()
     {
         if (Application.AssignedOfficerId is not { } officerId)
         {
             _officerName = "Unassigned";
+            _officerFor = null;
             return;
         }
 
+        if (_officerFor == officerId) { return; } // the page redraws often; the name does not change
+
+        _officerFor = officerId;
         await using var db = await DbFactory.CreateDbContextAsync();
 
         _officerName = await db.Users.AsNoTracking()

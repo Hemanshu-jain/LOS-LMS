@@ -1,0 +1,24 @@
+@* Asks before leaving a screen that has typed-in changes not yet saved. The page calls losUnsaved.clear once it has saved;
+   closing or reloading the tab is handled in js/forms.js. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) { await JS.InvokeVoidAsync("losUnsaved.watch", true); }
+    }
+
+    private async Task ConfirmLeaveAsync(Microsoft.AspNetCore.Components.Routing.LocationChangingContext context)
+    {
+        if (!await JS.InvokeAsync<bool>("losUnsaved.leave")) { context.PreventNavigation(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("losUnsaved.watch", false); }
+        catch (JSDisconnectedException) { /* the tab is gone, and its flag with it */ }
+    }
+}

@@ -158,6 +158,11 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
 
     public DbSet<LoanEvent> LoanEvents => Set<LoanEvent>();
 
+    public DbSet<PartnerDateChange> PartnerDateChanges => Set<PartnerDateChange>();
+
+    /// <summary>The partner app whose change is being saved, so its own events are not sent back to it. Null = made in LMS.</summary>
+    public string? EventOrigin { get; set; }
+
     public DbSet<CollectionTask> CollectionTasks => Set<CollectionTask>();
 
     public DbSet<SettlementCheck> SettlementChecks => Set<SettlementCheck>();
@@ -1149,10 +1154,20 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
             entity.ToTable("Receipt");
             entity.HasIndex(r => new { r.CompanyId, r.ReceiptNo }).IsUnique();
             entity.HasIndex(r => r.PresentationId).IsUnique();                      // a replayed success webhook cannot make a second receipt
+            // approve and cancel change the status: whoever saves second, having read the old one, fails instead of applying twice
+            entity.Property(r => r.Status).IsConcurrencyToken();
             entity.Property(r => r.Amount).HasPrecision(18, 2);
             // one partner payment may span instalments; two concurrent posts of it cannot both take the same one
             entity.HasIndex(r => new { r.CompanyId, r.ExternalReceiptId, r.InstalmentId }).IsUnique();
             entity.HasQueryFilter(r => _isSuperAdmin || r.CompanyId == _companyId);
+        });
+
+        modelBuilder.Entity<PartnerDateChange>(entity =>
+        {
+            entity.ToTable("PartnerDateChange");
+            entity.HasIndex(x => new { x.CompanyId, x.ClientId, x.ExternalChangeId }).IsUnique();
+            entity.HasOne(x => x.AdminRequest).WithMany().HasForeignKey(x => x.AdminRequestId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(x => _isSuperAdmin || x.CompanyId == _companyId);
         });
 
         modelBuilder.Entity<LoanEvent>(entity =>

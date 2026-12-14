@@ -26,7 +26,7 @@ namespace LosLms.Tests;
 /// The two-way sync over real HTTP: disbursals, partner receipts, reversal and the event feed. Auth is a test handler giving the same
 /// claims PartnerBearer does; company A's connection starts before its loans are released.
 /// </summary>
-public sealed class PartnerSyncApiTests : IAsyncLifetime
+public sealed partial class PartnerSyncApiTests : IAsyncLifetime
 {
     private const int A = LosDbContext.SeedCompanyId;
     private const int B = 2;
@@ -61,6 +61,7 @@ public sealed class PartnerSyncApiTests : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton<IDbContextFactory<LosDbContext>>(new TestFactory(this));
+        builder.Services.AddSingleton<AdminRequestNotifier>();
         builder.Services.AddAuthentication(TestAuth.Scheme).AddScheme<AuthenticationSchemeOptions, TestAuth>(TestAuth.Scheme, _ => { });
         builder.Services.AddAuthorization(o =>
         {
@@ -278,9 +279,16 @@ public sealed class PartnerSyncApiTests : IAsyncLifetime
         return new LosDbContext(_options, tenant);
     }
 
+    private LosDbContext Anonymous()
+    {
+        var tenant = new TenantContext(new FakeAuth(new ClaimsPrincipal(new ClaimsIdentity())), new HttpContextAccessor(), new ActingCompanyStore());
+        tenant.EnsureLoadedAsync().GetAwaiter().GetResult();
+        return new LosDbContext(_options, tenant);
+    }
+
     private sealed class TestFactory(PartnerSyncApiTests owner) : IDbContextFactory<LosDbContext>
     {
-        public LosDbContext CreateDbContext() => owner.NewContext();
+        public LosDbContext CreateDbContext() => owner.Anonymous();
     }
 
     private sealed class FakeAuth(ClaimsPrincipal user) : AuthenticationStateProvider

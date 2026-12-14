@@ -619,6 +619,10 @@ a.auth-submit {
     text-decoration: underline;
 }
 
+.boot-note:not(:first-child) {
+    display: none;
+}
+
 .not-authorised,
 .loading-note {
     padding: var(--sp-5);
@@ -1309,7 +1313,6 @@ a.auth-submit {
 .loan-overdue td { background: #fbeeee; }
 .loan-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .loan-form .field-input { max-width: 190px; }
-.loan-form select.field-input { width: auto; max-width: 100%; }
 .loan-page { min-height: 100vh; padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); color: var(--c-text); }
 .loan-sheet { max-width: 1040px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
 .loan-page .file-link { color: #1d4f91; }
@@ -1320,3 +1323,44 @@ a.auth-submit {
 
 /* While a table column border is being dragged (js/table-resize.js): no text selection, resize cursor everywhere. */
 body.col-resizing { cursor: col-resize; user-select: none; }
+
+.missing-list {
+    margin: var(--sp-2) var(--sp-4);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid #f0d9a8;
+    background: #fdf7ec;
+    font-size: var(--fs-md);
+}
+
+.missing-list summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.missing-list ul {
+    margin: var(--sp-1) 0 0;
+    padding-left: var(--sp-4);
+    columns: 3 220px;
+}
+
+.missing-item {
+    border: 0;
+    background: none;
+    padding: 2px 0;
+    font: inherit;
+    color: var(--c-accent);
+    cursor: pointer;
+    text-align: left;
+}
+
+.missing-item:hover {
+    text-decoration: underline;
+}
+
+.save-failed {
+    margin: 0;
+    padding: var(--sp-2) var(--sp-4);
+    background: var(--c-danger-bg);
+    color: var(--c-danger);
+    font-size: var(--fs-md);
+}

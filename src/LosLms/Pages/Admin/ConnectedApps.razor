@@ -1,9 +1,13 @@
 @page "/admin/connected-apps"
+@using LosLms.Data
 @using LosLms.Services
+@using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize(Roles = TenantContext.AdminRoles)]
 @inject PartnerOAuthService OAuth
 @inject TenantContext Tenant
+@inject IDbContextFactory<LosDbContext> DbFactory
+@inject ILogger<LosDbContext> Log
 
 <PageTitle>Connected apps · LOS/LMS</PageTitle>
 
@@ -63,6 +67,16 @@
                     </tbody>
                 </table>
             }
+
+            <label class="ca-setting">
+                <input type="checkbox" checked="@_autoApply" disabled="@(!_canSet)" @onchange="SetAutoApplyAsync" />
+                Apply Paavan's date changes without approval
+            </label>
+            <p class="ca-muted">
+                Off: a change to EMI due dates sent by a connected app waits for an Admin on the loan page. On: it is applied at once,
+                under the same rules, and recorded on the loan as sent by that app. Amounts and interest never change.
+                @(_canSet ? null : "Only a company Admin can change this.")
+            </p>
         }
     </div>
 </div>
@@ -78,6 +92,7 @@
     .ca-btn { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-md); font-weight: 600; color: var(--c-text); background: #fff; border: 1px solid #b8c1cd; border-radius: 3px; cursor: pointer; }
     .ca-btn:hover { background: var(--c-page); }
     .ca-btn:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .ca-setting { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-5) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-border-soft); font-weight: 600; }
     .ca-danger { color: #fff; background: #a32020; border-color: #a32020; }
     .ca-danger:hover { background: #7f1818; }
 </style>
@@ -88,13 +103,34 @@
     private string? _confirmId;
     private string? _message;
     private bool _loading = true;
+    private bool _autoApply;
+    private bool _canSet;
 
     protected override async Task OnInitializedAsync()
     {
         await Tenant.EnsureLoadedAsync();
         _companyId = Tenant.CompanyId;
+        _canSet = Tenant.IsAdmin && !Tenant.IsSuperAdmin;
+        if (_companyId is { } id)
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            _autoApply = await db.Companies.AnyAsync(c => c.Id == id && c.ApplyPartnerDateChanges);
+        }
+
         await LoadAsync();
         _loading = false;
+    }
+
+    private async Task SetAutoApplyAsync(ChangeEventArgs e)
+    {
+        var on = e.Value is true;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        if (await PartnerLoanApi.SetAutoApplyAsync(db, Tenant, on))
+        {
+            _autoApply = on;
+            _message = on ? "Date changes from connected apps are now applied at once." : "Date changes now wait for an Admin.";
+            Log.LogInformation("AUDIT partner date changes without approval set to {On} by {User} company {CompanyId}", on, Tenant.UserId, _companyId);
+        }
     }
 
     private async Task LoadAsync() =>

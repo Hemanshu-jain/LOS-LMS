@@ -21,7 +21,8 @@ public static class PendingApprovals
         AdminRequest.KycBypass => 3,
         AdminRequest.RcuReview => 5,
         AdminRequest.SanctionApproval => 7,
-        AdminRequest.DigioReleaseBypass or AdminRequest.DisbursementApproval or AdminRequest.EarlyCollection or AdminRequest.DueDateMove => 8,
+        AdminRequest.DigioReleaseBypass or AdminRequest.DisbursementApproval or AdminRequest.EarlyCollection or AdminRequest.DueDateMove
+            or AdminRequest.PartnerDueDates => 8,
         _ => Math.Clamp(currentStage, 1, LoanStages.Count),
     };
 
@@ -38,15 +39,21 @@ public static class PendingApprovals
     /// </summary>
     public static async Task<Dictionary<int, int>> RetriggerCountsAsync(LosDbContext db, IReadOnlyCollection<AdminRequest> pending)
     {
-        var result = new Dictionary<int, int>();
-        if (pending.Count == 0) { return result; }
+        if (pending.Count == 0) { return new(); }
 
         var appIds = pending.Select(r => r.ApplicationId).Distinct().ToList();
         var denied = await db.AdminRequests.AsNoTracking()
             .Where(r => appIds.Contains(r.ApplicationId) && r.Status == AdminRequest.Denied)
-            .Select(r => new { r.Id, r.ApplicationId, r.RequestType })
+            .Select(r => new AdminRequest { Id = r.Id, ApplicationId = r.ApplicationId, RequestType = r.RequestType })
             .ToListAsync();
 
+        return RetriggerCounts(pending, denied);
+    }
+
+    /// <summary>The same count for a caller that already holds the denied requests.</summary>
+    public static Dictionary<int, int> RetriggerCounts(IReadOnlyCollection<AdminRequest> pending, IReadOnlyCollection<AdminRequest> denied)
+    {
+        var result = new Dictionary<int, int>();
         foreach (var request in pending)
         {
             var count = denied.Count(d => d.ApplicationId == request.ApplicationId && d.RequestType == request.RequestType && d.Id < request.Id)

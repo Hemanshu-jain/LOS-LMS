@@ -90,7 +90,15 @@ public static class ReceiptService
             ApplyToInstalment(instalment, receipt.Amount, receipt.ReceivedOn);
         }
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return "That receipt was already approved or cancelled. Reload to see it.";
+        }
+
         return null;
     }
 
@@ -296,7 +304,15 @@ public static class ReceiptService
 
         var bytes = Pdf(company, customer, account.LoanAccountNo, receipt, no);
         receipt.PdfPath = FileKey.Normalize(await files.SaveUploadAsync(account.ApplicationId, "receipts", receipt.ReceiptNo + ".pdf", bytes));
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return null; // cancelled while the PDF was being written: there is no receipt to hand out
+        }
+
         return receipt.PdfPath;
     }
 

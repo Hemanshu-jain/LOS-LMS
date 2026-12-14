@@ -84,7 +84,7 @@
                     <details class="sa-demo">
                         <summary>Demo loans (testing companies only)</summary>
                         <p class="sa-muted">Adds @DemoLoans.Count fake active loans ("Demo ..." customers, no mandate, nothing sent to Digio or partners) to try the loan page. Remove deletes only those. Type the company code to confirm.</p>
-                        <input aria-label="@($"Company code for {c.Name}")" placeholder="@c.Code" maxlength="20" @bind="_typed[c.Id]" @bind:event="oninput" />
+                        <input aria-label="@($"Company code for {c.Name}")" placeholder="@c.Code" maxlength="20" @bind="_typed[c.Id]" />
                         <button type="button" class="sa-copy" disabled="@_busy" @onclick="() => DemoAsync(c.Id, true)">Add demo loans</button>
                         <button type="button" class="sa-copy" disabled="@_busy" @onclick="() => DemoAsync(c.Id, false)">Remove demo loans</button>
                         @if (_demoNote.TryGetValue(c.Id, out var note)) { <p role="status">@note</p> }

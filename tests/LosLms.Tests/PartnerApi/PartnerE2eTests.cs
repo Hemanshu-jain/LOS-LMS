@@ -59,6 +59,7 @@ public sealed class PartnerE2eTests : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton<IDbContextFactory<LosDbContext>>(new TestFactory(this));
+        builder.Services.AddSingleton<AdminRequestNotifier>();
         builder.Services.AddScoped<PartnerOAuthService>();
         builder.Services.AddPartnerAuth(); // the real scheme + loans:read / loans:write policies
 

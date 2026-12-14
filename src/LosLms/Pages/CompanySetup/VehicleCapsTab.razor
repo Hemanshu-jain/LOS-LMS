@@ -90,8 +90,8 @@
                     {
                         var c = cap;
                         <tr>
-                            <td><input class="cell-input" maxlength="80" @bind="c.Make" @bind:event="oninput" /></td>
-                            <td><input class="cell-input" maxlength="120" @bind="c.Model" @bind:event="oninput" /></td>
+                            <td><input class="cell-input" maxlength="80" @bind="c.Make" /></td>
+                            <td><input class="cell-input" maxlength="120" @bind="c.Model" /></td>
                             <td class="align-right">
                                 <input class="cell-input align-right" type="number" min="1990" max="2100" step="1"
                                        @bind="c.Year" />

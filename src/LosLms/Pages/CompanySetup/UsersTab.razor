@@ -69,7 +69,7 @@
             <div class="setup-inline-add">
                 <span class="setup-inline-label">Set password for @(_resetTarget.User.Email)</span>
                 <input class="field-input" type="text" placeholder="Leave blank to auto-generate"
-                       maxlength="100" autocomplete="off" @bind="_resetPassword" @bind:event="oninput" />
+                       maxlength="100" autocomplete="off" @bind="_resetPassword" />
                 <button type="button" class="setup-save" @onclick="ConfirmResetAsync">Set password</button>
                 <button type="button" class="setup-cancel" @onclick="() => _resetTarget = null">Cancel</button>
             </div>
