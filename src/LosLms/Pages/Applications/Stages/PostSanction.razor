@@ -325,7 +325,7 @@ else
                                                 <FormField Label="Trade advance already paid" For="ps-tradeadv">
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
-                                                        <input id="ps-tradeadv" type="number" min="0" step="1" class="field-input has-prefix"
+                                                        <input id="ps-tradeadv" type="number" min="0" step="1" class="field-input has-prefix" disabled="@PayoutLocked"
                                                                @bind="_disbursement.TradeAdvance" />
                                                     </div>
                                                 </FormField>
@@ -333,7 +333,7 @@ else
                                                 <FormField Label="First EMI amount" For="ps-firstemiamt">
                                                     <div class="currency-input">
                                                         <span class="currency-symbol">₹</span>
-                                                        <input id="ps-firstemiamt" type="number" min="0" step="1" class="field-input has-prefix"
+                                                        <input id="ps-firstemiamt" type="number" min="0" step="1" class="field-input has-prefix" disabled="@PayoutLocked"
                                                                value="@(Math.Round(_disbursement.FirstEmiOverride ?? StandardEmi, 2).ToString("0.##", CultureInfo.InvariantCulture))"
                                                                @onchange="OnFirstEmiAmountChanged" />
                                                     </div>
@@ -391,7 +391,7 @@ else
                                                 </FormField>
 
                                                 <FormField Label="First EMI date" For="ps-firstemi">
-                                                    <input id="ps-firstemi" type="date" class="field-input" @bind="_disbursement.FirstEmiDate" />
+                                                    <input id="ps-firstemi" type="date" class="field-input" disabled="@PayoutLocked" @bind="_disbursement.FirstEmiDate" />
                                                     @if (_disbursement.EmiDayOfMonth is { } day)
                                                     {
                                                         <span class="field-caption">The next @Ordinal(day) on or after the payment date. Every EMI falls on the @Ordinal(day).</span>
@@ -1407,6 +1407,8 @@ else
             return;
         }
 
+        await SaveDisbursementAsync();
+
         List<Party> parties;
         SecurityDetail? security;
         Company? lender;
@@ -1565,6 +1567,7 @@ else
         }
 
         _activeTab = DisbursementTab;
+        await SaveDisbursementAsync();
         var schedule = Schedule;
         var data = new DisbursementMemoData(
             _companyName, _application.Id, _application.CustomerName, SanctionedAmount, _decision?.SanctionedRoi, SanctionedTenure,

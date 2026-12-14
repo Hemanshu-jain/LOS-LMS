@@ -501,6 +501,12 @@ public static partial class DisbursementWorkflow
             stored.FirstEmiOverride = page.FirstEmiOverride;
             stored.EmiRoundedTo = page.EmiRoundedTo;
         }
+        else
+        {
+            // Frozen: put what is on file back on the page, so a memo or agreement printed from it cannot show a refused edit.
+            CopyPayoutFields(stored, page);
+            page.PayoutStatus = stored.PayoutStatus;
+        }
 
         // The UTR is written only by ReleaseAsync, together with the date the money was actually paid.
     }

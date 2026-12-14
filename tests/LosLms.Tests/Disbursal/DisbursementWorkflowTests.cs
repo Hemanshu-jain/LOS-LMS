@@ -217,6 +217,24 @@ public sealed class DisbursementWorkflowTests : IDisposable
         Assert.Equal(10_000m, stored.TradeAdvance);
     }
 
+    [Theory]
+    [InlineData(DisbursementWorkflow.PendingApproval)]
+    [InlineData(DisbursementWorkflow.Approved)]
+    [InlineData(DisbursementWorkflow.Released)]
+    public void AfterSubmission_APageSaveKeepsTradeAdvanceAndFirstEmi_AndPutsThePageBack(string status)
+    {
+        // The page copy is what the memo and agreement are printed from, so it must show what is on file, not the edit.
+        var first = new DateOnly(2026, 12, 5);
+        var stored = new Disbursement { PayoutStatus = status, TradeAdvance = 10_000m, FirstEmiDate = first };
+        var page = new Disbursement { TradeAdvance = 1m, FirstEmiDate = first.AddMonths(1), FirstEmiOverride = 500m };
+
+        DisbursementWorkflow.ApplyPageEdits(stored, page);
+
+        Assert.Equal((10_000m, first, null), (stored.TradeAdvance, stored.FirstEmiDate, stored.FirstEmiOverride));
+        Assert.Equal((10_000m, first, null), (page.TradeAdvance, page.FirstEmiDate, page.FirstEmiOverride));
+        Assert.Equal(status, page.PayoutStatus);
+    }
+
     [Fact]
     public void ThePageSave_NeverWritesTheUtr()
     {
