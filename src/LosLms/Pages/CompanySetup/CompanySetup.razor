@@ -191,7 +191,7 @@
                         </FormField>
 
                         <FormField Label="Date of incorporation" For="cs-incorp">
-                            <input id="cs-incorp" type="date" class="field-input" @bind="_company.IncorpDate" />
+                            <DateField id="cs-incorp" @bind-Value="_company.IncorpDate" />
                         </FormField>
 
                         <FormField Label="Time in business" For="cs-vintage">

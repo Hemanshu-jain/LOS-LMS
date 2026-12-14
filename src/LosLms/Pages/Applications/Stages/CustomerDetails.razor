@@ -153,8 +153,7 @@ else
                                 </FormField>
 
                                 <FormField Label="Date of birth" For="personal-dob" Required="true" Error="@ErrorFor("dob")">
-                                    <input id="personal-dob" type="date" class="field-input"
-                                           @bind="party.DateOfBirth" @bind:after="EvaluateAutoCollapse" />
+                                    <DateField id="personal-dob" @bind-Value="party.DateOfBirth" @bind-Value:after="EvaluateAutoCollapse" />
                                 </FormField>
 
                                 <FormField Label="Gender" For="personal-gender" Required="true" Error="@ErrorFor("gender")">

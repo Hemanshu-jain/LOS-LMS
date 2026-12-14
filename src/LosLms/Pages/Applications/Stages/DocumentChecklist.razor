@@ -179,9 +179,9 @@ else
                                                 <td>
                                                     @if (chaseable)
                                                     {
-                                                        <input type="date" class="target-input"
+                                                        <DateField Class="target-input"
                                                                aria-label="@($"Target date for {kyc.Label}")"
-                                                               @bind="doc.TargetDate" />
+                                                               @bind-Value="doc.TargetDate" />
                                                     }
                                                     else
                                                     {

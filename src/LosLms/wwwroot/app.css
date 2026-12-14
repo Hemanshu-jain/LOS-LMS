@@ -109,6 +109,19 @@ input[type="radio"] {
 
 .field-input:disabled { background: var(--c-fill); color: var(--c-text-2); }
 
+/* Date box (DateField.razor): the typed date, the calendar button over its right end, and the browser's own date box
+   underneath, unseen, only to hang the calendar from. */
+.date-field { position: relative; display: inline-block; width: 100%; min-width: 132px; box-sizing: border-box; }
+.date-field input[data-date] { width: 100%; box-sizing: border-box; padding-right: 32px; }
+.date-open { position: absolute; top: 1px; right: 1px; width: 30px; height: calc(var(--control-h) - 2px); display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--c-text-muted); cursor: pointer; }
+.date-open:hover { color: var(--c-accent); }
+.date-open:disabled { color: var(--c-border-strong); cursor: default; }
+td .date-open { height: calc(var(--control-h-sm) - 2px); }
+.date-native { position: absolute; left: 0; top: 0; width: 100%; height: var(--control-h); padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.date-error { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--c-danger); }
+.field-grid > :has(> .date-time) { grid-column: span 2; }
+.date-time { display: grid; grid-template-columns: minmax(132px, 3fr) minmax(104px, 2fr); gap: var(--sp-2); }
+
 h1:focus {
     outline: none;
 }
@@ -1337,6 +1350,7 @@ a.auth-submit {
 .loan-overdue td { background: #fbeeee; }
 .loan-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .loan-form .field-input { max-width: 190px; }
+.loan-form .date-field { width: 150px; }
 .loan-page { min-height: 100vh; padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); color: var(--c-text); }
 .loan-sheet { max-width: 1040px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
 .loan-page .file-link { color: #1d4f91; }

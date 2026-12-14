@@ -188,8 +188,7 @@ else
                                 </FormField>
 
                                 <FormField Label="Expected payout date" For="ls-disbursal">
-                                    <input id="ls-disbursal" type="date" class="field-input"
-                                           @bind="_application!.DisbursalDate" />
+                                    <DateField id="ls-disbursal" @bind-Value="_application!.DisbursalDate" />
                                 </FormField>
 
                                 <FormField Label="Preferred EMI date" For="ls-emiday">
@@ -201,8 +200,7 @@ else
                                 </FormField>
 
                                 <FormField Label="First EMI date" For="ls-firstemi">
-                                    <input id="ls-firstemi" type="date" class="field-input"
-                                           @bind="_application!.FirstEmiDate" />
+                                    <DateField id="ls-firstemi" @bind-Value="_application!.FirstEmiDate" />
                                 </FormField>
                             </div>
                         </Panel>
@@ -495,7 +493,7 @@ else
                                                     </FormField>
 
                                                     <FormField Label="Invoice date" For="sec-invdate">
-                                                        <input id="sec-invdate" type="date" class="field-input" @bind="_security.InvoiceDate" />
+                                                        <DateField id="sec-invdate" @bind-Value="_security.InvoiceDate" />
                                                     </FormField>
 
                                                     <FormField Label="Invoice value" For="sec-invval">
@@ -537,7 +535,7 @@ else
                                                     </FormField>
 
                                                     <FormField Label="Policy expiry" For="sec-policyexp">
-                                                        <input id="sec-policyexp" type="date" class="field-input" @bind="_security.PolicyExpiry" />
+                                                        <DateField id="sec-policyexp" @bind-Value="_security.PolicyExpiry" />
                                                     </FormField>
                                                 </div>
                                             }

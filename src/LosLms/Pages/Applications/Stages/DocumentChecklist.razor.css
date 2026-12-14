@@ -271,7 +271,7 @@
     color: var(--c-danger);
 }
 
-.target-input {
+td ::deep .target-input {
     height: var(--control-h-sm);
     border: 1px solid var(--c-border);
     font-size: var(--fs-sm);
