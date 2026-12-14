@@ -54,6 +54,7 @@ public sealed class PartnerLoanApiTests : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton<IDbContextFactory<LosDbContext>>(new TestFactory(this));
+        builder.Services.AddSingleton<AdminRequestNotifier>();
         builder.Services.AddAuthentication(TestAuth.Scheme).AddScheme<AuthenticationSchemeOptions, TestAuth>(TestAuth.Scheme, _ => { });
         builder.Services.AddAuthorization(o =>
         {

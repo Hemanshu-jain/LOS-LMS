@@ -1389,6 +1389,9 @@ namespace LosLms.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
 
+                    b.Property<bool>("ApplyPartnerDateChanges")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<decimal?>("ArbitrationFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1540,6 +1543,7 @@ namespace LosLms.Migrations
                         {
                             Id = 1,
                             AddressValidityDays = 90,
+                            ApplyPartnerDateChanges = false,
                             CibilMaxScore = 900,
                             CibilMinScore = 300,
                             Code = "LOS",
@@ -3025,6 +3029,58 @@ namespace LosLms.Migrations
                     b.HasIndex("CompanyId", "RevokedAt");
 
                     b.ToTable("PartnerConnection", (string)null);
+                });
+
+            modelBuilder.Entity("LosLms.Models.PartnerDateChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AdminRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("varchar(10000)");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ExternalChangeId")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("LoanAccountNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("PartnerName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdminRequestId");
+
+                    b.HasIndex("CompanyId", "ClientId", "ExternalChangeId")
+                        .IsUnique();
+
+                    b.ToTable("PartnerDateChange", (string)null);
                 });
 
             modelBuilder.Entity("LosLms.Models.PartnerDeviceCode", b =>
@@ -5134,6 +5190,17 @@ namespace LosLms.Migrations
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("LosLms.Models.PartnerDateChange", b =>
+                {
+                    b.HasOne("LosLms.Models.AdminRequest", "AdminRequest")
+                        .WithMany()
+                        .HasForeignKey("AdminRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdminRequest");
                 });
 
             modelBuilder.Entity("LosLms.Models.PartnerDeviceCode", b =>
