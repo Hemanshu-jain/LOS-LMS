@@ -6,29 +6,23 @@
 .filter-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--sp-1);
 }
 
 .filter-field-label {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--los-text-secondary, #5b6472);
+    color: var(--c-text-muted);
 }
 
 .filter-field select {
-    height: 30px;
-    border: 1px solid var(--los-border, #d8dbe1);
+    height: var(--control-h);
+    border: 1px solid var(--c-border);
     border-radius: 0;
-    font-size: 12px;
+    font-size: var(--fs-md);
     background: #fff;
-    padding: 0 8px;
-    color: var(--los-text-primary, #1a1f29);
+    padding: 0 var(--sp-2);
+    color: var(--c-text);
     font-family: inherit;
 }
 
-.filter-field select:focus-visible {
-    outline: 2px solid var(--los-accent, #1f3a5f);
-    outline-offset: -2px;
-}

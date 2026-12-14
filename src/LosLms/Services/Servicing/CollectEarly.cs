@@ -39,7 +39,7 @@ public sealed partial class DigioCollect
         var left = i.Emi - i.PaidAmount;
         if (amount <= 0 || decimal.Round(amount, 2) != amount || amount > left)
         {
-            return $"Enter an amount up to ₹{left:0.00}, what is still due on EMI {i.No}.";
+            return $"Enter an amount up to {Fmt.Money(left)}, what is still due on EMI {i.No}.";
         }
 
         var mandate = account.MandateId is { } mid ? await db.EnachMandates.AsNoTracking().FirstOrDefaultAsync(m => m.Id == mid) : null;
@@ -50,7 +50,7 @@ public sealed partial class DigioCollect
 
         if (mandate.MaximumAmount is { } max && amount > max)
         {
-            return $"The mandate allows at most ₹{max:0.00} in one debit.";
+            return $"The mandate allows at most {Fmt.Money(max)} in one debit.";
         }
 
         var settings = await db.DigioSettings.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == i.CompanyId);
@@ -64,7 +64,7 @@ public sealed partial class DigioCollect
         var latest = i.DueDate > today ? i.DueDate : today.AddDays(30);
         if (on <= today || on > latest)
         {
-            return $"Pick a date from {today.AddDays(1):d MMM yyyy} to {latest:d MMM yyyy}.";
+            return $"Pick a date from {today.AddDays(1).ToDmy()} to {latest.ToDmy()}.";
         }
 
         if (on == i.DueDate && i.PaidAmount == 0 && amount == i.Emi)
@@ -190,7 +190,7 @@ public sealed partial class DigioCollect
         var lead = await db.DigioSettings.Where(s => s.CompanyId == i.CompanyId).Select(s => s.DebitLeadDays).FirstAsync();
         if (on > today.AddDays(Math.Max(1, lead)))
         {
-            return (true, $"Approved. The debit will be sent to the bank {Math.Max(1, lead)} days before {on:d MMM yyyy}.");
+            return (true, $"Approved. The debit will be sent to the bank {Math.Max(1, lead)} days before {on.ToDmy()}.");
         }
 
         var (sent, error) = await RegisterAsync(i.CompanyId, presentation.Id);

@@ -1,10 +1,11 @@
-﻿@* Sub-header shared by all eight stage screens: breadcrumb, the two stage actions, and the
-   cross-cutting Reject feature. *@
+﻿@* Shared by all eight stage screens: the breadcrumb and banners at the top, and the action bar fixed at the
+   bottom (Reject on the far left, the two stage actions on the right). *@
 
 @using System.Globalization
 @using LosLms.Data
 @using LosLms.Models
 @using LosLms.Services
+@using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject TenantContext Tenant
@@ -21,7 +22,12 @@
         &#8592; Applications &middot; APP #@ApplicationId@(string.IsNullOrWhiteSpace(BreadcrumbSuffix) ? null : " · " + BreadcrumbSuffix)
     </button>
 
-    <div class="stage-actions">
+</div>
+
+@* Rendered by the SectionOutlet at the end of MainLayout, so Tab reaches these buttons after the form,
+   in the same order the eye does. data-shortcut is read by js/shortcuts.js. *@
+<SectionContent SectionName="stage-actions">
+    <div class="stage-actions" role="region" aria-label="Stage actions">
         @* Rejecting is out of scope once an application is Sanctioned (that becomes a loan-closure
            concern), and pointless once it is already Rejected — hidden entirely, not disabled. *@
         @if (_status is not "Sanctioned" and not "Rejected")
@@ -33,7 +39,10 @@
 
         @* A rejected application is terminal — nothing more is saved or advanced on it, so both stage
            actions are disabled (the Reject button above is already hidden for a rejected file). *@
-        <button type="button" class="stage-button" disabled="@(!_interactive || _status == "Rejected")" @onclick="OnSaveDraft">@SecondaryLabel</button>
+        <span class="stage-actions-note">@(CompleteBlocked && _status != "Rejected" ? BlockedReason : null)</span>
+
+        <button type="button" class="stage-button" disabled="@(!_interactive || _status == "Rejected")"
+                data-shortcut="@(SecondaryLabel == SaveDraftLabel ? "save" : null)" @onclick="OnSaveDraft">@SecondaryLabel</button>
 
         @* A real disabled attribute, not just the blocked styling — styling alone would still
            let a keyboard or screen-reader user activate it. The gate is OR'd with the page's own
@@ -44,16 +53,17 @@
                 disabled="@(EffectivelyBlocked || !_interactive || _status == "Rejected")"
                 aria-disabled="@(EffectivelyBlocked || !_interactive || _status == "Rejected")"
                 title="@(!_interactive ? "Connecting…" : _status == "Rejected" ? "This application was rejected." : EffectivelyBlocked ? EffectiveBlockedReason : null)"
+                data-shortcut="@(PrimaryLabel == CompleteLabel ? "complete" : "focus-complete")"
                 @onclick="CompletePrimaryAsync">
             @(_interactive ? PrimaryLabel : "Connecting…")
         </button>
     </div>
-</div>
+</SectionContent>
 
 @if (_status == "Rejected")
 {
     <div class="rejected-banner" role="alert">
-        ⛔ This application was rejected@(_rejectedOn is { } on ? " on " + on.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) : null)@(string.IsNullOrWhiteSpace(_rejectedReason) ? "." : " — " + _rejectedReason)
+        ⛔ This application was rejected@(_rejectedOn is { } on ? " on " + on.ToDmy() : null)@(string.IsNullOrWhiteSpace(_rejectedReason) ? "." : " — " + _rejectedReason)
     </div>
 }
 
@@ -116,7 +126,7 @@
                     </span>
                     <span class="admin-review-meta">
                         requested by @(_requesterNames.GetValueOrDefault(r.RequestedByUserId ?? string.Empty) ?? "—")
-                        on @r.RequestedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture)
+                        on @r.RequestedAt.ToLocalTime().ToDmyHm()
                     </span>
                     @if (!string.IsNullOrWhiteSpace(r.RequestReason))
                     {
@@ -198,7 +208,7 @@
     /// Label for the secondary action. Defaults to "Save draft"; Reports (RCU) overrides it with
     /// "Re-submit to vendor", where the button starts a new vendor cycle rather than saving.
     /// </summary>
-    [Parameter] public string SecondaryLabel { get; set; } = "Save draft";
+    [Parameter] public string SecondaryLabel { get; set; } = SaveDraftLabel;
 
     /// <summary>
     /// Label for the primary action. Defaults to "Complete stage →"; Approvals overrides it with
@@ -210,7 +220,13 @@
     /// On Approvals they open the send-back panel and sanction the loan. Renaming them would touch
     /// every screen for no change in behaviour, so the labels carry the meaning instead.
     /// </remarks>
-    [Parameter] public string PrimaryLabel { get; set; } = "Complete stage →";
+    [Parameter] public string PrimaryLabel { get; set; } = CompleteLabel;
+
+    // Ctrl+S and Ctrl+Enter only press the buttons that really save or complete. On the screens that put another
+    // action in these places (send back, re-submit, memo, sanction) Ctrl+S does nothing and Ctrl+Enter only moves
+    // focus to the main button, so a habit shortcut can never sanction a loan.
+    private const string SaveDraftLabel = "Save draft";
+    private const string CompleteLabel = "Complete stage →";
 
     [Parameter] public EventCallback OnSaveDraft { get; set; }
 

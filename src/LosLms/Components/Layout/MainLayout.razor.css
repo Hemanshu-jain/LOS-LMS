@@ -6,10 +6,10 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 2px 12px;
-    min-height: 34px;
-    padding: 0 16px;
-    background: #1a1f29;
+    gap: 2px var(--sp-3);
+    min-height: var(--app-bar-h);
+    padding: 0 var(--sp-4);
+    background: var(--c-text);
     color: #e8e9ec;
 }
 
@@ -17,23 +17,20 @@
    of the nav links once an Admin/SuperAdmin has more than a few of them; in the flow it can't overlap,
    and the bar wraps if everything still doesn't fit. Truncates rather than pushing the layout around. */
 .app-company {
-    margin-left: 18px;
+    margin-left: var(--sp-4);
     max-width: 30%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--fs-md);
     font-weight: 600;
-    letter-spacing: .04em;
     color: #c3c7cf;
     pointer-events: none;
 }
 
 .app-brand {
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 600;
-    letter-spacing: .14em;
-    text-transform: uppercase;
     color: #e8e9ec;
     text-decoration: none;
 }
@@ -45,23 +42,21 @@
 .app-user {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--sp-2);
 }
 
 .app-user-name {
-    font-size: 12px;
+    font-size: var(--fs-md);
     color: #e8e9ec;
 }
 
 /* The role is the secondary fact, so it reads as a chip rather than as more sentence. */
 .app-user-role {
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .09em;
-    text-transform: uppercase;
     color: #c3c7cf;
     border: 1px solid #444b58;
-    padding: 1px 6px;
+    padding: 1px var(--sp-2);
 }
 
 .app-avatar {
@@ -76,14 +71,15 @@
 }
 
 .app-signout {
-    font-size: 10px;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
     color: #c3c7cf;
     text-decoration: none;
     border: 1px solid #444b58;
-    padding: 3px 9px;
+    padding: var(--sp-1) var(--sp-2);
 }
 
 .app-signout:hover {
@@ -107,7 +103,7 @@
     display: none;
     left: 0;
     padding: 0.7rem 3rem 0.75rem 1.25rem;
-    font-size: 0.95rem;
+    font-size: var(--fs-lg);
     line-height: 1.5;
     position: fixed;
     width: 100%;
@@ -117,8 +113,8 @@
     #blazor-error-ui .reload,
     #blazor-error-ui .reload:visited {
         display: inline-block;
-        margin-left: 12px;
-        padding: 2px 12px;
+        margin-left: var(--sp-3);
+        padding: 2px var(--sp-3);
         border-radius: 4px;
         background: #3d2a00;
         color: #fff;
@@ -130,16 +126,11 @@
         background: #5c4100;
     }
 
-    #blazor-error-ui .reload:focus-visible,
-    #blazor-error-ui .dismiss:focus-visible {
-        outline: 2px solid #1f3a5f;
-        outline-offset: 2px;
-    }
 
     #blazor-error-ui .dismiss {
         color: #3d2a00;
         cursor: pointer;
-        font-size: 1.1rem;
+        font-size: var(--fs-xl);
         position: absolute;
         right: 1rem;
         top: 0.55rem;
@@ -151,7 +142,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    padding: 24px;
+    padding: var(--sp-5);
     background: #0f1523;
     z-index: 9999;
 }
@@ -161,14 +152,14 @@
     background: #161d2e;
     border: 1px solid #24304a;
     border-radius: 16px;
-    padding: 32px 30px;
+    padding: var(--sp-6) var(--sp-6);
     color: #e7ebf3;
     box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: var(--font);
 }
 
-.license-card h1 { margin: 0 0 12px; font-size: 1.5rem; font-weight: 700; }
-.license-card p { margin: 0 0 14px; line-height: 1.55; color: #c2cadb; }
+.license-card h1 { margin: 0 0 var(--sp-3); font-size: var(--fs-2xl); font-weight: 700; }
+.license-card p { margin: 0 0 var(--sp-4); line-height: 1.55; color: #c2cadb; }
 .license-hint { color: #e7ebf3 !important; font-weight: 600; }
 
 .license-key {
@@ -178,22 +169,22 @@
     border: 1px solid #2c3a58;
     border-radius: 10px;
     color: #e7ebf3;
-    padding: 10px 12px;
-    font-family: ui-monospace, "Cascadia Code", monospace;
-    font-size: .85rem;
+    padding: var(--sp-3) var(--sp-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
     resize: vertical;
 }
 
 .license-renew {
-    margin-top: 14px;
+    margin-top: var(--sp-4);
     width: 100%;
-    padding: 12px 16px;
+    padding: var(--sp-3) var(--sp-4);
     border: 0;
     border-radius: 10px;
     background: #3b82f6;
     color: #fff;
     font-weight: 600;
-    font-size: 1rem;
+    font-size: var(--fs-lg);
     cursor: pointer;
 }
 
@@ -201,26 +192,26 @@ a.license-renew { display: block; box-sizing: border-box; text-align: center; te
 .license-renew:hover { background: #2f6fe0; }
 
 /* Frame for the payment page while the company is paused: no nav, just the bill and Sign out. */
-.pay-frame { min-height: 100vh; background: #eef1f5; padding: 0 16px; }
-.pay-frame-bar { display: flex; justify-content: space-between; align-items: center; max-width: 760px; margin: 0 auto; padding: 14px 0 0; font-weight: 600; color: #8a1f1f; }
-.pay-frame-bar .license-signout { margin-top: 0; color: #1f3a5f; }
+.pay-frame { min-height: 100vh; background: var(--c-page); padding: 0 var(--sp-4); }
+.pay-frame-bar { display: flex; justify-content: space-between; align-items: center; max-width: 760px; margin: 0 auto; padding: var(--sp-4) 0 0; font-weight: 600; color: var(--c-danger); }
+.pay-frame-bar .license-signout { margin-top: 0; color: var(--c-accent); }
 .license-renew:disabled { opacity: .6; cursor: default; }
-.license-msg { margin-top: 12px !important; font-size: .92rem; color: #ffd9a0 !important; }
-.license-signout { display: inline-block; margin-top: 18px; color: #8aa0c6; text-decoration: none; font-size: .9rem; }
+.license-msg { margin-top: var(--sp-3) !important; font-size: var(--fs-lg); color: #ffd9a0 !important; }
+.license-signout { display: inline-block; margin-top: var(--sp-4); color: #8aa0c6; text-decoration: none; font-size: var(--fs-lg); }
 .license-signout:hover { text-decoration: underline; }
 
 .license-banner {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 18px;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
     background: #4a3410;
     color: #ffe2b0;
     border-bottom: 1px solid #6b4a13;
-    font-size: .92rem;
+    font-size: var(--fs-lg);
     line-height: 1.45;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    gap: var(--sp-1) var(--sp-2);
 }
 
 .license-banner strong { color: #fff; }
@@ -244,7 +235,7 @@ a.license-renew { display: block; box-sizing: border-box; text-align: center; te
 /* The one action that matters ("Pay now") is a button, so it stands out from the plain "View bill" link. */
 .license-banner a.license-banner-pay,
 .license-banner a.license-banner-pay:visited {
-    padding: 3px 14px;
+    padding: var(--sp-1) var(--sp-4);
     border-radius: 4px;
     background: #ffe2b0;
     color: #4a3410;
@@ -258,18 +249,18 @@ a.license-renew { display: block; box-sizing: border-box; text-align: center; te
 .app-nav-inbox {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--sp-2);
 }
 
 .nav-inbox-badge {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: var(--sp-1);
     background: #b3261e;
     color: #ffffff;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 700;
-    padding: 1px 6px;
+    padding: 1px var(--sp-2);
     border-radius: 10px;
     line-height: 1.2;
 }

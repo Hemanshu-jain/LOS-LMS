@@ -278,7 +278,7 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
 
         return first.DueDate < today
             ? new ApiAccess(false,
-                $"API usage is paused: the {first.PeriodStart:MMMM yyyy} bill was due {first.DueDate:d MMM yyyy}. " +
+                $"API usage is paused: the {first.PeriodStart:MMMM yyyy} bill was due {first.DueDate.ToDmy()}. " +
                 "It resumes once the payment is recorded.", first.DueDate, due, claimedAt)
             : new ApiAccess(true, null, first.DueDate, due, claimedAt);
     }

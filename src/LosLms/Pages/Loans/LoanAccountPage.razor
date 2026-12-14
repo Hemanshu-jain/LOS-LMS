@@ -68,7 +68,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">LOAN ACCOUNT — @_account.LoanAccountNo</span>
+                        <span class="stage-title-text">Loan account @_account.LoanAccountNo</span>
                         <span class="stage-title-of">@_account.ApplicationId</span>
                     </div>
 
@@ -130,7 +130,7 @@ else
                                     <option value="0">On account</option>
                                     @foreach (var i in _account.Instalments.Where(i => i.Status is not ("Paid" or "Waived")).OrderBy(i => i.No))
                                     {
-                                        <option value="@i.Id">EMI @i.No · @Money(i.Emi - i.PaidAmount) due @i.DueDate.ToString("d MMM", CultureInfo.InvariantCulture)</option>
+                                        <option value="@i.Id">EMI @i.No · @Money(i.Emi - i.PaidAmount) due @i.DueDate.ToDmy()</option>
                                     }
                                 </select>
                                 <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
@@ -173,7 +173,7 @@ else
                                     <td>
                                         @if (i.OriginalDueDate is { } first && first != i.DueDate)
                                         {
-                                            <s class="dg-muted" style="margin-right:6px" title="First due date">@Day(first)</s>
+                                            <s class="dg-muted" style="margin-right: var(--sp-2)" title="First due date">@Day(first)</s>
                                         }
                                         @Day(i.DueDate)
                                     </td>
@@ -304,8 +304,6 @@ else
 @code {
     [Parameter] public int Id { get; set; }
     [Parameter] public string? ApplicationId { get; set; }
-
-    private static readonly CultureInfo Indian = new("en-IN");
 
     private bool _loading = true;
     private LoanAccount? _account;
@@ -475,7 +473,7 @@ else
         }
     </text>;
 
-    private static string Day(DateOnly d) => d.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    private static string Day(DateOnly d) => d.ToDmy();
 
     private static string Mode(Receipt r) => r.Source switch { "NACH" => "e-NACH", "Partner" => "Partner " + r.PaymentMode, _ => r.Source };
 
@@ -625,7 +623,7 @@ else
         return received.Concat(debits).Concat(asked).OrderByDescending(x => x.On);
     }
 
-    private static string Money(decimal v) => "₹" + v.ToString("N2", Indian);
+    private static string Money(decimal v) => Fmt.Money(v);
 
     private static string ChipFor(string status, bool overdue) =>
         status == "Paid" ? "ok" : status is "Bounced" || overdue ? "bad" : status is "PartPaid" or "Presented" ? "info" : status == "Waived" ? "warn" : "off";

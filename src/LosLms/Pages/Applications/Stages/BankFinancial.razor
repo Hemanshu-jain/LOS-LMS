@@ -65,7 +65,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 3 — VERIFICATION</span>
+                        <span class="stage-title-text">Verification</span>
                         <span class="stage-title-of">Stage 3 of 8</span>
                     </div>
 
@@ -262,7 +262,7 @@ else
                                                        wwwroot, so serving them back needs an authenticated endpoint
                                                        that does not exist yet. *@
                                                     <td class="cell-file">@Display(Path.GetFileName(current.FilePath))</td>
-                                                    <td class="cell-muted">@current.UploadedOn.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                                                    <td class="cell-muted">@current.UploadedOn.ToLocalTime().ToDmy()</td>
                                                     <td><span class="chip">Not configured</span></td>
                                                     <td>
                                                         <button type="button" class="remove-link"
@@ -475,8 +475,6 @@ else
 
     private static readonly Regex AccountPattern = new(@"^\d{9,18}$", RegexOptions.Compiled);
     private static readonly Regex IfscPattern = new("^[A-Z]{4}0[A-Z0-9]{6}$", RegexOptions.Compiled);
-
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
 
     // ---------------------------------------------------------------------
     // State
@@ -1169,7 +1167,7 @@ else
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 
     private async Task ShowToastAsync(string message)
     {

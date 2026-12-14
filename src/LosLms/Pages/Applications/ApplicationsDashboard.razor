@@ -258,7 +258,8 @@
                                            checked="@_selected.Contains(row.Id)"
                                            @onchange="() => ToggleRow(row.Id)" />
                                 </td>
-                                <td class="cell-id">@row.Id</td>
+                                @* The click bubbles to the row, so Enter here opens the quick view. *@
+                                <td class="cell-id"><button type="button" class="row-open">@row.Id</button></td>
 
                                 @if (_visibleColumns.Contains("product"))
                                 {
@@ -287,7 +288,7 @@
                                 {
                                     <td class="cell-queue-date">
                                         <div class="queue-date-inner">
-                                            @QueueDateOf(row).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                            @QueueDateOf(row).ToDmy()
                                             @if (overdue)
                                             {
                                                 <span class="sla-warning" title="@overdueTitle">
@@ -391,19 +392,16 @@
             var drawerBadgeStyle = "background:" + drawerColors.Bg + ";color:" + drawerColors.Text + ";";
 
             <div class="drawer-backdrop" @onclick="CloseDrawer">
-                @* Escape is handled here rather than through a global JS listener — the drawer is
-                   focused when it opens, so a locally scoped keydown is all it needs. *@
                 <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Application quick view"
-                     tabindex="-1" @ref="_drawerPanel"
-                     @onclick:stopPropagation="true"
-                     @onkeydown="HandleDrawerKeyDown">
+                     tabindex="-1"
+                     @onclick:stopPropagation="true">
 
                     <div class="drawer-header">
                         <div>
                             <div class="drawer-id">@drawerApp.Id</div>
                             <span class="status-badge drawer-status" style="@drawerBadgeStyle">@drawerApp.Status</span>
                         </div>
-                        <button type="button" class="drawer-close" aria-label="Close" @onclick="CloseDrawer">
+                        <button type="button" class="drawer-close" data-esc aria-label="Close" @onclick="CloseDrawer">
                             <Icon Name="x" Size="16" />
                         </button>
                     </div>
@@ -414,7 +412,7 @@
                     {
                         var rejection = _latestRejections.TryGetValue(drawerApp.Id, out var info) ? info : default;
                         <div class="drawer-rejected-banner" role="alert">
-                            ⛔ This application was rejected@(rejection.At == default ? null : " on " + DateOnly.FromDateTime(rejection.At.ToLocalTime()).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))@(string.IsNullOrWhiteSpace(rejection.Reason) ? null : " — " + rejection.Reason).
+                            ⛔ This application was rejected@(rejection.At == default ? null : " on " + DateOnly.FromDateTime(rejection.At.ToLocalTime()).ToDmy())@(string.IsNullOrWhiteSpace(rejection.Reason) ? null : " — " + rejection.Reason).
                         </div>
                     }
 
@@ -422,7 +420,7 @@
                     <DrawerRow Label="Branch" Value="@(drawerApp.Branch ?? "—")" />
                     <DrawerRow Label="Customer" Value="@(drawerApp.CustomerName ?? "—")" />
                     <DrawerRow Label="Loan amount" Value="@FormatInr(drawerApp.LoanAmount)" />
-                    <DrawerRow Label="Queue date" Value="@QueueDateOf(drawerApp).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                    <DrawerRow Label="Queue date" Value="@QueueDateOf(drawerApp).ToDmy()" />
 
                     @* The one editable drawer field — saves on change, no separate save button. *@
                     <div class="drawer-assign">
@@ -444,7 +442,7 @@
                         </div>
                     </div>
 
-                    <button type="button" class="drawer-open-button"
+                    <button type="button" class="drawer-open-button" data-autofocus
                             @onclick="() => OpenFullApplication(drawerApp.Id)">
                         Open full application →
                     </button>
@@ -571,8 +569,6 @@
         ["Rejected"] = 3,
     };
 
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
-
     // ---------------------------------------------------------------------
     // State
     // ---------------------------------------------------------------------
@@ -635,8 +631,6 @@
     private bool _drawerRejectRequested;
     private string? _officerSavedMessage;
 
-    private ElementReference _drawerPanel;
-    private bool _shouldFocusDrawer;
 
     private sealed record AppRequestSummary(int Stage, int Count, string Tooltip);
     private Dictionary<string, AppRequestSummary> _pendingRequests = new(StringComparer.Ordinal);
@@ -746,15 +740,6 @@
         _statusCounts = StatusOrder.ToDictionary(
             status => status,
             status => _allRows.Count(row => row.Status == status));
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_shouldFocusDrawer && _drawerId is not null)
-        {
-            _shouldFocusDrawer = false;
-            await _drawerPanel.FocusAsync();
-        }
     }
 
     public void Dispose()
@@ -890,7 +875,7 @@
     private static int DaysQueued(DateOnly queueDate) =>
         DateOnly.FromDateTime(DateTime.Today).DayNumber - queueDate.DayNumber;
 
-    private static string FormatInr(decimal amount) => "₹" + amount.ToString("N0", IndianCulture);
+    private static string FormatInr(decimal amount) => Fmt.Money(amount);
 
     private bool AllPagedSelected(IReadOnlyList<Application> paged) =>
         paged.Count > 0 && paged.All(row => _selected.Contains(row.Id));
@@ -1085,7 +1070,6 @@
             _recentIds.RemoveRange(MaxRecentlyViewed, _recentIds.Count - MaxRecentlyViewed);
         }
 
-        _shouldFocusDrawer = true;
     }
 
     private void CloseDrawer()
@@ -1157,14 +1141,6 @@
 
         _drawerRejectRequested = true;
         await LoadAsync();
-    }
-
-    private void HandleDrawerKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            CloseDrawer();
-        }
     }
 
     private async Task ExportCsvAsync(IReadOnlyList<Application> rows)

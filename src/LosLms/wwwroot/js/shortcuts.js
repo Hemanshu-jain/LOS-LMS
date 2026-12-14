@@ -1,25 +1,121 @@
-// "/" focuses the applications search box.
+// Keyboard support for the whole app. Everything here runs in the browser: no key press goes to the server,
+// only the click that a shortcut ends in.
 //
-// Handled entirely in the browser on purpose: routing this through a DotNetObjectReference
-// callback would send the keystroke to the server over SignalR and wait for the round trip to
-// come back before the caret moved. Focusing an element needs no server involvement.
-//
-// Harmless no-op on pages that have no #app-search.
-document.addEventListener('keydown', (e) => {
-    if (e.key !== '/') return;
+// Markup this file reads:
+//   data-shortcut="save" | "complete" | "focus-complete"   stage action buttons (StageSubHeader)
+//   data-stage="1".."8"                                    links to unlocked stages (StageStepper)
+//   [aria-modal="true"]                                    a popup; inside it data-esc marks the button Esc
+//                                                          presses and data-autofocus where focus starts
+//   data-enter-clicks                                      a one-line field whose Enter presses the button after it
+//   data-shortcuts-help                                    opens the list of shortcuts
+(() => {
+    const visible = (el) => el.getClientRects().length > 0;
+    const topPopup = () => [...document.querySelectorAll('[aria-modal="true"]')].filter(visible).pop() ?? null;
+    const helpList = () => document.getElementById('shortcuts-help');
 
-    const target = e.target;
-    const tag = target && target.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    if (target && target.isContentEditable) return;
+    const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), '
+        + 'textarea:not(:disabled), iframe, [tabindex="0"]';
 
-    const search = document.getElementById('app-search');
-    if (!search) return;
+    const isTyping = (el) => !!el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName));
 
-    e.preventDefault();
-    search.focus();
-    search.select();
-});
+    // A field sends its value when it loses focus. Leave it first, so Ctrl+S saves what was just typed.
+    function press(button) {
+        if (!button || button.disabled) return;
+        const field = document.activeElement;
+        field?.blur();
+        button.click();
+        if (isTyping(field)) field.focus({ preventScroll: true });
+    }
+
+    function keepTabInside(e, popup) {
+        const items = [...popup.querySelectorAll(FOCUSABLE)].filter(visible);
+        if (items.length === 0) { e.preventDefault(); return; }
+
+        const first = items[0];
+        const last = items[items.length - 1];
+        const at = document.activeElement;
+        const outside = !popup.contains(at) || at === popup;
+
+        if (e.shiftKey ? outside || at === first : !popup.contains(at) || at === last) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.isComposing || helpList()?.open) return;
+
+        const save = e.ctrlKey && !e.altKey && !e.shiftKey && e.code === 'KeyS';
+        const complete = e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'Enter';
+        const popup = topPopup();
+
+        if (popup) {
+            if (e.key === 'Escape') { e.preventDefault(); popup.querySelector('[data-esc]')?.click(); }
+            else if (e.key === 'Tab') keepTabInside(e, popup);
+            // A key held down from the press that opened the popup must not also answer it.
+            else if (save || complete || (e.key === 'Enter' && e.repeat && e.target.tagName !== 'TEXTAREA')) e.preventDefault();
+            return;
+        }
+
+        if (e.key === 'Enter' && !e.repeat && e.target.matches?.('[data-enter-clicks]')) {
+            press(e.target.nextElementSibling);
+            return;
+        }
+
+        if (save && document.querySelector('.stage-actions')) {
+            e.preventDefault(); // never the browser's own "save page"
+            if (!e.repeat) press(document.querySelector('[data-shortcut="save"]'));
+            return;
+        }
+
+        if (complete && document.querySelector('.stage-actions')) {
+            // Always stop the key here: the browser would otherwise use the same press on the button focused below.
+            e.preventDefault();
+            if (e.repeat) return;
+            const main = document.querySelector('[data-shortcut="complete"]');
+            if (main) press(main);
+            else document.querySelector('[data-shortcut="focus-complete"]')?.focus();
+            return;
+        }
+
+        if (e.altKey && !e.ctrlKey && !e.shiftKey && /^Digit[1-8]$/.test(e.code)) {
+            const link = document.querySelector(`a[data-stage="${e.code.slice(5)}"]`);
+            if (link) { e.preventDefault(); link.click(); }
+            return;
+        }
+
+        if (e.ctrlKey || e.altKey || e.metaKey || isTyping(e.target)) return;
+
+        if (e.key === '?' && helpList()) { e.preventDefault(); helpList().showModal(); }
+
+        if (e.key === '/') {
+            const search = document.getElementById('app-search');
+            if (search) { e.preventDefault(); search.focus(); search.select(); }
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest?.('[data-shortcuts-help]')) helpList()?.showModal();
+    });
+
+    // Popups come and go with Blazor's rendering. When one opens, move focus into it; when it closes, give focus
+    // back to whatever opened it, unless the page has already put it somewhere else.
+    const open = [];
+    new MutationObserver(() => {
+        while (open.length && !(open[open.length - 1].popup.isConnected && visible(open[open.length - 1].popup))) {
+            const { opener } = open.pop();
+            if (opener?.isConnected && (document.activeElement === document.body || !document.activeElement)) {
+                opener.focus({ preventScroll: true });
+            }
+        }
+
+        const popup = topPopup();
+        if (popup && !open.some((o) => o.popup === popup)) {
+            open.push({ popup, opener: document.activeElement });
+            (popup.querySelector('[data-autofocus]') ?? popup).focus();
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+})();
 
 // Selects the text in the currently focused field. Called from Blazor (System Updates → copy URL)
 // as a named function rather than eval(), which the app's CSP (script-src 'self') forbids.

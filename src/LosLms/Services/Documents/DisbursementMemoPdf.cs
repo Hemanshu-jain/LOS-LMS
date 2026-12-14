@@ -35,8 +35,6 @@ public sealed record DisbursementMemoData(
 /// <summary>The one-page internal memo that authorises a disbursement: terms, deductions, who gets the money and from where, approvals, sign-off.</summary>
 public static class DisbursementMemoPdf
 {
-    private static readonly CultureInfo Indian = CultureInfo.GetCultureInfo("en-IN");
-
     public static string FileNameFor(string applicationId) => $"Disbursement-memo-{applicationId}.pdf";
 
     public static byte[] Build(DisbursementMemoData d) =>
@@ -84,14 +82,14 @@ public static class DisbursementMemoPdf
                     Row(t, "Beneficiary account", Show(d.BeneficiaryAccount));
                     Row(t, "Disburse from account", Show(d.DisburseFromAccount));
                     Row(t, "Payment mode", Show(d.PaymentMode));
-                    Row(t, "Value date", d.ValueDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—");
+                    Row(t, "Value date", d.ValueDate?.ToDmy() ?? "—");
                     Row(t, "UTR / cheque no.", Show(d.Utr));
                 });
 
                 Section(c, "Approvals", t =>
                 {
                     Row(t, "Recommended by", Show(d.Recommender));
-                    Row(t, "Approved by", Show(d.Approver) + (d.ApprovedOn is { } on ? " on " + on.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) : ""));
+                    Row(t, "Approved by", Show(d.Approver) + (d.ApprovedOn is { } on ? " on " + on.ToDmy() : ""));
                 });
 
                 Section(c, "Repayment summary", t =>
@@ -115,7 +113,7 @@ public static class DisbursementMemoPdf
                 });
             });
 
-            page.Footer().AlignCenter().Text($"Generated {DateTime.Now:yyyy-MM-dd HH:mm}").FontSize(8).FontColor("#93999a");
+            page.Footer().AlignCenter().Text($"Generated {DateTime.Now.ToDmyHm()}").FontSize(8).FontColor("#93999a");
         })).GeneratePdf();
 
     private static void Section(ColumnDescriptor c, string title, Action<TableDescriptor> rows)
@@ -142,7 +140,7 @@ public static class DisbursementMemoPdf
 
     private static string Show(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();
 
-    private static string Date(DateOnly? d) => d?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—";
+    private static string Date(DateOnly? d) => d?.ToDmy() ?? "—";
 
-    private static string Money(decimal amount) => "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", Indian);
+    private static string Money(decimal amount) => Fmt.WholeRupees(amount);
 }

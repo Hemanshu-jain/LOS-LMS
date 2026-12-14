@@ -2,16 +2,16 @@
    between them should not feel like they changed product. */
 .inbox-page {
     min-height: 100vh;
-    padding: 20px 24px 40px;
-    background: #eef1f5;
+    padding: var(--sp-5) var(--sp-5) 40px;
+    background: var(--c-page);
 }
 
 .inbox-card {
     max-width: 1240px;
     margin: 0 auto;
-    padding: 18px 22px 26px;
+    padding: var(--sp-4) var(--sp-5) var(--sp-5);
     background: #fff;
-    border: 1px solid #d8dee7;
+    border: 1px solid var(--c-border);
     border-radius: 4px;
 }
 
@@ -19,28 +19,26 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--sp-4);
     flex-wrap: wrap;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #e4e8ee;
+    padding-bottom: var(--sp-3);
+    border-bottom: 1px solid var(--c-border-soft);
 }
 
 .system-label {
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #6b7686;
+    color: var(--c-text-muted);
 }
 
 .inbox-title {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin: 4px 0 0;
-    font-size: 17px;
+    gap: var(--sp-2);
+    margin: var(--sp-1) 0 0;
+    font-size: var(--fs-xl);
     font-weight: 600;
-    color: #1d2733;
+    color: var(--c-text);
 }
 
 .inbox-title-icon {
@@ -53,130 +51,113 @@
 /* The number is the point of the page — it reads as a count, not decoration. */
 .inbox-count {
     min-width: 21px;
-    padding: 1px 7px;
+    padding: 1px var(--sp-2);
     border-radius: 10px;
     background: #b3261e;
     color: #fff;
-    font-size: 11px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     text-align: center;
 }
 
-.inbox-company { display: flex; flex-direction: column; gap: 3px; min-width: 210px; }
+.inbox-company { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 210px; }
 
 .field-caption {
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
-.field-input {
-    width: 100%;
-    padding: 6px 8px;
-    border: 1px solid #c7ced8;
-    border-radius: 3px;
-    background: #fff;
-    font-size: 12px;
-    color: #1d2733;
-}
 
 .inbox-subtitle {
-    margin: 28px 0 8px;
-    font-size: 12px;
+    margin: var(--sp-5) 0 var(--sp-2);
+    font-size: var(--fs-md);
     font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
 .inbox-empty {
-    margin: 14px 0;
-    font-size: 12px;
+    margin: var(--sp-4) 0;
+    font-size: var(--fs-md);
     color: #78828f;
 }
 
 .inbox-table {
     width: 100%;
-    margin-top: 12px;
+    margin-top: var(--sp-3);
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: var(--fs-md);
 }
 
 .inbox-table th {
-    padding: 7px 9px;
-    border-bottom: 1px solid #d8dee7;
+    padding: var(--sp-2) var(--sp-2);
+    border-bottom: 1px solid var(--c-border);
     text-align: left;
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #6b7686;
+    color: var(--c-text-muted);
 }
 
 .inbox-table td {
-    padding: 9px;
+    padding: var(--sp-2);
     border-bottom: 1px solid #eef1f5;
     color: #33404f;
     vertical-align: top;
 }
 
-.inbox-table.is-log td { color: #5b6472; }
+.inbox-table.is-log td { color: var(--c-text-muted); }
 
 .inbox-table tbody tr:hover { background: #f7f9fc; }
 
-.inbox-appid { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+.inbox-appid { font-family: var(--font-mono); font-size: var(--fs-sm); }
 
 .inbox-reason { max-width: 340px; }
 
 .inbox-type {
     display: inline-block;
-    padding: 2px 7px;
+    padding: 2px var(--sp-2);
     border-radius: 2px;
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     white-space: nowrap;
 }
 
 .inbox-type-cibil { background: #eaf1fb; color: #24405f; }
-.inbox-type-cap { background: #fdf2e3; color: #7a4b06; }
-.inbox-type-reject { background: #fceaea; color: #8a1f1f; }
+.inbox-type-cap { background: #fdf2e3; color: var(--c-warn); }
+.inbox-type-reject { background: #fceaea; color: var(--c-danger); }
 
 .inbox-retrigger {
     display: inline-block;
-    margin-left: 6px;
-    padding: 2px 6px;
+    margin-left: var(--sp-2);
+    padding: 2px var(--sp-2);
     border-radius: 3px;
     background: #fff0d4;
     border: 1px solid #e0b06b;
     color: #8c4a00;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
     vertical-align: middle;
 }
 
 .inbox-outcome { font-weight: 600; }
-.inbox-outcome-approved { color: #1f5c2a; }
-.inbox-outcome-denied { color: #8a1f1f; }
+.inbox-outcome-approved { color: var(--c-ok); }
+.inbox-outcome-denied { color: var(--c-danger); }
 
 .inbox-actions { text-align: right; white-space: nowrap; }
 
 .inbox-open {
-    padding: 5px 11px;
+    padding: var(--sp-1) var(--sp-3);
     border: 1px solid #2f5d9e;
     border-radius: 3px;
     background: #2f5d9e;
     color: #fff;
-    font-size: 11.5px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
 }
 
 .inbox-open:hover { background: #24486f; border-color: #24486f; }
-.inbox-open:focus-visible { outline: 2px solid #1d2733; outline-offset: 2px; }
+
 
 .visually-hidden {
     position: absolute;

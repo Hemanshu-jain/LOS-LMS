@@ -184,11 +184,11 @@
     private string SubscriptionText => License.State switch
     {
         LicenseState.Unlicensed => "No subscription key is present (development build) — enforcement is off.",
-        LicenseState.Licensed => $"Active{ClientSuffix} — valid until {License.ExpiresUtc?.ToLocalTime():d MMM yyyy}.",
+        LicenseState.Licensed => $"Active{ClientSuffix} — valid until {License.ExpiresUtc?.ToLocalTime().ToDmy()}.",
         LicenseState.ExpiringSoon =>
             $"Active{ClientSuffix} — ends in {License.DaysRemaining} day{(License.DaysRemaining == 1 ? "" : "s")} "
-            + $"({License.ExpiresUtc?.ToLocalTime():d MMM yyyy}). Renew soon to avoid interruption.",
-        LicenseState.Expired => $"Expired on {License.ExpiresUtc?.ToLocalTime():d MMM yyyy}.",
+            + $"({License.ExpiresUtc?.ToLocalTime().ToDmy()}). Renew soon to avoid interruption.",
+        LicenseState.Expired => $"Expired on {License.ExpiresUtc?.ToLocalTime().ToDmy()}.",
         _ => "",
     };
 

@@ -223,7 +223,7 @@ public static class GateCheckService
         }
 
         var now = nowUtc ?? DateTime.UtcNow;
-        var note = $"Re-sent {now:dd MMM yyyy HH:mm} UTC by {byUserId ?? "an officer"}.";
+        var note = $"Re-sent {now.ToDmyHm()} UTC by {byUserId ?? "an officer"}.";
         var combined = string.IsNullOrWhiteSpace(pending.RequestReason) ? note : $"{pending.RequestReason} | {note}";
         pending.RequestReason = combined.Length > 1000 ? combined[^1000..] : combined; // column is 1000 chars: keep the newest
         pending.RequestedAt = now;

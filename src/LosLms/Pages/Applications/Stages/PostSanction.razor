@@ -58,7 +58,7 @@ else
 
             @if (_loanAccountId is { } loanId)
             {
-                <div class="dg-gate" style="background:#e3f4e6;border-color:#b9dfc0;color:#1d6b2c;">
+                <div class="dg-gate" style="background: var(--c-ok-bg);border-color: #b9dfc0;color: var(--c-ok);">
                     <span>This loan has been disbursed.</span>
                     <a class="file-link" href="/loans/@loanId">Open the loan account →</a>
                 </div>
@@ -97,7 +97,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 8 — POST SANCTION / DISBURSEMENT</span>
+                        <span class="stage-title-text">Post sanction and disbursement</span>
                         <span class="stage-title-of">Stage 8 of 8</span>
                     </div>
 
@@ -142,7 +142,7 @@ else
                                                     </select>
                                                 </td>
                                                 <td class="cell-muted">
-                                                    @(row.ClearedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                                                    @(row.ClearedOn?.ToDmy() ?? "—")
                                                     @if (row.Flag == "Cleared" && NameFor(row.ClearedByUserId) is { } clearedBy)
                                                     {
                                                         <span> · @clearedBy</span>
@@ -210,7 +210,7 @@ else
                                 @if (_disbursement.ReleasedAt is { } releasedAt)
                                 {
                                     <dt>Released</dt>
-                                    <dd>Paid on @(_disbursement.ValueDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—") · Ref @_disbursement.Utr
+                                    <dd>Paid on @(_disbursement.ValueDate?.ToDmy() ?? "—") · Ref @_disbursement.Utr
                                         · confirmed by @(NameFor(_disbursement.ReleasedByUserId) ?? "—") · @Ist(releasedAt)</dd>
                                 }
                             </dl>
@@ -547,7 +547,7 @@ else
                                                             var overdue = DaysOverdue(due);
                                                             <tr class="@(overdue > 0 ? "is-overdue" : null)">
                                                                 <td>@row.Month</td>
-                                                                <td>@(due?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</td>
+                                                                <td>@(due?.ToDmy() ?? "—")</td>
                                                                 <td class="align-right">@FormatInr(row.Emi)</td>
                                                                 <td class="align-right">@FormatInr(row.Principal)</td>
                                                                 <td class="align-right">@FormatInr(row.Interest)</td>
@@ -761,7 +761,7 @@ else
                                         <span class="mandate-label">E-Nach</span>
                                         <span class="mandate-value">@_enach.Status</span>
                                         <span class="mandate-caption">
-                                            debit @(_enach.DebitDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                                            debit @(_enach.DebitDate?.ToDmy() ?? "—")
                                         </span>
                                     </div>
 
@@ -805,7 +805,7 @@ else
                                             <td class="cell-name">@row.Item</td>
                                             <td class="cell-muted">@row.Responsible</td>
                                             <td class="cell-muted">
-                                                @(row.ExpectedDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                                                @(row.ExpectedDate?.ToDmy() ?? "—")
                                             </td>
                                             <td>
                                                 <select class="flag-select flag-@PddBandFor(row.Status)"
@@ -886,8 +886,6 @@ else
     private const string ReceiptSlot = "receipt";
 
     private static readonly string[] AllowedExtensions = { ".pdf", ".jpg", ".jpeg", ".png" };
-
-    private static readonly CultureInfo IndianCulture = new("en-IN");
 
     private Application? _application;
     private bool _loading = true;
@@ -1256,7 +1254,7 @@ else
                 ? "Only an Admin can clear this item."
                 : null;
 
-    private static string Ist(DateTime utc) => utc.AddMinutes(330).ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+    private static string Ist(DateTime utc) => utc.AddMinutes(330).ToDmyHm();
 
     // ---------------------------------------------------------------------
     // Sanctioned terms — Stage 7's decision, not the originally requested figures
@@ -2046,7 +2044,7 @@ else
     };
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 
     private async Task ShowToastAsync(string message)
     {

@@ -14,14 +14,14 @@
         if (number == CurrentStep)
         {
             <div class="stage-segment is-current" aria-current="step" title="Current stage: @label">
-                <span class="stage-status">&#9679; @numberText CURRENT</span>
+                <span class="stage-status">&#9679; @numberText Current</span>
                 <span class="stage-label">@label</span>
             </div>
         }
         else if (number <= EffectiveMaxStep)
         {
-            var statusText = number < CurrentStep ? "DONE" : "UNLOCKED";
-            <a class="stage-segment is-done" href="@href" title="Go to @label">
+            var statusText = number < CurrentStep ? "Done" : "Unlocked";
+            <a class="stage-segment is-done" data-stage="@number" href="@href" title="Go to @label">
                 <span class="stage-status">&#10003; @numberText @statusText</span>
                 <span class="stage-label">@label</span>
             </a>
@@ -29,7 +29,7 @@
         else
         {
             <div class="stage-segment is-locked" aria-disabled="true" title="Locked stage: @label">
-                <span class="stage-status">&#9675; @numberText LOCKED</span>
+                <span class="stage-status">&#9675; @numberText Locked</span>
                 <span class="stage-label">@label</span>
             </div>
         }

@@ -72,7 +72,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 1 — CUSTOMER DETAILS</span>
+                        <span class="stage-title-text">Customer details</span>
                         <span class="stage-title-of">Stage 1 of 8</span>
                     </div>
 
@@ -467,8 +467,6 @@ else
     private static readonly Regex PinPattern = new(@"^\d{6}$", RegexOptions.Compiled);
     private static readonly Regex EmailPattern = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
 
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
-
     private enum UploadKind { Photo, PanScan, AadhaarScan, AddressProof }
 
     /// <summary>Masked Aadhaar is accepted only within this many days of generation.</summary>
@@ -596,6 +594,11 @@ else
                 if (_parties.TryGetValue(row.PartyType, out var form))
                 {
                     MapEntityToForm(row, form);
+
+                    // Sections close themselves once, when they are first filled in. One that was already complete
+                    // must not close under the cursor when somebody comes back to correct a field.
+                    _sections[row.PartyType].PersonalAutoCollapsed = form.IsPersonalComplete;
+                    _sections[row.PartyType].ContactAutoCollapsed = form.IsContactComplete;
                 }
             }
         }
@@ -1717,7 +1720,7 @@ else
         _ => "Not yet checked — save to run dedupe check.",
     };
 
-    private static string FormatInr(decimal amount) => "₹" + amount.ToString("N0", IndianCulture);
+    private static string FormatInr(decimal amount) => Fmt.Money(amount);
 
     private async Task ShowToastAsync(string message)
     {

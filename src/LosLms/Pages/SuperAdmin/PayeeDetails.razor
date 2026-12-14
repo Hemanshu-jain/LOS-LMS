@@ -51,17 +51,17 @@
 </div>
 
 <style>
-    .pd-page { min-height: 100vh; padding: 20px 24px 40px; background: #eef1f5; }
-    .pd-card { max-width: 900px; margin: 0 auto; padding: 18px 22px 26px; background: #fff; border: 1px solid #d8dee7; border-radius: 4px; }
-    .pd-title { margin: 4px 0 4px; font-size: 17px; font-weight: 600; color: #1d2733; }
-    .pd-muted { color: #6b7686; font-size: 12.5px; margin: 6px 0; }
-    .pd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 14px; margin: 12px 0; }
-    .pd-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: #3a4553; }
-    .pd-qr { border: 1px solid #d8dee7; border-radius: 4px; object-fit: contain; display: block; margin-bottom: 10px; }
-    .pd-btn { padding: 5px 14px; font-size: 12px; font-weight: 600; color: #fff; background: #1d2733; border: 0; border-radius: 3px; cursor: pointer; }
+    .pd-page { min-height: 100vh; padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); }
+    .pd-card { max-width: 900px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
+    .pd-title { margin: var(--sp-1) 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 600; color: var(--c-text); }
+    .pd-muted { color: var(--c-text-muted); font-size: var(--fs-md); margin: var(--sp-2) 0; }
+    .pd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--sp-3) var(--sp-4); margin: var(--sp-3) 0; }
+    .pd-grid label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
+    .pd-qr { border: 1px solid var(--c-border); border-radius: 4px; object-fit: contain; display: block; margin-bottom: var(--sp-3); }
+    .pd-btn { padding: var(--sp-1) var(--sp-4); font-size: var(--fs-md); font-weight: 600; color: #fff; background: var(--c-text); border: 0; border-radius: 3px; cursor: pointer; }
     .pd-btn:hover { background: #0f161e; }
-    .pd-btn:focus-visible { outline: 2px solid #1d2733; outline-offset: 2px; }
-    .pd-msg { margin-left: 10px; font-size: 12.5px; color: #1d6b2c; }
+    .pd-btn:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .pd-msg { margin-left: var(--sp-3); font-size: var(--fs-md); color: var(--c-ok); }
 </style>
 
 @code {

@@ -11,19 +11,19 @@
     align-items: center;
     justify-content: center;
     z-index: 70;
-    padding: 24px;
+    padding: var(--sp-5);
 }
 
 .confirm-panel {
     width: 400px;
     max-width: 100%;
     background: #fff;
-    border: 1px solid #d8dbe1;
-    padding: 18px;
+    border: 1px solid var(--c-border);
+    padding: var(--sp-4);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    font-family: 'IBM Plex Sans', Arial, sans-serif;
+    gap: var(--sp-3);
+    font-family: var(--font);
 }
 
 .confirm-panel:focus {
@@ -31,63 +31,59 @@
 }
 
 .confirm-title {
-    font-size: 12px;
+    font-size: var(--fs-md);
     font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #1a1f29;
+    color: var(--c-text);
 }
 
 .confirm-message {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--fs-md);
     line-height: 1.55;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
 .confirm-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
-    margin-top: 4px;
+    gap: var(--sp-2);
+    margin-top: var(--sp-1);
 }
 
 .confirm-cancel,
 .confirm-ok {
-    height: 28px;
-    padding: 0 12px;
-    font-size: 11px;
+    height: var(--control-h);
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-sm);
     font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
     cursor: pointer;
     border-radius: 0;
     font-family: inherit;
 }
 
 .confirm-cancel {
-    border: 1px solid #b9bfc9;
-    background: #ebebeb;
-    color: #3d3d3d;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-fill);
+    color: var(--c-text-2);
 }
 
 .confirm-cancel:hover {
-    background: #e0e0e0;
+    background: var(--c-fill-hover);
 }
 
 .confirm-ok {
-    border: 1px solid #16304f;
-    background: #1f3a5f;
+    border: 1px solid var(--c-accent-hover);
+    background: var(--c-accent);
     color: #fff;
 }
 
 .confirm-ok:hover {
-    background: #16304f;
+    background: var(--c-accent-hover);
 }
 
 .confirm-ok.is-destructive {
-    border-color: #8a1f1f;
-    background: #8a1f1f;
+    border-color: var(--c-danger);
+    background: var(--c-danger);
 }
 
 .confirm-ok.is-destructive:hover {

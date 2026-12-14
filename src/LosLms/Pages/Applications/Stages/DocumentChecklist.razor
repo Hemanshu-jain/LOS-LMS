@@ -59,7 +59,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 4 — DOCUMENT CHECKLIST</span>
+                        <span class="stage-title-text">Document checklist</span>
                         <span class="stage-title-of">Stage 4 of 8</span>
                     </div>
 
@@ -156,11 +156,11 @@ else
                                                 <td class="cell-name">@kyc.Label</td>
                                                 <td class="cell-file @(storedPath is null && VerifiedOnDate(_activeTab, type) is null ? "is-empty" : null)">
                                                     @if (storedPath is not null) { @Path.GetFileName(storedPath) }
-                                                    else if (VerifiedOnDate(_activeTab, type) is { } verifiedOn) { <span>Verified via Digio (@(type == "Pan" ? "PAN check" : "DigiLocker")) on @verifiedOn.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</span> }
+                                                    else if (VerifiedOnDate(_activeTab, type) is { } verifiedOn) { <span>Verified via Digio (@(type == "Pan" ? "PAN check" : "DigiLocker")) on @verifiedOn.ToDmy()</span> }
                                                     else { @("—") }
                                                 </td>
                                                 <td class="cell-muted">
-                                                    @(uploadedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—")
+                                                    @(uploadedOn?.ToDmy() ?? "—")
                                                 </td>
                                                 <td>
                                                     <span class="chip chip-@status.ToLowerInvariant()">@status</span>
@@ -204,15 +204,14 @@ else
                                                         @foreach (var remark in RemarksFor(doc.Id))
                                                         {
                                                             <div class="remark-entry">
-                                                                <span class="remark-date">@remark.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                                                                <span class="remark-date">@remark.CreatedAt.ToLocalTime().ToDmy()</span>
                                                                 — @remark.Text
                                                             </div>
                                                         }
                                                         <div class="remark-add">
                                                             <input type="text" class="remark-input" placeholder="Add a note…"
                                                                    aria-label="@($"Add remark for {kyc.Label}")"
-                                                                   @bind="_remarkDrafts[doc.Id]" @bind:event="oninput"
-                                                                   @onkeydown="e => OnRemarkKeyDown(e, doc.Id)" />
+                                                                   data-enter-clicks @bind="_remarkDrafts[doc.Id]" />
                                                             <button type="button" class="remark-button"
                                                                     @onclick="() => AddRemark(doc.Id)">Add</button>
                                                         </div>
@@ -688,14 +687,6 @@ else
         });
 
         _remarkDrafts[documentId] = string.Empty;
-    }
-
-    private void OnRemarkKeyDown(KeyboardEventArgs e, int documentId)
-    {
-        if (e.Key == "Enter")
-        {
-            AddRemark(documentId);
-        }
     }
 
     // ---------------------------------------------------------------------

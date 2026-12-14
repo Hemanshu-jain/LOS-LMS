@@ -6,33 +6,31 @@
 .form-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--sp-1);
     min-width: 0;
 }
 
 .form-field-label {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #7d7d7d;
+    color: var(--c-text-2);
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--sp-1);
 }
 
 .verified-badge {
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    color: #1f5c2a;
-    background: #d9ecd7;
-    padding: 1px 5px;
+    color: var(--c-ok);
+    background: var(--c-ok-bg);
+    padding: 1px var(--sp-1);
     text-transform: none;
     letter-spacing: 0;
 }
 
 .form-field-error {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     line-height: 1.35;
-    color: #8a1f1f;
+    color: var(--c-danger);
 }

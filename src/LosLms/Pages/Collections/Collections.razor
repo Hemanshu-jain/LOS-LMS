@@ -40,7 +40,7 @@
                     <tbody>
                     @foreach (var i in _due)
                     {
-                        <tr><td><a href="/loans/@i.LoanAccountId">@LoanNo(i.LoanAccountId)</a></td><td>@i.No</td><td>@i.DueDate.ToString("d MMM", CultureInfo.InvariantCulture)</td><td>@Money(i.Emi)</td></tr>
+                        <tr><td><a href="/loans/@i.LoanAccountId">@LoanNo(i.LoanAccountId)</a></td><td>@i.No</td><td>@i.DueDate.ToDmy()</td><td>@Money(i.Emi)</td></tr>
                     }
                     </tbody>
                 </table>
@@ -86,7 +86,7 @@
                     @foreach (var q in _queue)
                     {
                         <tr><td><a href="/loans/@q.Instalment.LoanAccountId">@LoanNo(q.Instalment.LoanAccountId)</a></td><td>@q.Instalment.No</td><td>@q.Attempts</td>
-                            <td>@(q.Decision.EarliestOn?.ToString("d MMM", CultureInfo.InvariantCulture))</td><td>@q.Decision.Reason</td></tr>
+                            <td>@(q.Decision.EarliestOn?.ToDmy())</td><td>@q.Decision.Reason</td></tr>
                     }
                     </tbody>
                 </table>
@@ -104,7 +104,7 @@
                         <tr>
                             <td><a href="/loans/@t.LoanAccountId">@LoanNo(t.LoanAccountId)</a></td>
                             <td>@t.Reason</td>
-                            <td>@t.CreatedAt.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture)</td>
+                            <td>@t.CreatedAt.ToLocalTime().ToDmy()</td>
                             <td>
                                 <input class="field-input" placeholder="What was done" maxlength="300" @bind="_notes[t.Id]" @bind:event="oninput" />
                                 <button type="button" class="verify-button" @onclick="() => ResolveAsync(t.Id)">Done</button>
@@ -147,7 +147,7 @@
                     @foreach (var c in _checks)
                     {
                         <tr class="@(c.MismatchCount > 0 ? "loan-overdue" : null)">
-                            <td>@c.CheckedAt.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture)</td><td>@c.Cid</td><td>@c.TxnCount</td><td>@Money(c.DigioTotal)</td><td>@Money(c.OurTotal)</td>
+                            <td>@c.CheckedAt.ToLocalTime().ToDmyHm()</td><td>@c.Cid</td><td>@c.TxnCount</td><td>@Money(c.DigioTotal)</td><td>@Money(c.OurTotal)</td>
                             <td>@(c.MismatchCount == 0 ? "Agrees" : c.Detail)</td>
                         </tr>
                     }
@@ -159,8 +159,7 @@
 </div>
 
 @code {
-    private static readonly CultureInfo Indian = new("en-IN");
-    private static string Money(decimal v) => v.ToString("C0", Indian);
+    private static string Money(decimal v) => Fmt.Money(v);
 
     private bool _loading = true;
     private bool _checking;

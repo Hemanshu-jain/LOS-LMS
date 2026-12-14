@@ -5,10 +5,11 @@
     aria-sort="@AriaSort"
     data-col="@ColumnKey"
     @onclick="() => OnSort.InvokeAsync(SortKeyName)">
-    <span class="sortable-header-inner">
+    @* A real button, so Tab reaches it and Enter sorts; its click bubbles to the header cell above. *@
+    <button type="button" class="sortable-header-inner">
         @Label
         <span class="sort-indicator @(IsActive ? "is-active" : null)">@Indicator</span>
-    </span>
+    </button>
     @if (!string.IsNullOrEmpty(ColumnKey))
     {
         @* Drag handle for table-resize.js; only present when the table opts in with data-resizable. *@

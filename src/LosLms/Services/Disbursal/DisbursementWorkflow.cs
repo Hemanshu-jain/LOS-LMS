@@ -414,12 +414,12 @@ public static partial class DisbursementWorkflow
         var approvedOn = DateOnly.FromDateTime((d.ApprovedAt ?? DateTime.UtcNow).AddMinutes(330));
         if (paidOn is not { } paid || paid > todayIst || paid < approvedOn)
         {
-            return $"Enter the date the money was paid: not before the approval ({approvedOn:d MMM yyyy}) and not in the future.";
+            return $"Enter the date the money was paid: not before the approval ({approvedOn.ToDmy()}) and not in the future.";
         }
 
         if (d.FirstEmiDate is { } firstEmi && paid >= firstEmi)
         {
-            return $"The first EMI date ({firstEmi:d MMM yyyy}) is not after the payment date. The repayment schedule and agreement must be "
+            return $"The first EMI date ({firstEmi.ToDmy()}) is not after the payment date. The repayment schedule and agreement must be "
                    + "corrected before release.";
         }
 
@@ -466,7 +466,7 @@ public static partial class DisbursementWorkflow
         }
 
         Log(db, applicationId, "Released", adminUserId, adminName,
-            $"{Inr(amount)} paid on {paid:d MMM yyyy} · ref {refText}" + (account is null ? " · loan account NOT opened (check first EMI date)" : ""), now);
+            $"{Inr(amount)} paid on {paid.ToDmy()} · ref {refText}" + (account is null ? " · loan account NOT opened (check first EMI date)" : ""), now);
 
         await db.SaveChangesAsync();
         if (tx is not null) { await tx.CommitAsync(); }
@@ -597,7 +597,7 @@ public static partial class DisbursementWorkflow
         _ => action,
     };
 
-    public static string Inr(decimal amount) => "₹" + amount.ToString("N2", new CultureInfo("en-IN"));
+    public static string Inr(decimal amount) => Fmt.Money(amount);
 
     public static string Last4(string? account)
     {

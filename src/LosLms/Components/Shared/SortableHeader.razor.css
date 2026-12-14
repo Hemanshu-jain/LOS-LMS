@@ -2,13 +2,11 @@
     position: relative;
     box-sizing: border-box;
     text-align: left;
-    padding: 8px 10px;
-    font-size: 11px;
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-sm);
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--los-text-secondary, #5b6472);
-    border-bottom: 1px solid var(--los-border, #d8dbe1);
+    color: var(--c-text-muted);
+    border-bottom: 1px solid var(--c-border);
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
@@ -19,22 +17,28 @@
 }
 
 .sortable-header:hover {
-    color: var(--los-text-primary, #1a1f29);
+    color: var(--c-text);
 }
 
 .sortable-header-inner {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--sp-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
 }
 
 .sort-indicator {
-    font-size: 9px;
-    color: var(--los-text-muted, #93999a);
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
 }
 
 .sort-indicator.is-active {
-    color: var(--los-text-primary, #1a1f29);
+    color: var(--c-text);
 }
 
 /* Resize handle on the column's right border (see js/table-resize.js). Hidden on narrow screens, where the table keeps its natural layout. */
@@ -56,13 +60,13 @@
     bottom: 22%;
     left: 4px;
     width: 1px;
-    background: var(--los-border, #d8dbe1);
+    background: var(--c-border);
 }
 
 .col-resizer:hover::after {
     width: 2px;
     left: 3px;
-    background: var(--los-accent, #1f3a5f);
+    background: var(--c-accent);
 }
 
 @media (max-width: 720px) {

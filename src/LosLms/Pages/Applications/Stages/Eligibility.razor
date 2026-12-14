@@ -52,7 +52,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 6 — ELIGIBILITY</span>
+                        <span class="stage-title-text">Eligibility</span>
                         <span class="stage-title-of">Stage 6 of 8</span>
                     </div>
 
@@ -531,8 +531,6 @@ else
 
     private static readonly string[] RtrOptions = { "Regular", "Irregular", "Overdue" };
 
-    private static readonly CultureInfo IndianCulture = new("en-IN");
-
     private Application? _application;
     private bool _loading = true;
     private bool _hasGuarantor;
@@ -946,7 +944,7 @@ else
     // ---------------------------------------------------------------------
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 
     private async Task ShowToastAsync(string message)
     {

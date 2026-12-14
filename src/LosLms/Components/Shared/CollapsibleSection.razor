@@ -9,7 +9,7 @@
         <span class="collapsible-toggle">
             @if (Collapsed)
             {
-                @("▸ expand")
+                @("▸ Show")
                 @if (!string.IsNullOrWhiteSpace(SummaryText))
                 {
                     @(" · " + SummaryText)
@@ -17,7 +17,7 @@
             }
             else
             {
-                @("▾ collapse")
+                @("▾ Hide")
             }
         </span>
     </button>
@@ -35,7 +35,7 @@
 
     [Parameter] public bool Collapsed { get; set; }
 
-    /// <summary>Optional text shown beside "expand" while collapsed, e.g. "6 fields · complete".</summary>
+    /// <summary>Optional text shown beside "Show" while collapsed, e.g. "6 fields · complete".</summary>
     [Parameter] public string? SummaryText { get; set; }
 
     [Parameter] public EventCallback OnToggle { get; set; }

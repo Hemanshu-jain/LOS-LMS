@@ -14,7 +14,7 @@
             <p class="walkthrough-body">@Steps[_step].Body</p>
 
             <div class="walkthrough-actions">
-                <button type="button" class="walkthrough-skip" @onclick="DismissAsync">Skip</button>
+                <button type="button" class="walkthrough-skip" data-esc @onclick="DismissAsync">Skip</button>
                 <div class="walkthrough-nav">
                     @if (_step > 0)
                     {
@@ -22,11 +22,11 @@
                     }
                     @if (_step < Steps.Length - 1)
                     {
-                        <button type="button" class="walkthrough-next" @onclick="() => _step++">Next</button>
+                        <button type="button" class="walkthrough-next" data-autofocus @onclick="() => _step++">Next</button>
                     }
                     else
                     {
-                        <button type="button" class="walkthrough-next" @onclick="DismissAsync">Got it</button>
+                        <button type="button" class="walkthrough-next" data-autofocus @onclick="DismissAsync">Got it</button>
                     }
                 </div>
             </div>

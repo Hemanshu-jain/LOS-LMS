@@ -17,8 +17,6 @@ namespace LosLms.Services;
 /// </remarks>
 public static class CamPdf
 {
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
-
     public static string FileNameFor(Application application) =>
         DocumentNames.For(application.Id, application.CustomerName, application.CreatedAt, DocumentNames.Cam);
 
@@ -163,7 +161,7 @@ public static class CamPdf
                 page.Footer().AlignCenter().Text(footer =>
                 {
                     footer.Span("Generated ").FontSize(7.5f).FontColor("#93999a");
-                    footer.Span(DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
+                    footer.Span(DateTime.Now.ToDmyHm())
                         .FontSize(7.5f).FontColor("#93999a");
                     footer.Span("  ·  page ").FontSize(7.5f).FontColor("#93999a");
                     footer.CurrentPageNumber().FontSize(7.5f).FontColor("#93999a");
@@ -201,7 +199,7 @@ public static class CamPdf
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     private static string Money(decimal? amount) =>
-        "₹" + Math.Round(amount ?? 0m, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount ?? 0m);
 
     private static string Percent(decimal value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture) + "%";

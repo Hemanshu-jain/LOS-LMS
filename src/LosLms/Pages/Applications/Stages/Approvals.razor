@@ -100,7 +100,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 7 — APPROVALS</span>
+                        <span class="stage-title-text">Approvals</span>
                         <span class="stage-title-of">Stage 7 of 8</span>
                     </div>
 
@@ -170,7 +170,7 @@ else
                                 </div>
 
                                 @* Firm name and constitution start from the applicant's business (Customer Details) and stay editable here. *@
-                                <p class="setup-note" style="margin:0;">
+                                <p class="setup-note" style="margin: 0;">
                                     Firm details start from the applicant's business on Customer Details. Edit them here for this application.
                                 </p>
 
@@ -289,7 +289,7 @@ else
                                         <div class="locked-value">@RecommenderName</div>
                                         <span class="signed-line">
                                             @(_decision.RecommenderDate is { } rd
-                                                ? "Recommended " + rd.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                                                ? "Recommended " + rd.ToDmy()
                                                 : "On send for approval")
                                         </span>
                                     </div>
@@ -299,7 +299,7 @@ else
                                         <div class="locked-value">@(ApproverName ?? "Awaiting an Admin")</div>
                                         <span class="signed-line">
                                             @(_decision.ApproverDate is { } ad
-                                                ? "Approved " + ad.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                                                ? "Approved " + ad.ToDmy()
                                                 : "Not yet approved")
                                         </span>
                                     </div>
@@ -366,7 +366,7 @@ else
                                     <FormField Label="Validity date" For="ap-validity">
                                         @if (_decision.SanctionConfirmed)
                                         {
-                                            <div class="locked-value">@(_decision.ValidityDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</div>
+                                            <div class="locked-value">@(_decision.ValidityDate?.ToDmy() ?? "—")</div>
                                         }
                                         else
                                         {
@@ -581,15 +581,13 @@ else
     /// <summary>The six earlier stages, each with the route it actually lives at.</summary>
     private static readonly (int Number, string Label, string Route)[] SendBackTargets =
     {
-        (1, "Customer Details", "customer-details"),
-        (2, "Loan & Security", "loan-security"),
+        (1, "Customer details", "customer-details"),
+        (2, "Loan & security", "loan-security"),
         (3, "Verification", "bank-financial"),
-        (4, "Document Checklist", "document-checklist"),
+        (4, "Document checklist", "document-checklist"),
         (5, "Reports (RCU)", "reports-rcu"),
         (6, "Eligibility", "eligibility"),
     };
-
-    private static readonly CultureInfo IndianCulture = new("en-IN");
 
     private Application? _application;
     private bool _loading = true;
@@ -1326,7 +1324,7 @@ else
     // ---------------------------------------------------------------------
 
     private static string FormatInr(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 
     private async Task ShowToastAsync(string message)
     {

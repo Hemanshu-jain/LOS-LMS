@@ -11,8 +11,6 @@ namespace LosLms.Services;
 /// </summary>
 public static class WelcomeLetterPdf
 {
-    private static readonly CultureInfo IndianCulture = CultureInfo.GetCultureInfo("en-IN");
-
     public static string FileNameFor(string applicationId) => $"Welcome-{applicationId}.pdf";
 
     /// <param name="emi">The month-1 instalment from the adjusted schedule (first override or standard).</param>
@@ -45,7 +43,7 @@ public static class WelcomeLetterPdf
                 {
                     content.Spacing(10);
 
-                    content.Item().Text($"Date: {agreementDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}");
+                    content.Item().Text($"Date: {agreementDate.ToDmy()}");
                     content.Item().Text($"Dear {Display(customerName)},");
                     content.Item().Text(
                         $"Thank you for choosing {company}. We are pleased to confirm the sanction of your loan. "
@@ -60,7 +58,7 @@ public static class WelcomeLetterPdf
                         });
 
                         AddRow(table, "Application", applicationId);
-                        AddRow(table, "Agreement date", agreementDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture));
+                        AddRow(table, "Agreement date", agreementDate.ToDmy());
                         AddRow(table, "Loan amount", Money(sanctionedAmount));
                         AddRow(table, "EMI", Money(emi));
                         AddRow(table, "Tenure", tenureMonths > 0 ? $"{tenureMonths} months" : "—");
@@ -74,7 +72,7 @@ public static class WelcomeLetterPdf
                 page.Footer().AlignCenter().Text(footer =>
                 {
                     footer.Span("Generated ").FontSize(8).FontColor("#93999a");
-                    footer.Span(DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
+                    footer.Span(DateTime.Now.ToDmyHm())
                         .FontSize(8).FontColor("#93999a");
                 });
             });
@@ -93,5 +91,5 @@ public static class WelcomeLetterPdf
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "Customer" : value;
 
     private static string Money(decimal amount) =>
-        "₹" + Math.Round(amount, MidpointRounding.AwayFromZero).ToString("N0", IndianCulture);
+        Fmt.WholeRupees(amount);
 }

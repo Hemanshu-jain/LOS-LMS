@@ -31,7 +31,7 @@
             </div>
 
             <p class="ih-muted">
-                Last webhook received: @(_h.LastWebhook is { } w ? w.ToLocalTime().ToString("d MMM yyyy, HH:mm") : "none yet").
+                Last webhook received: @(_h.LastWebhook is { } w ? w.ToLocalTime().ToDmyHm() : "none yet").
                 Environment: @(_h.Environments.Count == 0 ? "no Digio keys saved" : string.Join(", ", _h.Environments)).
                 <a href="/admin/api-usage">API usage and bills</a>
             </p>
@@ -49,7 +49,7 @@
                     @foreach (var f in _h.Failed)
                     {
                         <tr>
-                            <td>@f.ReceivedAt.ToLocalTime().ToString("d MMM HH:mm")</td>
+                            <td>@f.ReceivedAt.ToLocalTime().ToDmyHm()</td>
                             <td>@f.Event</td>
                             <td>@f.Attempts</td>
                             <td>@f.LastError</td>
@@ -72,7 +72,7 @@
                     <tbody>
                     @foreach (var r in _h.Stuck)
                     {
-                        <tr><td>@r.RequestedAt.ToLocalTime().ToString("d MMM HH:mm")</td><td>@r.Operation.Replace('_', ' ')</td><td>@r.ApplicationId</td><td>@r.Status</td></tr>
+                        <tr><td>@r.RequestedAt.ToLocalTime().ToDmyHm()</td><td>@r.Operation.Replace('_', ' ')</td><td>@r.ApplicationId</td><td>@r.Status</td></tr>
                     }
                     </tbody>
                 </table>
@@ -82,19 +82,19 @@
 </div>
 
 <style>
-    .ih-page { padding: 20px 24px 40px; background: #eef1f5; min-height: 100vh; }
-    .ih-card { max-width: 900px; margin: 0 auto; padding: 18px 22px 26px; background: #fff; border: 1px solid #d8dee7; border-radius: 4px; }
-    .ih-label { font-size: 9.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #6b7686; }
-    .ih-title { margin: 4px 0 10px; font-size: 17px; font-weight: 600; color: #1d2733; }
-    .ih-h2 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: #1d2733; }
-    .ih-muted { color: #6b7686; font-size: 12.5px; margin: 6px 0; }
-    .ih-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
-    .ih-stats div { border: 1px solid #e4e8ee; padding: 10px 12px; display: flex; flex-direction: column; }
-    .ih-stats strong { font-size: 22px; color: #1d2733; }
-    .ih-stats span { font-size: 11px; color: #6b7686; }
-    .ih-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .ih-table th, .ih-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e4e8ee; }
-    .ih-table th { color: #5b6472; font-weight: 600; }
+    .ih-page { padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); min-height: 100vh; }
+    .ih-card { max-width: 900px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
+    .ih-label { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-muted); }
+    .ih-title { margin: var(--sp-1) 0 var(--sp-3); font-size: var(--fs-xl); font-weight: 600; color: var(--c-text); }
+    .ih-h2 { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-md); font-weight: 600; color: var(--c-text); }
+    .ih-muted { color: var(--c-text-muted); font-size: var(--fs-md); margin: var(--sp-2) 0; }
+    .ih-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+    .ih-stats div { border: 1px solid var(--c-border-soft); padding: var(--sp-3) var(--sp-3); display: flex; flex-direction: column; }
+    .ih-stats strong { font-size: var(--fs-2xl); color: var(--c-text); }
+    .ih-stats span { font-size: var(--fs-sm); color: var(--c-text-muted); }
+    .ih-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+    .ih-table th, .ih-table td { text-align: left; padding: var(--sp-2) var(--sp-2); border-bottom: 1px solid var(--c-border-soft); }
+    .ih-table th { color: var(--c-text-muted); font-weight: 600; }
 </style>
 
 @code {

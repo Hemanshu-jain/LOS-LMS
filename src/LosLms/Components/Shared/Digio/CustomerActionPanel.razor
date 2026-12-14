@@ -27,7 +27,7 @@
         <ul class="dg-timeline">
             @foreach (var e in Events)
             {
-                <li><span>@e.At.ToLocalTime().ToString("d MMM HH:mm")</span> @e.Text</li>
+                <li><span>@e.At.ToLocalTime().ToDmyHm()</span> @e.Text</li>
             }
         </ul>
     }

@@ -38,7 +38,7 @@
                 <section class="pay-bill">
                     <header>
                         <strong>@i.PeriodStart.ToString("MMMM yyyy", Ci)</strong>
-                        <span class="pay-pill @(overdue ? "pay-stop" : "pay-warn")">@(overdue ? "Overdue" : "Due")  @i.DueDate.ToString("d MMM yyyy", Ci)</span>
+                        <span class="pay-pill @(overdue ? "pay-stop" : "pay-warn")">@(overdue ? "Overdue" : "Due")  @i.DueDate.ToDmy()</span>
                     </header>
                     <table class="pay-amounts">
                         <tr><td>Subtotal</td><td class="num">@Money(i.Subtotal)</td></tr>
@@ -74,8 +74,8 @@
 
                     @if (i.ClaimedAt is { } at)
                     {
-                        <p class="pay-claimed" role="status">Payment submitted on <strong>@at.ToLocalTime().ToString("d MMM yyyy", Ci)</strong>
-                            (reference <code>@i.ClaimUtr</code>, paid on @i.ClaimPaidOn?.ToString("d MMM yyyy", Ci)), awaiting confirmation.</p>
+                        <p class="pay-claimed" role="status">Payment submitted on <strong>@at.ToLocalTime().ToDmy()</strong>
+                            (reference <code>@i.ClaimUtr</code>, paid on @i.ClaimPaidOn?.ToDmy()), awaiting confirmation.</p>
                     }
 
                     <h3 class="pay-sub">@(i.ClaimedAt is null ? "I've paid" : "Update my payment details")</h3>
@@ -118,42 +118,42 @@
 </div>
 
 <style>
-    .pay-page { padding: 20px 24px 40px; background: #eef1f5; min-height: 80vh; }
-    .pay-card { max-width: 760px; margin: 0 auto; padding: 18px 22px 26px; background: #fff; border: 1px solid #d8dee7; border-radius: 4px; }
-    .pay-title { margin: 4px 0 8px; font-size: 17px; font-weight: 600; color: #1d2733; }
-    .pay-muted { color: #6b7686; font-size: 12.5px; margin: 6px 0; }
-    .pay-bill { border-top: 1px solid #e4e8ee; padding: 14px 0; font-size: 12.5px; }
-    .pay-bill header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; }
-    .pay-pill { padding: 1px 9px; border-radius: 9px; font-size: 11px; font-weight: 600; }
-    .pay-warn { background: #fdf0d5; color: #7a5200; }
-    .pay-stop { background: #fbe0e0; color: #8a1f1f; }
+    .pay-page { padding: var(--sp-5) var(--sp-5) 40px; background: var(--c-page); min-height: 80vh; }
+    .pay-card { max-width: 760px; margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
+    .pay-title { margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-xl); font-weight: 600; color: var(--c-text); }
+    .pay-muted { color: var(--c-text-muted); font-size: var(--fs-md); margin: var(--sp-2) 0; }
+    .pay-bill { border-top: 1px solid var(--c-border-soft); padding: var(--sp-4) 0; font-size: var(--fs-md); }
+    .pay-bill header { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-2); font-size: var(--fs-md); }
+    .pay-pill { padding: 1px var(--sp-2); border-radius: 9px; font-size: var(--fs-sm); font-weight: 600; }
+    .pay-warn { background: var(--c-warn-bg); color: #7a5200; }
+    .pay-stop { background: #fbe0e0; color: var(--c-danger); }
     .pay-amounts { border-collapse: collapse; min-width: 260px; }
-    .pay-amounts td { padding: 3px 18px 3px 0; }
+    .pay-amounts td { padding: var(--sp-1) var(--sp-4) var(--sp-1) 0; }
     .pay-amounts .num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
-    .pay-total td { border-top: 1px solid #d8dee7; font-weight: 600; }
-    .pay-sub { margin: 14px 0 6px; font-size: 12.5px; font-weight: 600; color: #1d2733; }
-    .pay-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 14px; margin-bottom: 8px; }
-    .pay-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: #3a4553; }
+    .pay-total td { border-top: 1px solid var(--c-border); font-weight: 600; }
+    .pay-sub { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-md); font-weight: 600; color: var(--c-text); }
+    .pay-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-2); }
+    .pay-form label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .pay-wide { grid-column: 1 / -1; }
-    .pay-btn { display: inline-block; padding: 6px 16px; font-size: 12px; font-weight: 600; color: #1d2733; background: #fff; border: 1px solid #b8c1cd; border-radius: 3px; cursor: pointer; text-decoration: none; }
-    .pay-btn:hover { background: #eef1f5; }
-    .pay-btn:focus-visible { outline: 2px solid #1d2733; outline-offset: 2px; }
-    .pay-primary { color: #fff; background: #1f3a5f; border-color: #1f3a5f; }
-    .pay-primary:hover { background: #172c48; }
-    .pay-ok { margin-left: 10px; color: #1d6b2c; font-weight: 600; }
-    .pay-claimed { background: #e8f1fb; border: 1px solid #b9d3ee; padding: 8px 10px; border-radius: 3px; color: #1f3a5f; }
-    .pay-where { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
-    .pay-where dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
-    .pay-where dt { color: #6b7686; }
+    .pay-btn { display: inline-block; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-md); font-weight: 600; color: var(--c-text); background: #fff; border: 1px solid #b8c1cd; border-radius: 3px; cursor: pointer; text-decoration: none; }
+    .pay-btn:hover { background: var(--c-page); }
+    .pay-btn:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+    .pay-primary { color: #fff; background: var(--c-accent); border-color: var(--c-accent); }
+    .pay-primary:hover { background: var(--c-accent-hover); }
+    .pay-ok { margin-left: var(--sp-3); color: var(--c-ok); font-weight: 600; }
+    .pay-claimed { background: #e8f1fb; border: 1px solid #b9d3ee; padding: var(--sp-2) var(--sp-3); border-radius: 3px; color: var(--c-accent); }
+    .pay-where { display: flex; gap: var(--sp-5); align-items: flex-start; flex-wrap: wrap; }
+    .pay-where dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-4); margin: 0; }
+    .pay-where dt { color: var(--c-text-muted); }
     .pay-where dd { margin: 0; }
-    .pay-qr { border: 1px solid #d8dee7; border-radius: 4px; object-fit: contain; background: #fff; }
-    .pay-qr-panel { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 4px 0 14px; padding: 16px; background: #f6f8fb; border: 1px solid #d8dee7; border-radius: 4px; }
-    .pay-qr-big { background: #fff; padding: 8px; border: 1px solid #b8c1cd; border-radius: 4px; max-width: 100%; height: auto; }
-    .pay-qr-steps { flex: 1; min-width: 240px; color: #1d2733; }
-    .pay-qr-amount { margin: 0 0 6px; font-size: 22px; font-weight: 700; color: #1d2733; }
-    .pay-qr-steps ol { margin: 0 0 8px; padding-left: 18px; line-height: 1.6; font-size: 13px; }
-    .pay-qr-steps a { color: #1f3a5f; font-weight: 600; }
-    code { font-size: 12px; background: #f4f6f9; padding: 1px 5px; border-radius: 3px; word-break: break-all; }
+    .pay-qr { border: 1px solid var(--c-border); border-radius: 4px; object-fit: contain; background: #fff; }
+    .pay-qr-panel { display: flex; gap: var(--sp-5); align-items: center; flex-wrap: wrap; margin: var(--sp-1) 0 var(--sp-4); padding: var(--sp-4); background: #f6f8fb; border: 1px solid var(--c-border); border-radius: 4px; }
+    .pay-qr-big { background: #fff; padding: var(--sp-2); border: 1px solid #b8c1cd; border-radius: 4px; max-width: 100%; height: auto; }
+    .pay-qr-steps { flex: 1; min-width: 240px; color: var(--c-text); }
+    .pay-qr-amount { margin: 0 0 var(--sp-2); font-size: var(--fs-2xl); font-weight: 700; color: var(--c-text); }
+    .pay-qr-steps ol { margin: 0 0 var(--sp-2); padding-left: var(--sp-4); line-height: 1.6; font-size: var(--fs-md); }
+    .pay-qr-steps a { color: var(--c-accent); font-weight: 600; }
+    code { font-size: var(--fs-md); background: #f4f6f9; padding: 1px var(--sp-1); border-radius: 3px; word-break: break-all; }
 </style>
 
 @code {
@@ -221,5 +221,5 @@
         await LoadAsync();
     }
 
-    private static string Money(decimal amount) => "₹" + amount.ToString("N2", Ci);
+    private static string Money(decimal amount) => Fmt.Money(amount);
 }

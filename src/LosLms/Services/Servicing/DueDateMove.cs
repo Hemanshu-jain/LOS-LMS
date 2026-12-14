@@ -55,7 +55,7 @@ public static class DueDateMove
         var (from, to) = Window(account.Instalments, i, today);
         if (on < from || on > to || on == i.DueDate)
         {
-            return from > to ? $"EMI {i.No} has no date left to move to." : $"Pick a different date from {from:d MMM yyyy} to {to:d MMM yyyy}.";
+            return from > to ? $"EMI {i.No} has no date left to move to." : $"Pick a different date from {from.ToDmy()} to {to.ToDmy()}.";
         }
 
         if (await db.Presentations.AnyAsync(p => p.InstalmentId == i.Id && (p.Status == "Created" || p.Status == "Sent" || p.Status == "InProgress")))
@@ -156,6 +156,6 @@ public static class DueDateMove
         i!.OriginalDueDate ??= i.DueDate;
         i.DueDate = on;
         await db.SaveChangesAsync();
-        return (true, $"Approved. EMI {i.No} is now due {on:d MMM yyyy}.");
+        return (true, $"Approved. EMI {i.No} is now due {on.ToDmy()}.");
     }
 }

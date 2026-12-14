@@ -76,7 +76,7 @@
             {
                 <div class="dg-row">
                     <span>Aadhaar masking</span>
-                    <span class="dg-muted">@(Lock("AADHAAR_MASK") is { HasResult: true } m ? "Done" + (m.VerifiedOn is { } on ? " on " + on.ToLocalTime().ToString("d MMM yyyy") : "") : "Runs when the Aadhaar scan is uploaded")</span>
+                    <span class="dg-muted">@(Lock("AADHAAR_MASK") is { HasResult: true } m ? "Done" + (m.VerifiedOn is { } on ? " on " + on.ToLocalTime().ToDmy() : "") : "Runs when the Aadhaar scan is uploaded")</span>
                     <RecheckControl CompanyId="CompanyId" ApplicationId="@ApplicationId" PartyId="PartyId" Subject="AADHAAR_MASK" OnGranted="OnParametersSetAsync" />
                 </div>
             }
@@ -156,7 +156,7 @@
         {
             @if (r.Offer is { } o)
             {
-                <span class="dg-muted">Verified on @o.VerifiedAt.ToLocalTime().ToString("d MMM yyyy") from @o.ApplicationId</span>
+                <span class="dg-muted">Verified on @o.VerifiedAt.ToLocalTime().ToDmy() from @o.ApplicationId</span>
                 <button type="button" class="verify-button" @onclick="() => UseEarlierAsync(subject)">Use this</button>
             }
             else if (r.Note is not null)

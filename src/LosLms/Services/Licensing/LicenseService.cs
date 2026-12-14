@@ -110,7 +110,7 @@ public sealed class LicenseService : IDisposable
             Persist();
         }
 
-        return (true, $"Renewed — active until {lic.ExpiresUtc.ToLocalTime():d MMM yyyy}.");
+        return (true, $"Renewed — active until {lic.ExpiresUtc.ToLocalTime().ToDmy()}.");
     }
 
     private DateTimeOffset EffectiveNow()

@@ -5,7 +5,7 @@
 
 .viability-layout {
     display: flex;
-    gap: 14px;
+    gap: var(--sp-4);
     align-items: stretch;
     flex-wrap: wrap;
 }
@@ -15,15 +15,13 @@
     min-width: 220px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--sp-2);
 }
 
 .viability-caption {
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #7d7d7d;
+    color: var(--c-text-2);
 }
 
 .viability-table {
@@ -33,23 +31,21 @@
 
 .viability-table th {
     text-align: left;
-    padding: 6px 8px;
-    font-size: 9.5px;
+    padding: var(--sp-2) var(--sp-2);
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: #8d8d8d;
-    border-bottom: 1px solid #d4d4d4;
+    color: var(--c-text-muted);
+    border-bottom: 1px solid var(--c-border);
 }
 
 .viability-table td {
-    padding: 6px 8px;
-    font-size: 11.5px;
-    color: #3b4453;
+    padding: var(--sp-2) var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--c-text-2);
 }
 
 .viability-table tbody tr {
-    border-bottom: 1px solid #eceef1;
+    border-bottom: 1px solid var(--c-border-soft);
 }
 
 .align-right {
@@ -57,53 +53,47 @@
 }
 
 .amount-input {
-    height: 26px;
+    height: var(--control-h);
     width: 100px;
     text-align: right;
-    border: 1px solid #d8dbe1;
+    border: 1px solid var(--c-border);
     border-radius: 0;
-    font-size: 11.5px;
-    padding: 0 6px;
+    font-size: var(--fs-sm);
+    padding: 0 var(--sp-2);
     font-family: inherit;
-    color: #1a1f29;
+    color: var(--c-text);
 }
 
-.amount-input:focus-visible {
-    outline: 2px solid #1f3a5f;
-    outline-offset: -2px;
-}
 
 .total-row {
     border-bottom: none;
 }
 
 .total-row td {
-    padding: 7px 8px;
-    font-size: 11.5px;
+    padding: var(--sp-2) var(--sp-2);
+    font-size: var(--fs-sm);
     font-weight: 600;
-    color: #1a1f29;
+    color: var(--c-text);
 }
 
 /* ---------- Free cash flow card ---------- */
 .fcf-card {
     flex: 0 0 210px;
-    padding: 11px;
+    padding: var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--sp-2);
 }
 
 .fcf-label {
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
 }
 
 .fcf-value {
-    font-size: 20px;
+    font-size: var(--fs-2xl);
     font-weight: 700;
-    color: #1a1f29;
+    color: var(--c-text);
 }
 
 .fcf-divider {
@@ -112,9 +102,9 @@
 }
 
 .fcf-detail {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     line-height: 1.4;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
 .fcf-foir {
@@ -124,31 +114,31 @@
 /* FOIR risk bands. Thresholds live in the component as named constants and are placeholder
    industry norms, not confirmed client policy. */
 .fcf-healthy {
-    border: 1px solid #1f5c2a;
-    background: #d9ecd7;
+    border: 1px solid var(--c-ok);
+    background: var(--c-ok-bg);
 }
 
 .fcf-healthy .fcf-label,
 .fcf-healthy .fcf-foir {
-    color: #1f5c2a;
+    color: var(--c-ok);
 }
 
 .fcf-caution {
-    border: 1px solid #7a4b06;
-    background: #fbe8c9;
+    border: 1px solid var(--c-warn);
+    background: var(--c-warn-bg);
 }
 
 .fcf-caution .fcf-label,
 .fcf-caution .fcf-foir {
-    color: #7a4b06;
+    color: var(--c-warn);
 }
 
 .fcf-risk {
-    border: 1px solid #8a1f1f;
-    background: #f8d7d7;
+    border: 1px solid var(--c-danger);
+    background: var(--c-danger-bg);
 }
 
 .fcf-risk .fcf-label,
 .fcf-risk .fcf-foir {
-    color: #8a1f1f;
+    color: var(--c-danger);
 }

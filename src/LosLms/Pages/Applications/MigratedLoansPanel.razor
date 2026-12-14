@@ -12,7 +12,7 @@
 @* The "Migrated data" tab — bulk import of the client's back-book from their previous system, kept
    separate from applications originated here. Self-contained: loads, imports and lists on its own. *@
 
-<p class="setup-note" style="margin-top:4px;">
+<p class="setup-note" style="margin-top: var(--sp-1);">
     Loan records brought over from your previous system, kept separate from the applications you create
     here — a searchable home for your existing book. These are reference records only; they do not enter
     the 8-stage origination flow. Download the template, fill it with your old loans, and upload it below.
@@ -26,7 +26,7 @@
     </label>
     @if (_migrated.Count > 0)
     {
-        <span class="setup-note" style="margin:0;">@_migrated.Count record@(_migrated.Count == 1 ? "" : "s") imported</span>
+        <span class="setup-note" style="margin: 0;">@_migrated.Count record@(_migrated.Count == 1 ? "" : "s") imported</span>
     }
 </div>
 
@@ -76,7 +76,7 @@ else
                         <td class="align-right">@Money(m.SanctionedAmount)</td>
                         <td class="align-right">@Money(m.OutstandingAmount)</td>
                         <td>@(m.Status ?? "—")</td>
-                        <td>@(m.DisbursedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</td>
+                        <td>@(m.DisbursedOn?.ToDmy() ?? "—")</td>
                         <td>@(m.Branch ?? "—")</td>
                         <td class="align-right">
                             <button type="button" class="row-action is-danger" @onclick="() => RemoveAsync(m)">Remove</button>
@@ -113,7 +113,7 @@ else
     }
 
     private static string Money(decimal? amount) =>
-        amount is { } a ? "₹" + a.ToString("N0", CultureInfo.InvariantCulture) : "—";
+        amount is { } a ? Fmt.Money(a) : "—";
 
     private async Task DownloadTemplateAsync()
     {

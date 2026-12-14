@@ -6,28 +6,26 @@
 .summary-rail {
     width: 100%;
     border: 1px solid #d0d0d0;
-    background: #fafafa;
+    background: var(--c-surface-alt);
 }
 
 .summary-header {
-    padding: 8px 11px;
+    padding: var(--sp-2) var(--sp-3);
     border-bottom: 1px solid #d0d0d0;
-    background: #efefef;
+    background: var(--c-fill);
 }
 
 .summary-header-label {
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
     color: #5c5c5c;
 }
 
 .summary-body {
-    padding: 11px;
+    padding: var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: var(--sp-2);
 }
 
 .summary-row {
@@ -37,22 +35,20 @@
 }
 
 .summary-label {
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: #8d8d8d;
+    color: var(--c-text-muted);
 }
 
 .summary-value {
-    font-size: 11.5px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: #333;
     word-break: break-word;
 }
 
 .summary-value.is-big {
-    font-size: 15px;
+    font-size: var(--fs-lg);
     font-weight: 600;
 }
 
@@ -63,7 +59,7 @@
 
 .summary-split {
     display: flex;
-    gap: 10px;
+    gap: var(--sp-3);
 }
 
 .summary-split > .summary-row {
@@ -73,18 +69,18 @@
 .quick-actions {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: var(--sp-1);
 }
 
 .quick-action {
-    height: 26px;
-    border: 1px solid #c4c4c4;
-    background: #f1f1f1;
+    height: var(--control-h);
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-fill);
     border-radius: 0;
     display: flex;
     align-items: center;
-    padding: 0 9px;
-    font-size: 10.5px;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: #555;
     text-align: left;
@@ -93,15 +89,15 @@
 }
 
 .quick-action:hover {
-    background: #e6e6e6;
+    background: var(--c-fill-hover);
 }
 
 .inline-notice {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     line-height: 1.4;
-    color: #7a4b06;
-    background: #fbe8c9;
+    color: var(--c-warn);
+    background: var(--c-warn-bg);
     border: 1px solid #e0c48d;
-    padding: 5px 7px;
+    padding: var(--sp-1) var(--sp-2);
 }

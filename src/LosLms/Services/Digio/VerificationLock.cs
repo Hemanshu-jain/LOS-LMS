@@ -11,7 +11,7 @@ public sealed record LockStatus(bool HasResult, DateTime? VerifiedOn, bool Grant
 
     /// <summary>"Verified on 29 Oct 2026" when locked (or "Checked on ..." when the verdict was a mismatch: it was not verified), else null (the button's disabled reason).</summary>
     public string? Reason => Locked
-        ? (Verdict is "Mismatch" or "Failed" or "AcceptedMismatch" ? "Checked on " : "Verified on ") + (VerifiedOn is { } d ? d.ToLocalTime().ToString("d MMM yyyy") : "an earlier date")
+        ? (Verdict is "Mismatch" or "Failed" or "AcceptedMismatch" ? "Checked on " : "Verified on ") + (VerifiedOn is { } d ? d.ToLocalTime().ToDmy() : "an earlier date")
         : null;
 
     public static readonly LockStatus Open = new(false, null, false);

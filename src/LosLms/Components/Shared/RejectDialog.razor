@@ -5,14 +5,13 @@
 
 <div class="reject-backdrop" @onclick="OnCancel">
     <div class="reject-panel" role="alertdialog" aria-modal="true" aria-labelledby="reject-title"
-         tabindex="-1" @ref="_panel"
-         @onclick:stopPropagation="true"
-         @onkeydown="HandleKeyDown">
+         tabindex="-1"
+         @onclick:stopPropagation="true">
 
         <div class="reject-title" id="reject-title">Reject this application?</div>
 
         <label class="reject-label" for="reject-category">Rejection category (for CIBIL)</label>
-        <select id="reject-category" class="reject-input" @bind="_category">
+        <select id="reject-category" data-autofocus class="reject-input" @bind="_category">
             <option value="">— Select a category —</option>
             @foreach (var c in RejectionCategories.All) { <option value="@c">@c</option> }
         </select>
@@ -23,7 +22,7 @@
                   @bind="_reason" @bind:event="oninput"></textarea>
 
         <div class="reject-actions">
-            <button type="button" class="reject-cancel" @onclick="OnCancel">Cancel</button>
+            <button type="button" class="reject-cancel" data-esc @onclick="OnCancel">Cancel</button>
             <button type="button" class="reject-ok"
                     disabled="@ConfirmDisabled"
                     @onclick="ConfirmAsync">Reject application</button>
@@ -40,21 +39,10 @@
 
     [Parameter] public EventCallback OnCancel { get; set; }
 
-    private ElementReference _panel;
-    private bool _shouldFocus = true;
     private string _reason = string.Empty;
     private string _category = string.Empty;
 
     private bool ConfirmDisabled => string.IsNullOrWhiteSpace(_reason);
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_shouldFocus)
-        {
-            _shouldFocus = false;
-            await _panel.FocusAsync();
-        }
-    }
 
     private async Task ConfirmAsync()
     {
@@ -66,15 +54,5 @@
         }
 
         await OnConfirm.InvokeAsync(new Result(_reason.Trim(), string.IsNullOrWhiteSpace(_category) ? null : _category));
-    }
-
-    private async Task HandleKeyDown(KeyboardEventArgs e)
-    {
-        // Escape cancels — never confirms. Enter is deliberately not bound: rejecting is
-        // irreversible and should take a real click.
-        if (e.Key == "Escape")
-        {
-            await OnCancel.InvokeAsync();
-        }
     }
 }

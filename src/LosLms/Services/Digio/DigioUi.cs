@@ -100,7 +100,7 @@ public static class DigioUi
     private static BadgeInfo Info(BadgeState state, string label, string css, bool sandbox, bool passes, string? tooltip) =>
         new(state, label, css, sandbox, passes, string.IsNullOrWhiteSpace(tooltip) ? null : tooltip.Trim());
 
-    private static string When(string what, DateTime utc) => $"{what} {utc.ToLocalTime():d MMM HH:mm}";
+    private static string When(string what, DateTime utc) => $"{what} {utc.ToLocalTime().ToDmyHm()}";
 }
 
 /// <summary>

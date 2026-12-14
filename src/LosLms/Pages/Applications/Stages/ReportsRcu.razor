@@ -61,7 +61,7 @@ else
 
                 <div class="stage-main">
                     <div class="stage-title">
-                        <span class="stage-title-text">STAGE 5 — REPORTS (RCU)</span>
+                        <span class="stage-title-text">Reports (RCU)</span>
                         <span class="stage-title-of">Stage 5 of 8</span>
                     </div>
 
@@ -216,7 +216,7 @@ else
                                                     <td>
                                                         @if (!_isAdmin)
                                                         {
-                                                            <span>@(outcome.VerifiedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")</span>
+                                                            <span>@(outcome.VerifiedOn?.ToDmy() ?? "—")</span>
                                                         }
                                                         else if (isPending)
                                                         {
@@ -287,7 +287,7 @@ else
                                         <div class="report-current">
                                             <div class="report-file">@Path.GetFileName(current.FilePath)</div>
                                             <div class="report-date">
-                                                Uploaded @(current.UploadedAt?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—")
+                                                Uploaded @(current.UploadedAt?.ToLocalTime().ToDmy() ?? "—")
                                             </div>
                                         </div>
                                         <button type="button" class="report-view"
@@ -327,7 +327,7 @@ else
                                                         <span class="history-awaiting">Awaiting upload</span>
                                                     }
                                                     <span class="history-date">
-                                                        · @report.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                                        · @report.CreatedAt.ToLocalTime().ToDmy()
                                                     </span>
                                                     @if (!string.IsNullOrWhiteSpace(report.Note))
                                                     {
@@ -676,7 +676,7 @@ else
         var summary = string.Join("; ", VisiblePartyKeys.Select(k => $"{PartyName(k)}: {(string.IsNullOrWhiteSpace(_outcomes[k].Remarks) ? "no remarks" : _outcomes[k].Remarks!.Trim())}"));
         var raised = await GateCheckService.RaiseRequestAsync(
             db, AdminNotifier, ApplicationId, AdminRequest.RcuReview, Tenant.UserId,
-            $"RCU verified by {OfficerName(Tenant.UserId) ?? "an officer"} on {today:dd MMM yyyy}. {summary}");
+            $"RCU verified by {OfficerName(Tenant.UserId) ?? "an officer"} on {today.ToDmy()}. {summary}");
 
         _rcuPending = true;
         await ShowToastAsync(raised ? "Sent for approval" : "Already waiting for an Admin");

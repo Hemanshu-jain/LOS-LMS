@@ -11,19 +11,19 @@
     align-items: center;
     justify-content: center;
     z-index: 70;
-    padding: 24px;
+    padding: var(--sp-5);
 }
 
 .reject-panel {
     width: 420px;
     max-width: 100%;
     background: #fff;
-    border: 1px solid #d8dbe1;
-    padding: 18px;
+    border: 1px solid var(--c-border);
+    padding: var(--sp-4);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    font-family: 'IBM Plex Sans', Arial, sans-serif;
+    gap: var(--sp-3);
+    font-family: var(--font);
 }
 
 .reject-panel:focus {
@@ -31,71 +31,61 @@
 }
 
 .reject-title {
-    font-size: 12px;
+    font-size: var(--fs-md);
     font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #8a1f1f;
+    color: var(--c-danger);
 }
 
 .reject-label {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #7d7d7d;
+    color: var(--c-text-2);
 }
 
 .reject-input {
-    border: 1px solid #d8dbe1;
-    background: #fafbfc;
-    padding: 7px 8px;
-    font-size: 12px;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface-alt);
+    padding: var(--sp-2) var(--sp-2);
+    font-size: var(--fs-md);
     line-height: 1.5;
-    color: #1a1f29;
+    color: var(--c-text);
     resize: vertical;
     font-family: inherit;
     border-radius: 0;
 }
 
-.reject-input:focus-visible {
-    outline: 2px solid #1f3a5f;
-    outline-offset: -2px;
-}
 
 .reject-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
-    margin-top: 4px;
+    gap: var(--sp-2);
+    margin-top: var(--sp-1);
 }
 
 .reject-cancel,
 .reject-ok {
-    height: 28px;
-    padding: 0 12px;
-    font-size: 11px;
+    height: var(--control-h);
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-sm);
     font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
     cursor: pointer;
     border-radius: 0;
     font-family: inherit;
 }
 
 .reject-cancel {
-    border: 1px solid #b9bfc9;
-    background: #ebebeb;
-    color: #3d3d3d;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-fill);
+    color: var(--c-text-2);
 }
 
 .reject-cancel:hover {
-    background: #e0e0e0;
+    background: var(--c-fill-hover);
 }
 
 .reject-ok {
-    border: 1px solid #8a1f1f;
-    background: #8a1f1f;
+    border: 1px solid var(--c-danger);
+    background: var(--c-danger);
     color: #fff;
 }
 

@@ -309,17 +309,17 @@ public static class ReceiptService
             page.Header().Column(h =>
             {
                 h.Item().Text(string.IsNullOrWhiteSpace(company) ? "Payment receipt" : company.Trim()).FontSize(15).Bold();
-                h.Item().Text("PAYMENT RECEIPT").FontSize(9).FontColor("#5b6472");
+                h.Item().Text("Payment receipt").FontSize(9).FontColor("#5b6472");
                 h.Item().PaddingTop(6).LineHorizontal(1);
             });
             page.Content().PaddingTop(12).Column(c =>
             {
                 c.Spacing(6);
                 c.Item().Text($"Receipt no.: {r.ReceiptNo}");
-                c.Item().Text($"Date: {r.ReceivedOn:dd MMM yyyy}");
+                c.Item().Text($"Date: {r.ReceivedOn.ToDmy()}");
                 c.Item().Text($"Received from: {customer ?? "the borrower"}");
                 c.Item().Text($"Loan account: {loanAccountNo}" + (instalmentNo is { } n ? $"   ·   EMI no. {n}" : ""));
-                c.Item().Text($"Amount: Rs {r.Amount:N2}").Bold();
+                c.Item().Text($"Amount: {Fmt.Money(r.Amount)}").Bold();
                 c.Item().Text($"Mode: {r.Source}" + (string.IsNullOrWhiteSpace(r.Reference) ? "" : $"   ·   Ref: {r.Reference}"));
             });
             page.Footer().AlignCenter().Text("System-generated receipt.").FontSize(8).FontColor("#93999a");

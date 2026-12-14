@@ -5,15 +5,15 @@
 }
 
 .stage-page {
-    font-family: 'IBM Plex Sans', Arial, sans-serif;
-    font-size: 12px;
-    color: #1a1f29;
-    background: #f4f5f7;
+    font-family: var(--font);
+    font-size: var(--fs-md);
+    color: var(--c-text);
+    background: var(--c-page);
     min-height: 100vh;
 }
 
 .stage-card {
-    border: 1px solid #d8dbe1;
+    border: 1px solid var(--c-border);
     background: #fff;
 }
 
@@ -27,47 +27,47 @@
 /* ---------- Loading / not found ---------- */
 .loading-note {
     margin: 0;
-    padding: 40px 16px;
+    padding: 40px var(--sp-4);
     text-align: center;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
 .not-found {
     margin: 0 auto;
     max-width: 520px;
-    padding: 48px 20px;
+    padding: 48px var(--sp-5);
     text-align: center;
 }
 
 .not-found-title {
-    margin: 0 0 10px;
-    font-size: 18px;
+    margin: 0 0 var(--sp-3);
+    font-size: var(--fs-xl);
     font-weight: 700;
 }
 
 .not-found-body {
-    margin: 0 0 18px;
-    font-size: 12.5px;
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-md);
     line-height: 1.6;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
 .not-found-action {
-    height: 30px;
-    border: 1px solid #16304f;
-    background: #1f3a5f;
+    height: var(--control-h);
+    border: 1px solid var(--c-accent-hover);
+    background: var(--c-accent);
     color: #fff;
-    padding: 0 14px;
-    font-size: 12px;
+    padding: 0 var(--sp-4);
+    font-size: var(--fs-md);
     font-weight: 500;
     cursor: pointer;
 }
 
 /* ---------- Shell ---------- */
 .stepper-band {
-    padding: 12px 14px;
-    border-bottom: 1px solid #dcdcdc;
-    background: #fbfbfb;
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-surface-alt);
 }
 
 .stage-body {
@@ -79,130 +79,110 @@
 .stage-rail {
     width: 230px;
     flex: none;
-    padding: 14px;
-    border-right: 1px solid #dcdcdc;
-    background: #f7f7f7;
+    padding: var(--sp-4);
+    border-right: 1px solid var(--c-border);
+    background: var(--c-surface-alt);
 }
 
 .stage-main {
     flex: 1;
     min-width: 280px;
-    padding: 16px;
+    padding: var(--sp-4);
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: var(--sp-4);
 }
 
 .stage-title {
     display: flex;
     align-items: baseline;
-    gap: 12px;
-    border-bottom: 2px solid #1a1f29;
-    padding-bottom: 7px;
+    gap: var(--sp-3);
+    border-bottom: 2px solid var(--c-text);
+    padding-bottom: var(--sp-2);
     flex-wrap: wrap;
 }
 
 .stage-title-number {
-    font-size: 13px;
+    font-size: var(--fs-md);
     font-weight: 700;
-    letter-spacing: .08em;
 }
 
 .stage-title-text {
-    font-size: 16px;
+    font-size: var(--fs-lg);
     font-weight: 700;
 }
 
 .stage-title-of {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 500;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: #93999a;
+    color: var(--c-text-muted);
 }
 
 /* ---------- Tabs ---------- */
 .bf-tabs {
     display: flex;
     align-items: flex-end;
-    border-bottom: 1px solid #c2c2c2;
+    border-bottom: 1px solid var(--c-border-strong);
     width: 100%;
 }
 
 .bf-tab {
-    padding: 8px 13px;
-    border: 1px solid #dcdcdc;
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--c-border);
     border-bottom: none;
-    background: #f4f4f4;
-    font-size: 11.5px;
+    background: var(--c-surface-alt);
+    font-size: var(--fs-sm);
     font-weight: 500;
-    color: #8b8b8b;
+    color: var(--c-text-muted);
     white-space: nowrap;
     cursor: pointer;
 }
 
 .bf-tab:hover {
-    color: #4d4d4d;
+    color: var(--c-text-2);
 }
 
 .bf-tab.is-active {
-    border: 1px solid #9e9e9e;
+    border: 1px solid var(--c-border-strong);
     border-bottom: 1px solid #fff;
     background: #fff;
     margin-bottom: -1px;
     font-weight: 700;
-    color: #1c1c1c;
+    color: var(--c-text);
 }
 
 /* ---------- Fields ---------- */
 .field-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px 14px;
+    gap: var(--sp-3) var(--sp-4);
     width: 100%;
 }
 
-.field-input {
-    height: 29px;
-    border: 1px solid #d8dbe1;
-    font-size: 12px;
-    background: #fafbfc;
-    padding: 0 8px;
-    width: 100%;
-    color: #1a1f29;
-}
 
-select.field-input {
-    padding: 0 6px;
-}
-
-.field-input:focus-visible {
-    outline: 2px solid #1f3a5f;
-    outline-offset: -2px;
-}
 
 .field-caption {
-    font-size: 9.5px;
-    color: #93999a;
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
     font-style: italic;
 }
 
 /* Auto-detected bank name — read-only, visually distinct from an editable field. */
 .resolved-bank {
     height: 29px;
-    border: 1px solid #1f5c2a;
-    background: #d9ecd7;
+    border: 1px solid var(--c-ok);
+    background: var(--c-ok-bg);
     display: flex;
     align-items: center;
-    padding: 0 8px;
-    font-size: 12px;
-    color: #1f5c2a;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-md);
+    color: var(--c-ok);
 }
 
 /* ---------- Bank layout / penny drop ---------- */
 .bank-layout {
     display: flex;
-    gap: 14px;
+    gap: var(--sp-4);
     align-items: flex-start;
     flex-wrap: wrap;
 }
@@ -215,35 +195,33 @@ select.field-input {
 .pennydrop-card {
     flex: 0 0 250px;
     border: 1px solid #b6b6b6;
-    background: #efefef;
-    padding: 10px;
+    background: var(--c-fill);
+    padding: var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--sp-2);
 }
 
 .pennydrop-label {
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #6f6f6f;
+    color: var(--c-text-muted);
 }
 
 .pennydrop-value {
-    font-size: 12px;
+    font-size: var(--fs-md);
     font-weight: 600;
-    color: #5b6472;
+    color: var(--c-text-muted);
     line-height: 1.35;
 }
 
 .pennydrop-value.is-unavailable {
-    color: #7a4b06;
+    color: var(--c-warn);
 }
 
 .pennydrop-note {
-    font-size: 10px;
-    color: #8a8a8a;
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
 }
 
 .pennydrop-note.is-muted {
@@ -251,35 +229,33 @@ select.field-input {
 }
 
 .pennydrop-button {
-    height: 26px;
-    border: 1px solid #9e9e9e;
-    background: #ebebeb;
-    font-size: 10px;
+    height: var(--control-h);
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-fill);
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: #3d3d3d;
+    color: var(--c-text-2);
     cursor: pointer;
     margin-top: 2px;
 }
 
 .pennydrop-button:hover {
-    background: #e0e0e0;
+    background: var(--c-fill-hover);
 }
 
 /* ---------- Statements ---------- */
 .small-button {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    color: #3d3d3d;
-    background: #ebebeb;
-    border: 1px solid #9e9e9e;
-    padding: 4px 9px;
+    color: var(--c-text-2);
+    background: var(--c-fill);
+    border: 1px solid var(--c-border-strong);
+    padding: var(--sp-1) var(--sp-2);
     cursor: pointer;
 }
 
 .small-button:hover:not(:disabled) {
-    background: #e0e0e0;
+    background: var(--c-fill-hover);
 }
 
 .small-button:disabled {
@@ -288,23 +264,23 @@ select.field-input {
 }
 
 .small-button.is-primary {
-    border-color: #16304f;
-    background: #1f3a5f;
-    color: #fff;
+    border-color: var(--c-accent);
+    background: #fff;
+    color: var(--c-accent);
 }
 
 .small-button.is-primary:hover:not(:disabled) {
-    background: #16304f;
+    background: var(--c-fill-hover);
 }
 
 .add-statement {
     display: flex;
-    gap: 8px;
+    gap: var(--sp-2);
     align-items: center;
     flex-wrap: wrap;
-    padding-bottom: 11px;
-    margin-bottom: 11px;
-    border-bottom: 1px solid #eceef1;
+    padding-bottom: var(--sp-3);
+    margin-bottom: var(--sp-3);
+    border-bottom: 1px solid var(--c-border-soft);
 }
 
 .add-period {
@@ -315,25 +291,25 @@ select.field-input {
 .upload-target {
     min-height: 29px;
     flex: 1 1 200px;
-    border: 1px dashed #bdbdbd;
-    background: #f7f7f7;
+    border: 1px dashed var(--c-border-strong);
+    background: var(--c-surface-alt);
     display: flex;
     align-items: center;
-    padding: 0 10px;
-    font-size: 10.5px;
-    color: #8d8d8d;
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
     cursor: pointer;
     word-break: break-all;
 }
 
 .upload-target:hover {
-    background: #efefef;
+    background: var(--c-fill);
 }
 
 .upload-target.is-filled {
     border: 1px solid #8fae8c;
     background: #eef6ed;
-    color: #1f5c2a;
+    color: var(--c-ok);
 }
 
 /* InputFile renders its own <input type="file"> inside a child component, so only ::deep reaches
@@ -363,43 +339,41 @@ select.field-input {
 
 .statements-table th {
     text-align: left;
-    padding: 7px 8px;
-    font-size: 9.5px;
+    padding: var(--sp-2) var(--sp-2);
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: #8d8d8d;
-    border-bottom: 1px solid #d4d4d4;
+    color: var(--c-text-muted);
+    border-bottom: 1px solid var(--c-border);
 }
 
 .statements-table td {
-    padding: 7px 8px;
-    font-size: 11.5px;
-    border-bottom: 1px solid #eceef1;
+    padding: var(--sp-2) var(--sp-2);
+    font-size: var(--fs-sm);
+    border-bottom: 1px solid var(--c-border-soft);
 }
 
 .cell-file {
-    color: #1f3a5f;
+    color: var(--c-accent);
     word-break: break-all;
 }
 
 .cell-muted {
-    color: #5b6472;
+    color: var(--c-text-muted);
     white-space: nowrap;
 }
 
 .chip {
     display: inline-block;
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 500;
-    padding: 2px 7px;
-    background: #eceef1;
-    color: #5b6472;
+    padding: 2px var(--sp-2);
+    background: var(--c-page);
+    color: var(--c-text-muted);
 }
 
 .remove-link {
-    font-size: 10.5px;
-    color: #8a1f1f;
+    font-size: var(--fs-xs);
+    color: var(--c-danger);
     background: none;
     border: none;
     cursor: pointer;
@@ -411,21 +385,21 @@ select.field-input {
 }
 
 .empty-row {
-    padding: 24px 8px;
+    padding: var(--sp-5) var(--sp-2);
     text-align: center;
-    color: #5b6472;
+    color: var(--c-text-muted);
 }
 
 /* ---------- CAM ---------- */
 .cam-actions {
     display: flex;
-    gap: 11px;
+    gap: var(--sp-3);
     align-items: center;
 }
 
 .link-action {
-    font-size: 10px;
-    color: #6f6f6f;
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
     background: none;
     border: none;
     text-decoration: underline;
@@ -434,7 +408,7 @@ select.field-input {
 }
 
 .link-action:hover:not(:disabled) {
-    color: #1a1f29;
+    color: var(--c-text);
 }
 
 .link-action:disabled {
@@ -445,7 +419,7 @@ select.field-input {
 
 .cam-layout {
     display: flex;
-    gap: 14px;
+    gap: var(--sp-4);
     align-items: stretch;
     flex-wrap: wrap;
 }
@@ -455,15 +429,13 @@ select.field-input {
     min-width: 260px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--sp-2);
 }
 
 .section-label {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .13em;
-    text-transform: uppercase;
-    color: #4d4d4d;
+    color: var(--c-text-2);
 }
 
 .cam-table {
@@ -472,8 +444,8 @@ select.field-input {
 }
 
 .cam-table tr {
-    border-bottom: 1px solid #eceef1;
-    background: #f7f7f7;
+    border-bottom: 1px solid var(--c-border-soft);
+    background: var(--c-surface-alt);
     border-left: 3px solid transparent;
 }
 
@@ -481,13 +453,13 @@ select.field-input {
    cells an officer can actually type into. */
 .cam-table tr.is-editable {
     background: #fff;
-    border-left: 3px solid #1f3a5f;
+    border-left: 3px solid var(--c-accent);
 }
 
 .cam-table td {
-    padding: 6px 8px 6px 6px;
-    font-size: 11.5px;
-    color: #3b4453;
+    padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--c-text-2);
 }
 
 .align-right {
@@ -495,15 +467,15 @@ select.field-input {
 }
 
 .cam-value {
-    font-size: 11.5px;
+    font-size: var(--fs-sm);
     font-weight: 600;
-    color: #1a1f29;
+    color: var(--c-text);
 }
 
 .cam-extra {
-    font-size: 10px;
-    color: #8d8d8d;
-    margin-left: 4px;
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
+    margin-left: var(--sp-1);
 }
 
 .currency-input {
@@ -516,29 +488,25 @@ select.field-input {
     left: 6px;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 11px;
-    color: #93999a;
+    font-size: var(--fs-sm);
+    color: var(--c-text-muted);
     pointer-events: none;
 }
 
 .cam-input {
-    height: 26px;
+    height: var(--control-h);
     width: 110px;
     text-align: right;
-    border: 1px solid #d8dbe1;
-    font-size: 11.5px;
-    padding: 0 6px 0 16px;
-    color: #1a1f29;
+    border: 1px solid var(--c-border);
+    font-size: var(--fs-sm);
+    padding: 0 var(--sp-2) 0 var(--sp-4);
+    color: var(--c-text);
 }
 
-.cam-input:focus-visible {
-    outline: 2px solid #1f3a5f;
-    outline-offset: -2px;
-}
 
 .cam-dirty {
-    font-size: 10.5px;
-    color: #7a4b06;
+    font-size: var(--fs-xs);
+    color: var(--c-warn);
 }
 
 /* ---------- Sanction summary ---------- */
@@ -546,114 +514,110 @@ select.field-input {
     flex: 0 0 260px;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: var(--sp-2);
 }
 
 .tile-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 9px;
+    gap: var(--sp-2);
 }
 
 .tile {
     border: 1px solid #b6b6b6;
-    background: #efefef;
-    padding: 9px;
+    background: var(--c-fill);
+    padding: var(--sp-2);
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
 .tile-label {
-    font-size: 8.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #7d7d7d;
+    color: var(--c-text-2);
 }
 
 .tile-value {
-    font-size: 15px;
+    font-size: var(--fs-lg);
     font-weight: 700;
     color: #1f1f1f;
 }
 
 .recalc-button {
-    height: 26px;
-    border: 1px solid #9e9e9e;
-    background: #ebebeb;
-    color: #3d3d3d;
-    font-size: 10px;
+    height: var(--control-h);
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-fill);
+    color: var(--c-text-2);
+    font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: .07em;
-    text-transform: uppercase;
     cursor: pointer;
 }
 
 .recalc-button.is-dirty {
-    border-color: #16304f;
-    background: #1f3a5f;
-    color: #fff;
+    border-color: var(--c-accent);
+    background: #fff;
+    color: var(--c-accent);
 }
 
 /* LTV risk bands. Thresholds are named constants in the component and are placeholder industry
    norms, not confirmed client policy. "none" means not yet computed — deliberately neutral, so an
    uncomputed CAM never reads as healthy. */
-.ltv-healthy { color: #1f5c2a; }
-.ltv-caution { color: #7a4b06; }
-.ltv-risk { color: #8a1f1f; }
-.ltv-none { color: #93999a; }
+.ltv-healthy { color: var(--c-ok); }
+.ltv-caution { color: var(--c-warn); }
+.ltv-risk { color: var(--c-danger); }
+.ltv-none { color: var(--c-text-muted); }
 
 .tile-healthy {
-    border-color: #1f5c2a;
-    background: #d9ecd7;
+    border-color: var(--c-ok);
+    background: var(--c-ok-bg);
 }
 
 .tile-healthy .tile-label,
 .tile-healthy .tile-value {
-    color: #1f5c2a;
+    color: var(--c-ok);
 }
 
 .tile-caution {
-    border-color: #7a4b06;
-    background: #fbe8c9;
+    border-color: var(--c-warn);
+    background: var(--c-warn-bg);
 }
 
 .tile-caution .tile-label,
 .tile-caution .tile-value {
-    color: #7a4b06;
+    color: var(--c-warn);
 }
 
 .tile-risk {
-    border-color: #8a1f1f;
-    background: #f8d7d7;
+    border-color: var(--c-danger);
+    background: var(--c-danger-bg);
 }
 
 .tile-risk .tile-label,
 .tile-risk .tile-value {
-    color: #8a1f1f;
+    color: var(--c-danger);
 }
 
 /* ---------- Notices ---------- */
 .inline-error {
-    margin: 8px 0 0;
-    font-size: 10.5px;
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-xs);
     line-height: 1.4;
-    color: #8a1f1f;
-    background: #f8d7d7;
-    border: 1px solid #e6b3b3;
-    padding: 6px 8px;
+    color: var(--c-danger);
+    background: var(--c-danger-bg);
+    border: 1px solid var(--c-danger-border);
+    padding: var(--sp-2) var(--sp-2);
 }
 
 .toast {
     position: fixed;
     left: 50%;
-    bottom: 24px;
+    bottom: calc(var(--action-bar-h) + var(--sp-4));
     transform: translateX(-50%);
-    background: #1a1f29;
+    background: var(--c-text);
     color: #fff;
-    font-size: 12px;
-    padding: 9px 16px;
+    font-size: var(--fs-md);
+    padding: var(--sp-2) var(--sp-4);
     z-index: 80;
 }
 
@@ -663,7 +627,7 @@ select.field-input {
     height: auto;
     min-height: 29px;
     display: block;
-    padding: 6px 8px;
+    padding: var(--sp-2) var(--sp-2);
     line-height: 1.4;
 }
 
@@ -672,7 +636,7 @@ select.field-input {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 14px;
+    gap: var(--sp-3) var(--sp-4);
 }
 
 .field-wide ::deep .form-field { flex: 1 1 240px; min-width: 0; }
@@ -683,7 +647,7 @@ select.field-input {
 
 /* Honest not-configured notice for bank statement analysis. */
 .inline-notice {
-    font-size: 12px;
-    color: #7a4b06;
-    margin: 0 0 8px;
+    font-size: var(--fs-md);
+    color: var(--c-warn);
+    margin: 0 0 var(--sp-2);
 }
