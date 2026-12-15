@@ -69,6 +69,14 @@ public class Application
 
     public int? EmiDayOfMonth { get; set; }
 
+    /// <summary>
+    /// Bumped by every stage save, send-back and stage move. A stage page remembers the value it loaded and
+    /// its save is refused if the file has moved on (see <c>StageVersion</c>), so an old page can never put
+    /// stale values or an old stage back over another user's work.
+    /// </summary>
+    [ConcurrencyCheck]
+    public int Version { get; set; }
+
     /// <summary>1-8. Stage 1 is Customer Details.</summary>
     public int CurrentStage { get; set; } = 1;
 

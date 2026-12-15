@@ -1293,6 +1293,7 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     {
         StampTimestamps();
         StampTenant();
+        StageVersion.BumpOnStageMove(this);
         LoanEventCapture.AddAsync(this).GetAwaiter().GetResult();
         return base.SaveChanges();
     }
@@ -1301,6 +1302,7 @@ public class LosDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     {
         StampTimestamps();
         StampTenant();
+        StageVersion.BumpOnStageMove(this);
         await LoanEventCapture.AddAsync(this, cancellationToken);
         return await base.SaveChangesAsync(cancellationToken);
     }

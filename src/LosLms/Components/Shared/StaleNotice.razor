@@ -1,0 +1,15 @@
+@using LosLms.Services
+@inject NavigationManager Navigation
+
+@if (Show)
+{
+    <div class="stale-notice" role="alert" data-testid="stale-notice">
+        <span class="stale-notice-text">@StaleApplicationException.Text</span>
+        <button type="button" class="stale-notice-button" @onclick="() => Navigation.Refresh(forceReload: true)">Reload</button>
+    </div>
+}
+
+@code {
+    /// <summary>True once a save from this page was refused because the file changed under it.</summary>
+    [Parameter] public bool Show { get; set; }
+}

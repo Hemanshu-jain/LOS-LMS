@@ -52,6 +52,8 @@ else
 
             <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
@@ -810,7 +812,10 @@ else
         // Persist whatever the officer has typed first. This method reloads state at the end, so
         // without this an upload would silently wipe any in-progress outcome or initiation edits.
         // Same reason ConfirmResubmitAsync does it — every path that calls LoadAsync must.
-        await PersistEditsAsync(db, completeStage: false);
+        if (!await TryPersistEditsAsync(db, completeStage: false))
+        {
+            return;
+        }
 
         var current = await db.RcuReports
             .Where(r => r.ApplicationId == _application.Id)
@@ -844,7 +849,10 @@ else
 
         // Persist whatever the officer has typed first. This method reloads state at the end, so
         // without this any in-progress outcome or initiation edits would be silently discarded.
-        await PersistEditsAsync(db, completeStage: false);
+        if (!await TryPersistEditsAsync(db, completeStage: false))
+        {
+            return;
+        }
 
         var highest = await db.RcuReports
             .Where(r => r.ApplicationId == _application.Id)
@@ -892,11 +900,38 @@ else
         }
 
         await using var db = await DbFactory.CreateDbContextAsync();
-        await PersistEditsAsync(db, completeStage: true);
-        await db.SaveChangesAsync();
+        if (!await TryPersistEditsAsync(db, completeStage: true))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
 
         Navigation.NavigateTo($"/applications/{ApplicationId}/eligibility");
+    }
+
+    private bool _stale;
+
+    /// <summary>Saves the edits. False when the file changed under this page: it stops saving and shows the notice once.</summary>
+    private async Task<bool> TryPersistEditsAsync(LosDbContext db, bool completeStage)
+    {
+        if (_stale)
+        {
+            return false;
+        }
+
+        try
+        {
+            await PersistEditsAsync(db, completeStage);
+            await db.SaveChangesAsync();
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
     }
 
     /// <summary>Copies in-memory edits onto tracked entities. Caller owns SaveChangesAsync.</summary>
@@ -906,6 +941,9 @@ else
         {
             return;
         }
+
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
+        _application.Version = application.Version;
 
         var initiation = await db.RcuInitiations.FirstAsync(i => i.ApplicationId == _application.Id);
         initiation.Mode = _initiation.Mode;
@@ -943,7 +981,6 @@ else
 
         if (completeStage)
         {
-            var application = await db.Applications.FirstAsync(a => a.Id == _application.Id);
             // Never move an application backwards — see CustomerDetails for the same guard.
             application.CurrentStage = Math.Max(application.CurrentStage, 6);
         }

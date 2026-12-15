@@ -1,0 +1,35 @@
+.stale-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin: var(--sp-2) 0;
+    padding: var(--sp-3) var(--sp-4);
+    font-size: var(--fs-md);
+    background: #fff4d6;
+    border: 1px solid #f0dca8;
+    color: #6b4e00;
+}
+
+.stale-notice-text {
+    flex: 1 1 auto;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.stale-notice-button {
+    height: var(--control-h);
+    padding: 0 var(--sp-4);
+    border: 1px solid #6b4e00;
+    background: transparent;
+    color: #6b4e00;
+    font-family: inherit;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.stale-notice-button:hover {
+    background: #6b4e00;
+    color: #fff;
+}

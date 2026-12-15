@@ -87,6 +87,8 @@ else
 
             <StageStepper CurrentStep="8" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             @if (!_disbursed && _disbursement.PayoutStatus == DisbursementWorkflow.Draft)
@@ -932,12 +934,12 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(JS, () => InvokeAsync(async () =>
+            _autoSave.Start(JS, () => InvokeAsync(() => GuardStaleAsync(async () =>
             {
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
-            }), TimeSpan.FromSeconds(8));
+            })), TimeSpan.FromSeconds(8));
         }
     }
 
@@ -1393,7 +1395,10 @@ else
             DateOnly.FromDateTime(DateTime.Today), SanctionedAmount, FirstMonthEmi, SanctionedTenure);
 
         _disbursement.WelcomeLetterFilePath = await WriteWelcomeLetterAsync(bytes);
-        await SaveDisbursementAsync();
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
         await ShowToastAsync("Welcome letter generated");
     }
 
@@ -1406,7 +1411,10 @@ else
             return;
         }
 
-        await SaveDisbursementAsync();
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
 
         List<Party> parties;
         SecurityDetail? security;
@@ -1475,7 +1483,10 @@ else
 
         _disbursement.AgreementFilePath = await WriteGeneratedAsync(bytes, FriendlyName(DocumentNames.LoanAgreement));
         _disbursement.AgreementHash = DigioEsignService.Sha256(bytes);
-        await SaveDisbursementAsync();
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
         await ShowToastAsync("Agreement generated");
     }
 
@@ -1497,7 +1508,10 @@ else
 
         _disbursement.WelcomeSmsStatus = "Sent";
         _disbursement.WelcomeSmsSentAt = DateTime.UtcNow;
-        await SaveDisbursementAsync();
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
     }
 
     /// <summary>Writes generated PDF bytes to the guarded uploads folder, same shape as an upload.</summary>
@@ -1540,12 +1554,35 @@ else
     }
 
     /// <summary>Persists the disbursement row (all its fields, including the just-set path/status).</summary>
-    private async Task SaveDisbursementAsync()
+    private Task<bool> SaveDisbursementAsync() => GuardStaleAsync(async () =>
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         await PersistAsync(db);
         await db.SaveChangesAsync();
         await JS.InvokeVoidAsync("losUnsaved.clear");
+    });
+
+    private bool _stale;
+
+    /// <summary>Runs a save. False when the file changed under this page: it stops saving and shows the notice once.</summary>
+    private async Task<bool> GuardStaleAsync(Func<Task> save)
+    {
+        if (_stale)
+        {
+            return false;
+        }
+
+        try
+        {
+            await save();
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1566,7 +1603,10 @@ else
         }
 
         _activeTab = DisbursementTab;
-        await SaveDisbursementAsync();
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
         var schedule = Schedule;
         var data = new DisbursementMemoData(
             _companyName, _application.Id, _application.CustomerName, SanctionedAmount, _decision?.SanctionedRoi, SanctionedTenure,
@@ -1580,7 +1620,10 @@ else
 
         var bytes = DisbursementMemoPdf.Build(data);
         _disbursement.DisbursementMemoFilePath = await WriteGeneratedAsync(bytes, FriendlyName(DocumentNames.DisbursementMemo));
-        await SaveDisbursementAsync();
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
 
         using var stream = new MemoryStream(bytes);
         using var reference = new DotNetStreamReference(stream);
@@ -1663,7 +1706,10 @@ else
         // Persist everything the officer has typed before reloading, or an upload would discard it —
         // the lesson from the Stage 5 report upload.
         await using var db = await DbFactory.CreateDbContextAsync();
-        await PersistAsync(db);
+        if (!await GuardStaleAsync(() => PersistAsync(db)))
+        {
+            return;
+        }
 
         switch (slot)
         {
@@ -1766,7 +1812,10 @@ else
         _payeeMessage = null;
         try
         {
-            await SaveDisbursementAsync();
+            if (!await SaveDisbursementAsync())
+            {
+                return;
+            }
             await Tenant.EnsureLoadedAsync();
             await using var db = await DbFactory.CreateDbContextAsync();
             var (check, message) = await DisbursementWorkflow.VerifyPayeeAsync(db, Digio, _application.CompanyId, ApplicationId, Tenant.UserId, Tenant.DisplayName);
@@ -1797,7 +1846,10 @@ else
         _payError = null;
         try
         {
-            await SaveDisbursementAsync();
+            if (!await SaveDisbursementAsync())
+            {
+                return;
+            }
             await using var db = await DbFactory.CreateDbContextAsync();
             _payError = await action(db);
             await ReloadPayoutAsync(db);
@@ -1868,6 +1920,9 @@ else
         {
             return;
         }
+
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
+        _application.Version = application.Version;
 
         var disbursement = await db.Disbursements.FirstOrDefaultAsync(d => d.ApplicationId == ApplicationId);
         if (disbursement is null)
@@ -2034,10 +2089,11 @@ else
     /// </summary>
     private async Task SaveMandatesAsync()
     {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        await PersistAsync(db);
-        await db.SaveChangesAsync();
-        await JS.InvokeVoidAsync("losUnsaved.clear");
+        if (!await SaveDisbursementAsync())
+        {
+            return;
+        }
+
         await ShowToastAsync("Mandate saved");
     }
 

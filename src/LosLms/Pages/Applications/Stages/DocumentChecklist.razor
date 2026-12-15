@@ -49,6 +49,8 @@ else
 
             <StageStepper CurrentStep="4" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
@@ -863,7 +865,11 @@ else
 
     private async Task SaveDraftAsync()
     {
-        await PersistAsync(completeStage: false);
+        if (!await PersistAsync(completeStage: false))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
@@ -879,13 +885,40 @@ else
                 return;
             }
         }
-        await PersistAsync(completeStage: true);
+        if (!await PersistAsync(completeStage: true))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/reports-rcu");
     }
 
+    /// <summary>True when saved. False when the file changed under this page: it stops saving and shows the notice once.</summary>
+    private async Task<bool> PersistAsync(bool completeStage)
+    {
+        if (_stale)
+        {
+            return false;
+        }
+
+        try
+        {
+            await PersistInnerAsync(completeStage);
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
+    }
+
+    private bool _stale;
+
     /// <summary>Writes target dates and any unsaved remarks for every visible party in one action.</summary>
-    private async Task PersistAsync(bool completeStage)
+    private async Task PersistInnerAsync(bool completeStage)
     {
         if (_application is null)
         {
@@ -893,6 +926,7 @@ else
         }
 
         await using var db = await DbFactory.CreateDbContextAsync();
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
 
         // One query for every row rather than one per document.
         var tracked = await db.ChecklistDocuments
@@ -924,12 +958,12 @@ else
 
         if (completeStage)
         {
-            var application = await db.Applications.FirstAsync(a => a.Id == _application.Id);
             // Never move an application backwards — see CustomerDetails for the same guard.
             application.CurrentStage = Math.Max(application.CurrentStage, 5);
         }
 
         await db.SaveChangesAsync();
+        _application.Version = application.Version;
         await LoadAsync(db);
     }
 

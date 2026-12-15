@@ -62,6 +62,8 @@ else
                application has progressed. *@
             <StageStepper CurrentStep="1" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             <MissingList Items="Missing" />
@@ -1318,7 +1320,11 @@ else
 
     private async Task SaveDraftAsync()
     {
-        await PersistAsync(completeStage: false);
+        if (!await PersistAsync(completeStage: false))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
@@ -1351,7 +1357,10 @@ else
             return;
         }
 
-        await PersistAsync(completeStage: true);
+        if (!await PersistAsync(completeStage: true))
+        {
+            return;
+        }
 
         await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/loan-security");
@@ -1555,7 +1564,30 @@ else
         await ShowToastAsync($"Blank fields filled from {source.ApplicationId}." + (reused > 0 ? $" {reused} earlier check{(reused == 1 ? " is" : "s are")} carried over as verified." : "") + " Review the details, then save.");
     }
 
-    private async Task PersistAsync(bool completeStage)
+    /// <summary>True when saved. False when the file changed under this page: it stops saving and shows the notice once.</summary>
+    private async Task<bool> PersistAsync(bool completeStage)
+    {
+        if (_stale)
+        {
+            return false;
+        }
+
+        try
+        {
+            await PersistInnerAsync(completeStage);
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
+    }
+
+    private bool _stale;
+
+    private async Task PersistInnerAsync(bool completeStage)
     {
         if (_application is null)
         {
@@ -1563,6 +1595,7 @@ else
         }
 
         await using var db = await DbFactory.CreateDbContextAsync();
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
 
         var existing = await db.Parties
             .Where(p => p.ApplicationId == _application.Id)
@@ -1622,8 +1655,6 @@ else
         {
             form.DedupeStatus = entity.DedupeStatus;
         }
-
-        var application = await db.Applications.FirstAsync(a => a.Id == _application.Id);
 
         var applicantName = _parties["Applicant"].FullName;
         if (!string.IsNullOrWhiteSpace(applicantName))
