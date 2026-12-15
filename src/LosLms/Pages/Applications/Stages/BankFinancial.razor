@@ -55,6 +55,8 @@ else
 
             <StageStepper CurrentStep="3" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
@@ -1049,7 +1051,11 @@ else
 
     private async Task SaveDraftAsync()
     {
-        await PersistAsync(completeStage: false);
+        if (!await PersistAsync(completeStage: false))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
@@ -1071,12 +1077,39 @@ else
                 return;
             }
         }
-        await PersistAsync(completeStage: true);
+        if (!await PersistAsync(completeStage: true))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/document-checklist");
     }
 
-    private async Task PersistAsync(bool completeStage)
+    /// <summary>True when saved. False when the file changed under this page: it stops saving and shows the notice once.</summary>
+    private async Task<bool> PersistAsync(bool completeStage)
+    {
+        if (_stale)
+        {
+            return false;
+        }
+
+        try
+        {
+            await PersistInnerAsync(completeStage);
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
+    }
+
+    private bool _stale;
+
+    private async Task PersistInnerAsync(bool completeStage)
     {
         if (_application is null)
         {
@@ -1084,6 +1117,7 @@ else
         }
 
         await using var db = await DbFactory.CreateDbContextAsync();
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
 
         var bank = await db.BankDetails.FirstOrDefaultAsync(b => b.ApplicationId == _application.Id);
         if (bank is null)
@@ -1136,13 +1170,13 @@ else
 
         if (completeStage)
         {
-            var application = await db.Applications.FirstAsync(a => a.Id == _application.Id);
             // Never move an application backwards — see CustomerDetails for the same guard.
             application.CurrentStage = Math.Max(application.CurrentStage, 4);
         }
 
         await db.SaveChangesAsync();
 
+        _application.Version = application.Version;
         _bank.Id = bank.Id;
         _cam.Id = cam.Id;
 

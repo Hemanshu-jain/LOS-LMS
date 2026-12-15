@@ -43,6 +43,8 @@ else
 
             <StageStepper CurrentStep="6" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
@@ -767,7 +769,11 @@ else
 
     private async Task SaveDraftAsync()
     {
-        await PersistAsync(completeStage: false);
+        if (!await PersistAsync(completeStage: false))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
@@ -790,7 +796,10 @@ else
             return;
         }
 
-        await PersistAsync(completeStage: true);
+        if (!await PersistAsync(completeStage: true))
+        {
+            return;
+        }
 
         await JS.InvokeVoidAsync("losUnsaved.clear");
         Navigation.NavigateTo($"/applications/{ApplicationId}/approvals");
@@ -799,12 +808,30 @@ else
     private readonly SemaphoreSlim _persistGate = new(1, 1);
 
     /// <summary>One save at a time: auto-save and Complete stage both delete-and-reinsert rows, so overlapping them raised DbUpdateConcurrencyException.</summary>
-    private async Task PersistAsync(bool completeStage)
+    private async Task<bool> PersistAsync(bool completeStage)
     {
         await _persistGate.WaitAsync();
-        try { await PersistCoreAsync(completeStage); }
+        try
+        {
+            if (_stale)
+            {
+                return false;
+            }
+
+            await PersistCoreAsync(completeStage);
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            // The file changed under this page: stop saving and show the notice once.
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
         finally { _persistGate.Release(); }
     }
+
+    private bool _stale;
 
     private async Task PersistCoreAsync(bool completeStage)
     {
@@ -814,6 +841,7 @@ else
         }
 
         await using var db = await DbFactory.CreateDbContextAsync();
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
 
         // ---- Classification ----
         var classification = await db.Classifications
@@ -864,13 +892,12 @@ else
 
         if (completeStage)
         {
-            var application = await db.Applications.FirstAsync(a => a.Id == _application.Id);
-
             // Never move an application backwards — see CustomerDetails for the same guard.
             application.CurrentStage = Math.Max(application.CurrentStage, 7);
         }
 
         await db.SaveChangesAsync();
+        _application.Version = application.Version;
 
         // Newly inserted rows now carry real Ids; refresh the in-memory list so the next save
         // updates them rather than inserting duplicates.

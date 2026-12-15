@@ -1,0 +1,15 @@
+@using LosLms.Services
+@inject NavigationManager Navigation
+
+@if (Show)
+{
+    <div class="alert alert-warning d-flex align-items-center justify-content-between gap-3 mb-3" role="alert" data-testid="stale-notice">
+        <span>@StaleApplicationException.Text</span>
+        <button type="button" class="btn btn-sm btn-warning" @onclick="() => Navigation.Refresh(forceReload: true)">Reload</button>
+    </div>
+}
+
+@code {
+    /// <summary>True once a save from this page was refused because the file changed under it.</summary>
+    [Parameter] public bool Show { get; set; }
+}

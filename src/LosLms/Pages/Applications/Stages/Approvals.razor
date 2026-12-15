@@ -91,6 +91,8 @@ else
 
             <StageStepper CurrentStep="7" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             <ApplicationSummary Application="_application" />
 
             <div class="stage-body">
@@ -1209,12 +1211,29 @@ else
     private async Task SerializedAsync(Func<Task> work)
     {
         await _persistGate.WaitAsync();
-        try { await work(); }
+        try
+        {
+            if (!_stale)
+            {
+                await work();
+            }
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            // The file changed under this page: the action is refused before anything is written; stop saving and show the notice once.
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+        }
         finally { _persistGate.Release(); }
     }
 
+    private bool _stale;
+
     private async Task PersistAsync(LosDbContext db)
     {
+        var application = await StageVersion.ClaimAsync(db, ApplicationId, _application!.Version);
+        _application.Version = application.Version;
+
         var business = await db.Businesses.FirstOrDefaultAsync(b => b.ApplicationId == ApplicationId);
         if (business is null)
         {

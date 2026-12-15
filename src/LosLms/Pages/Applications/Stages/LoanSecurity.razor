@@ -82,6 +82,8 @@ else
 
             <StageStepper CurrentStep="2" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
 
+            <StaleNotice Show="_stale" />
+
             @* Bound to the live in-memory application, so the amount, tenure and ROI here
                track what is typed on the Loan Details tab before anything is saved. *@
             <ApplicationSummary Application="_application" />
@@ -1452,7 +1454,11 @@ else
 
     private async Task SaveDraftAsync()
     {
-        await PersistAsync(completeStage: false);
+        if (!await PersistAsync(completeStage: false))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
         await ShowToastAsync("Draft saved");
     }
@@ -1676,7 +1682,11 @@ else
                 return;
             }
         }
-        await PersistAsync(completeStage: true);
+        if (!await PersistAsync(completeStage: true))
+        {
+            return;
+        }
+
         await JS.InvokeVoidAsync("losUnsaved.clear");
 
         // Stages 1 and 2 are done: the file goes to an Admin automatically. An Admin completing it needs no one else.
@@ -1684,6 +1694,12 @@ else
         await using var db = await DbFactory.CreateDbContextAsync();
         var outcome = await StageApprovalService.SubmitAsync(db, Notifier, ApplicationId, Tenant.UserId,
             $"Stages 1 and 2 are complete for {_application?.CustomerName}. Approve to open Verification.");
+        if (_application is not null)
+        {
+            // Our own stage move bumped the version; this page did it, so it is not stale.
+            _application.Version = await db.Applications.AsNoTracking().Where(a => a.Id == ApplicationId).Select(a => a.Version).FirstAsync();
+        }
+
         if (outcome == StageApprovalService.Outcome.Approved)
         {
             Navigation.NavigateTo($"/applications/{ApplicationId}/bank-financial");
@@ -1740,18 +1756,32 @@ else
     }
 
     private readonly SemaphoreSlim _persistGate = new(1, 1);
+    private bool _stale;
 
     /// <summary>
     /// Writes all four tabs in a single operation. No validation blocks this. One save at a time: the 8 s auto-save and
     /// Complete stage both delete-and-reinsert the references, so overlapping them made the second delete hit rows the
     /// first had already removed (DbUpdateConcurrencyException). The second save now waits, then re-reads and writes.
     /// </summary>
-    private async Task PersistAsync(bool completeStage)
+    private async Task<bool> PersistAsync(bool completeStage)
     {
         await _persistGate.WaitAsync();
         try
         {
+            if (_stale)
+            {
+                return false;
+            }
+
             await PersistCoreAsync(completeStage);
+            return true;
+        }
+        catch (Exception e) when (StageVersion.IsStale(e))
+        {
+            // The file changed under this page: stop saving and show the notice once.
+            _stale = true;
+            await InvokeAsync(StateHasChanged);
+            return false;
         }
         finally
         {
@@ -1768,7 +1798,7 @@ else
 
         await using var db = await DbFactory.CreateDbContextAsync();
 
-        var application = await db.Applications.FirstAsync(a => a.Id == _application.Id);
+        var application = await StageVersion.ClaimAsync(db, _application.Id, _application.Version);
         application.SourcingChannel = _application.SourcingChannel;
         // Snapshot the chosen channel's agent code onto the file (empty when the channel has no code
         // or is a legacy value no longer in the list).
@@ -1842,6 +1872,7 @@ else
 
         await db.SaveChangesAsync();
 
+        _application.Version = application.Version;
         _security.Id = security.Id;
         _viability.Id = viability.Id;
     }
