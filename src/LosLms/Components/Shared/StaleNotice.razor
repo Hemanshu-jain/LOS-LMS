@@ -3,9 +3,9 @@
 
 @if (Show)
 {
-    <div class="alert alert-warning d-flex align-items-center justify-content-between gap-3 mb-3" role="alert" data-testid="stale-notice">
-        <span>@StaleApplicationException.Text</span>
-        <button type="button" class="btn btn-sm btn-warning" @onclick="() => Navigation.Refresh(forceReload: true)">Reload</button>
+    <div class="stale-notice" role="alert" data-testid="stale-notice">
+        <span class="stale-notice-text">@StaleApplicationException.Text</span>
+        <button type="button" class="stale-notice-button" @onclick="() => Navigation.Refresh(forceReload: true)">Reload</button>
     </div>
 }
 
