@@ -292,7 +292,7 @@ else
                                                         <option value="@earlier.ApplicationId" selected="@(earlier.ApplicationId == DefaultSource(dedupe).ApplicationId)">@earlier.ApplicationId (@earlier.Status)</option>
                                                     }
                                                 </select>
-                                                <button type="button" class="verify-button" @onclick="() => CopyFromEarlierAsync(party)">Copy details and checks</button>
+                                                <button type="button" class="verify-button" data-dirties @onclick="() => CopyFromEarlierAsync(party)">Copy details and checks</button>
                                             </span>
                                         </div>
                                     }
@@ -620,7 +620,7 @@ else
         {
             await RefreshKycGateAsync();
             await RefreshDedupeAsync();
-            _autoSave.Start(() => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
+            _autoSave.Start(JS, () => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
         }
     }
 
@@ -1062,6 +1062,8 @@ else
             // Preview is held in memory only, never written to the database.
             party.PhotoPreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
         }
+
+        await JS.InvokeVoidAsync("losUnsaved.mark");
     }
 
     /// <summary>
@@ -1173,6 +1175,7 @@ else
             {
                 party.PhotoPath = StoredPath(party, name);
                 party.PhotoPreview = null; // shown from the stored file, not an in-memory preview
+                await JS.InvokeVoidAsync("losUnsaved.mark");
             }
         }
         catch (JSException ex) { _captureError = CameraError(ex); }

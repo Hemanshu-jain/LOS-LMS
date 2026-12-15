@@ -638,12 +638,11 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(() => SerializedAsync(async () =>
+            _autoSave.Start(JS, () => InvokeAsync(() => SerializedAsync(async () =>
             {
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
-                await JS.InvokeVoidAsync("losUnsaved.clear");
             })), TimeSpan.FromSeconds(8));
         }
     }
@@ -874,6 +873,7 @@ else
 
         // Blanks only: a manual entry (or the Company-profile pre-fill) is never overwritten.
         BusinessKycService.Apply(_business, new BusinessKycResult(result.Data is not null, result.Data));
+        await JS.InvokeVoidAsync("losUnsaved.mark");
         await LoadKybLocksAsync();
     }
 

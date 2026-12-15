@@ -77,7 +77,7 @@
                 Checking against @PartyLabel:
                 <strong>@(string.IsNullOrWhiteSpace(PartyName) ? "no name recorded" : PartyName)</strong>
             </span>
-            <button type="button" class="verify-button" @onclick="RunNameMatch">Verify</button>
+            <button type="button" class="verify-button" data-dirties @onclick="RunNameMatch">Verify</button>
         </div>
         @if (Mandate.NameMatchStatus == "Unavailable")
         {

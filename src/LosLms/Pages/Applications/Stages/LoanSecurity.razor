@@ -221,7 +221,7 @@ else
                                             <button type="button"
                                                     class="@(_security.AssetType == type ? "is-active" : null)"
                                                     aria-pressed="@(_security.AssetType == type)"
-                                                    @onclick="() => _security.AssetType = type">@type</button>
+                                                    data-dirties @onclick="() => _security.AssetType = type">@type</button>
                                         }
                                     </div>
                                 }
@@ -296,7 +296,7 @@ else
                                             {
                                                 <div class="catalog-add-row">
                                                     <button id="sec-addnew" type="button" class="catalog-add-link"
-                                                            @onclick="StartAddNewVehicle">Vehicle not in the list? Add it</button>
+                                                            data-dirties @onclick="StartAddNewVehicle">Vehicle not in the list? Add it</button>
                                                 </div>
                                             }
 
@@ -370,7 +370,7 @@ else
                                                                    @bind="_newVehicleCap" @bind:after="RefreshCapGateAsync" />
                                                         </div>
                                                         <span class="field-caption">Added to the vehicle list when you complete the stage.</span>
-                                                        <button type="button" class="row-action" @onclick="CancelAddNewVehicle">Cancel</button>
+                                                        <button type="button" class="row-action" data-dirties @onclick="CancelAddNewVehicle">Cancel</button>
                                                     </FormField>
                                                 }
                                             }
@@ -568,7 +568,7 @@ else
                     {
                         <Panel Title="Reference details · 2 required">
                             <Right>
-                                <button type="button" class="add-reference" @onclick="AddReference">+ Add reference</button>
+                                <button type="button" class="add-reference" data-dirties @onclick="AddReference">+ Add reference</button>
                             </Right>
                             <ChildContent>
                                 <div class="reference-scroll">
@@ -651,7 +651,7 @@ else
                                                         {
                                                             <button type="button" class="remove-reference"
                                                                     aria-label="@($"Remove reference {index + 1}")"
-                                                                    @onclick="() => RemoveReference(index)">×</button>
+                                                                    data-dirties @onclick="() => RemoveReference(index)">×</button>
                                                         }
                                                     </td>
                                                 </tr>
@@ -1124,7 +1124,7 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
+            _autoSave.Start(JS, () => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
         }
     }
 
@@ -1378,6 +1378,8 @@ else
         {
             _security.InsuranceFilePath = relativePath;
         }
+
+        await JS.InvokeVoidAsync("losUnsaved.mark");
     }
 
     /// <summary>
@@ -1436,6 +1438,8 @@ else
         {
             _references[index].PhotoFilePath = relativePath;
         }
+
+        await JS.InvokeVoidAsync("losUnsaved.mark");
     }
 
     /// <summary>The guarded /files URL for a stored reference document, or null when there is none.</summary>

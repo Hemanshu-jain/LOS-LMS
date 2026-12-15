@@ -932,12 +932,11 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(async () =>
+            _autoSave.Start(JS, () => InvokeAsync(async () =>
             {
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
-                await JS.InvokeVoidAsync("losUnsaved.clear");
             }), TimeSpan.FromSeconds(8));
         }
     }
