@@ -1,12 +1,14 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.JSInterop;
 
 namespace LosLms.Services;
 
 /// <summary>
-/// Fires a save callback on a fixed interval until disposed, so the stage screens persist
-/// data entry on their own — no manual "Save draft" click required. One instance per page;
+/// Saves a stage screen's data entry on its own, on a fixed interval until disposed. A tick writes only when the browser says the
+/// page has unsaved changes (losUnsaved in js/forms.js). A page nobody is connected to cannot answer, so it writes nothing: a
+/// reloaded or abandoned tab must never put its old values back over newer ones. One instance per page;
 /// <see cref="Start"/> is idempotent (safe to call from a re-runnable lifecycle method), and
 /// overlapping ticks are skipped so a slow save never stacks up.
 /// </summary>
@@ -17,17 +19,17 @@ public sealed class AutoSaveLoop : IDisposable
     private int _running;
 
     /// <summary>Begin the loop. Only the first call per instance takes effect.</summary>
-    public void Start(Func<Task> saveTick, TimeSpan interval)
+    public void Start(IJSRuntime js, Func<Task> saveTick, TimeSpan interval)
     {
         if (Interlocked.Exchange(ref _started, 1) != 0)
         {
             return;
         }
 
-        _ = RunAsync(saveTick, interval, _cts.Token);
+        _ = RunAsync(js, saveTick, interval, _cts.Token);
     }
 
-    private async Task RunAsync(Func<Task> saveTick, TimeSpan interval, CancellationToken ct)
+    private async Task RunAsync(IJSRuntime js, Func<Task> saveTick, TimeSpan interval, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(interval);
         try
@@ -40,8 +42,16 @@ public sealed class AutoSaveLoop : IDisposable
                     continue;
                 }
 
-                try { await saveTick(); }
-                catch { /* ponytail: a transient save failure just waits for the next tick */ }
+                try
+                {
+                    // Taken before saving, so anything typed while the save runs counts for the next tick.
+                    if (await js.InvokeAsync<bool>("losUnsaved.take", ct))
+                    {
+                        try { await saveTick(); }
+                        catch { await js.InvokeVoidAsync("losUnsaved.mark", ct); throw; }
+                    }
+                }
+                catch { /* ponytail: a transient save failure, or no browser to ask, just waits for the next tick */ }
                 finally { Interlocked.Exchange(ref _running, 0); }
             }
         }

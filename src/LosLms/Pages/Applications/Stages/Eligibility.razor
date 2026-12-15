@@ -120,7 +120,7 @@ else
                             {
                                 <Panel Title="Existing loan">
                                     <Right>
-                                        <button type="button" class="add-row-button" @onclick="AddLoan">
+                                        <button type="button" class="add-row-button" data-dirties @onclick="AddLoan">
                                             + Add existing loan
                                         </button>
                                     </Right>
@@ -197,7 +197,7 @@ else
                                                                 <td>
                                                                     <button type="button" class="remove-button"
                                                                             aria-label="Remove this loan"
-                                                                            @onclick="() => _loans.Remove(row)">×</button>
+                                                                            data-dirties @onclick="() => _loans.Remove(row)">×</button>
                                                                 </td>
                                                             </tr>
                                                         }
@@ -220,7 +220,7 @@ else
                             {
                                 <Panel Title="Banking">
                                     <Right>
-                                        <button type="button" class="add-row-button" @onclick="AddBanking">
+                                        <button type="button" class="add-row-button" data-dirties @onclick="AddBanking">
                                             + Add bank
                                         </button>
                                     </Right>
@@ -281,7 +281,7 @@ else
                                                                 <td>
                                                                     <button type="button" class="remove-button"
                                                                             aria-label="Remove this account"
-                                                                            @onclick="() => _banking.Remove(row)">×</button>
+                                                                            data-dirties @onclick="() => _banking.Remove(row)">×</button>
                                                                 </td>
                                                             </tr>
                                                         }
@@ -575,7 +575,7 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
+            _autoSave.Start(JS, () => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
         }
     }
 
