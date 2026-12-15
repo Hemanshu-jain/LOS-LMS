@@ -310,7 +310,8 @@
     color: var(--c-danger);
 }
 
-.small-input {
+.small-input,
+td ::deep input.small-input {
     height: var(--control-h-sm);
     border: 1px solid var(--c-border);
     font-size: var(--fs-sm);

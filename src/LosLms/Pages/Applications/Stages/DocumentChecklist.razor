@@ -179,9 +179,9 @@ else
                                                 <td>
                                                     @if (chaseable)
                                                     {
-                                                        <input type="date" class="target-input"
+                                                        <DateField Class="target-input"
                                                                aria-label="@($"Target date for {kyc.Label}")"
-                                                               @bind="doc.TargetDate" />
+                                                               @bind-Value="doc.TargetDate" />
                                                     }
                                                     else
                                                     {
@@ -203,7 +203,7 @@ else
                                                                    aria-label="@($"Add remark for {kyc.Label}")"
                                                                    data-enter-clicks @bind="_remarkDrafts[doc.Id]" />
                                                             <button type="button" class="remark-button"
-                                                                    @onclick="() => AddRemark(doc.Id)">Add</button>
+                                                                    data-dirties @onclick="() => AddRemark(doc.Id)">Add</button>
                                                         </div>
                                                     }
                                                     else
@@ -404,7 +404,7 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
+            _autoSave.Start(JS, () => InvokeAsync(() => PersistAsync(completeStage: false)), TimeSpan.FromSeconds(8));
         }
     }
 
@@ -531,6 +531,7 @@ else
         if (result.Status == SignatureStatus.Signed)
         {
             doc.SignedConfirmed = true; // a suggestion the officer confirms by saving; still overridable
+            await JS.InvokeVoidAsync("losUnsaved.mark");
         }
     }
 

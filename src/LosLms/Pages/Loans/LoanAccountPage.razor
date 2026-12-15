@@ -103,7 +103,7 @@ else
                         var (from, to) = DueDateMove.Window(_account.Instalments, moving, _today);
                         <div class="loan-form loan-ask" role="group" aria-label="Move due date">
                             <strong>EMI @moving.No, due @Day(moving.DueDate)</strong>
-                            <label>New date <input class="field-input" type="date" min="@from.ToString("yyyy-MM-dd")" max="@to.ToString("yyyy-MM-dd")" @bind="_moveOn" /></label>
+                            <label>New date <DateField Min="from" Max="to" Value="_moveOn" ValueChanged="d => _moveOn = d ?? _moveOn" /></label>
                             <input class="field-input" maxlength="500" placeholder="Reason" aria-label="Reason" @bind="_askReason" />
                             <label><input type="checkbox" @bind="_askAgreed" /> Customer has agreed</label>
                             <button type="button" class="setup-save" disabled="@_busy" @onclick="MoveAsync">Send for Admin approval</button>
@@ -134,7 +134,7 @@ else
                                     }
                                 </select>
                                 <input class="field-input" type="number" step="0.01" min="0" placeholder="Amount" aria-label="Amount" @bind="_mAmount" />
-                                <input class="field-input" type="date" aria-label="Received on" @bind="_mDate" />
+                                <DateField aria-label="Received on" Value="_mDate" ValueChanged="d => _mDate = d ?? _mDate" />
                                 <input class="field-input" placeholder="Cheque no. / reference" aria-label="Reference" @bind="_mRef" />
                                 <button type="button" class="setup-save" disabled="@_busy" @onclick="RecordAsync">@(_busy ? "Recording…" : "Record receipt")</button>
                             </div>
@@ -147,7 +147,7 @@ else
                             <div class="loan-form loan-ask" role="group" aria-label="Collect early or part">
                                 <strong>EMI @asking.No, due @Day(asking.DueDate)</strong>
                                 <label>Collect ₹ <input class="field-input" type="number" step="0.01" min="0" @bind="_askAmount" /></label>
-                                <label>On <input class="field-input" type="date" @bind="_askOn" /></label>
+                                <label>On <DateField Value="_askOn" ValueChanged="d => _askOn = d ?? _askOn" /></label>
                                 <input class="field-input" maxlength="500" placeholder="Reason" aria-label="Reason" @bind="_askReason" />
                                 <label><input type="checkbox" @bind="_askAgreed" /> Customer has agreed</label>
                                 <button type="button" class="setup-save" disabled="@_busy" @onclick="AskAsync">Send for Admin approval</button>

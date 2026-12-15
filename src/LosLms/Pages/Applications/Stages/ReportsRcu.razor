@@ -88,11 +88,11 @@ else
                                         </FormField>
 
                                         <FormField Label="Sent on" For="rcu-init-date">
-                                            <input id="rcu-init-date" type="date" class="field-input" @bind="_initiation.InitiationDate" />
+                                            <DateField id="rcu-init-date" @bind-Value="_initiation.InitiationDate" />
                                         </FormField>
 
                                         <FormField Label="Completed on" For="rcu-done-date">
-                                            <input id="rcu-done-date" type="date" class="field-input" @bind="_initiation.CompletionDate" />
+                                            <DateField id="rcu-done-date" @bind-Value="_initiation.CompletionDate" />
                                         </FormField>
 
                                         <FormField Label="Days allowed" For="rcu-tat">
@@ -215,9 +215,9 @@ else
                                                         }
                                                         else
                                                         {
-                                                            <input type="date" class="small-input"
+                                                            <DateField Class="small-input"
                                                                    aria-label="@($"Verified-on date for {name}")"
-                                                                   @bind="outcome.VerifiedOn" />
+                                                                   @bind-Value="outcome.VerifiedOn" />
                                                         }
                                                     </td>
                                                     <td>

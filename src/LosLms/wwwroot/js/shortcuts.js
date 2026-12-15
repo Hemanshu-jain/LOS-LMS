@@ -7,6 +7,7 @@
 //   [aria-modal="true"]                                    a popup; inside it data-esc marks the button Esc
 //                                                          presses and data-autofocus where focus starts
 //   data-enter-clicks                                      a one-line field whose Enter presses the button after it
+//   data-date, data-date-open                             the typed box and the calendar button of a date box (DateField)
 //   data-shortcuts-help                                    opens the list of shortcuts
 //   details[data-menu]                                     a drop-down list: Esc, a click elsewhere or a choice closes it
 //   details[data-remember="key"]                           open or closed is kept in this browser
@@ -29,8 +30,13 @@
         if (isTyping(field)) field.focus({ preventScroll: true });
     }
 
+    function openCalendar(box) {
+        const picker = box?.closest('.date-field').querySelector('.date-native');
+        if (picker && !picker.disabled) picker.showPicker();
+    }
+
     function keepTabInside(e, popup) {
-        const items = [...popup.querySelectorAll(FOCUSABLE)].filter(visible);
+        const items = [...popup.querySelectorAll(FOCUSABLE)].filter((el) => visible(el) && el.tabIndex >= 0);
         if (items.length === 0) { e.preventDefault(); return; }
 
         const first = items[0];
@@ -46,6 +52,12 @@
 
     document.addEventListener('keydown', (e) => {
         if (e.isComposing || helpList()?.open) return;
+
+        if (e.altKey && e.key === 'ArrowDown' && e.target.matches?.('[data-date]')) {
+            e.preventDefault();
+            openCalendar(e.target);
+            return;
+        }
 
         const save = e.ctrlKey && !e.altKey && !e.shiftKey && e.code === 'KeyS';
         const complete = e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'Enter';
@@ -107,6 +119,8 @@
     document.addEventListener('click', (e) => {
         if (e.target.closest?.('[data-shortcuts-help]')) helpList()?.showModal();
 
+        openCalendar(e.target.closest?.('[data-date-open]'));
+
         const menu = document.querySelector('details[data-menu][open]');
         const chosen = menu?.contains(e.target) && e.target.closest('button, a');
         if (menu && (chosen || !menu.contains(e.target))) {
@@ -119,6 +133,11 @@
         if (strip) {
             try { localStorage.setItem(strip.dataset.remember, strip.open ? '' : '1'); } catch { /* private window */ }
         }
+    });
+
+    // A picked date: carry on typing from the date box, not from the unseen one behind it.
+    document.addEventListener('change', (e) => {
+        if (e.target.matches?.('.date-native')) e.target.closest('.date-field').querySelector('[data-date]').focus();
     });
 
     const restored = new WeakSet();

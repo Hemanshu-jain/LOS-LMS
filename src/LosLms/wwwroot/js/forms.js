@@ -23,9 +23,16 @@ window.losUnsaved = (function () {
     // Searches, dialogs and the Admin's note are not part of the file being edited; uploads save at once.
     var ignore = '[type=search], [type=file], [role=dialog], [role=alertdialog], .admin-review, [data-no-dirty]';
 
-    document.addEventListener('input', function (e) {
+    function typed(e) {
         if (watching && e.target.closest && !e.target.closest(ignore)) { dirty = true; }
-    });
+    }
+    document.addEventListener('input', typed);
+    // Most boxes send their value on leaving, which can be after an auto-save has already taken the flag.
+    document.addEventListener('change', typed);
+    // Buttons that change the file without any typing (add or remove a row, pick a type) carry data-dirties.
+    document.addEventListener('click', function (e) {
+        if (watching && e.target.closest && e.target.closest('[data-dirties]')) { dirty = true; }
+    }, true);
     window.addEventListener('beforeunload', function (e) {
         if (watching && dirty) { e.preventDefault(); e.returnValue = ''; }
     });
@@ -33,6 +40,8 @@ window.losUnsaved = (function () {
     return {
         watch: function (on) { watching = on; dirty = false; },
         clear: function () { dirty = false; },
+        mark: function () { if (watching) { dirty = true; } },
+        take: function () { var was = watching && dirty; dirty = false; return was; },
         leave: function () {
             if (!watching || !dirty) { return true; }
             if (!window.confirm('You have changes that are not saved. Leave without saving them?')) { return false; }

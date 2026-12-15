@@ -224,6 +224,7 @@
 }
 
 .date-range-field {
+    grid-column: span 2; /* two date boxes */
     display: flex;
     flex-direction: column;
     gap: var(--sp-1);
@@ -241,7 +242,7 @@
     align-items: center;
 }
 
-.date-input {
+.date-range-inputs ::deep .date-input {
     flex: 1;
     min-width: 0;
     height: var(--control-h);

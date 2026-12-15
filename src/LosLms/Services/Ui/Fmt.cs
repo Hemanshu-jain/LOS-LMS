@@ -16,6 +16,14 @@ public static class Fmt
     public static string ToDmy(this DateTimeOffset d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     public static string ToDmyHm(this DateTime d) => d.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// Reads a typed date: day first, with or without separators (7/10/2026, 07-10-2026, 07102026). The year needs all four
+    /// digits, so "26" is never guessed, and 1900 to 2100 catches a slip such as 0206.
+    /// </summary>
+    public static bool TryDmy(string? text, out DateOnly date) =>
+        DateOnly.TryParseExact((text ?? "").Trim().Replace('-', '/').Replace('.', '/').Replace(' ', '/'), ["d/M/yyyy", "ddMMyyyy"],
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out date) && date.Year is >= 1900 and <= 2100;
+
     public static string Money(decimal amount)
     {
         var paise = Math.Round(amount, 2, MidpointRounding.AwayFromZero);

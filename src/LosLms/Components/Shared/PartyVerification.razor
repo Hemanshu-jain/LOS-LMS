@@ -110,10 +110,9 @@ else
                 </label>
             </div>
 
-            <label class="pv-field">
+            <label class="pv-field" data-no-dirty>
                 <span>Aadhaar generated / downloaded on</span>
-                <input type="date" data-no-dirty class="field-input" value="@(party.AadhaarGeneratedOn?.ToString("yyyy-MM-dd"))"
-                       @onchange="e => SetAadhaarDateAsync(party, e.Value?.ToString())" />
+                <DateField Value="party.AadhaarGeneratedOn" ValueChanged="d => SetAadhaarDateAsync(party, d)" />
                 @if (AadhaarStale(party))
                 {
                     <span class="field-caption field-caption-warn">Masked Aadhaar is more than @FreshnessDays days old — request a freshly generated copy.</span>
@@ -244,8 +243,8 @@ else
         await OnChanged.InvokeAsync();
     }
 
-    private Task SetAadhaarDateAsync(Party party, string? value) =>
-        UpdateAsync(party, p => p.AadhaarGeneratedOn = DateOnly.TryParse(value, out var d) ? d : null);
+    private Task SetAadhaarDateAsync(Party party, DateOnly? value) =>
+        UpdateAsync(party, p => p.AadhaarGeneratedOn = value);
 
     private Task SetAddressChangedAsync(Party party, bool changed) =>
         UpdateAsync(party, p => p.AddressChangedSinceAadhaar = changed);

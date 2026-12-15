@@ -81,7 +81,7 @@
                     <h3 class="pay-sub">@(i.ClaimedAt is null ? "I've paid" : "Update my payment details")</h3>
                     <div class="pay-form">
                         <label>UTR / transaction reference *<input class="field-input" @bind="f.Utr" maxlength="60" autocomplete="off" /></label>
-                        <label>Paid on *<input class="field-input" type="date" @bind="f.PaidOn" max="@TodayText" /></label>
+                        <label>Paid on *<DateField Value="DateOnly.FromDateTime(f.PaidOn)" ValueChanged="d => f.PaidOn = d?.ToDateTime(TimeOnly.MinValue) ?? f.PaidOn" Max="ApiBillingService.TodayIst()" /></label>
                         <label class="pay-wide">Note (optional)<input class="field-input" @bind="f.Note" maxlength="200" /></label>
                     </div>
                     <button type="button" class="pay-btn" @onclick="() => ClaimAsync(f)">I've paid</button>
@@ -174,8 +174,6 @@
     private PaymentDetails _details = new();
     private int? _companyId;
     private bool _loading = true;
-
-    private static string TodayText => ApiBillingService.TodayIst().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     protected override async Task OnInitializedAsync()
     {

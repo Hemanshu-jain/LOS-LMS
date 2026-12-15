@@ -228,7 +228,7 @@ else
                                                 <input id="ps-confirm-utr" class="field-input" maxlength="30" autocomplete="off" @bind="_confirmUtr" @bind:event="oninput" />
                                             </FormField>
                                             <FormField Label="Date paid" For="ps-confirm-date">
-                                                <input id="ps-confirm-date" type="date" class="field-input" @bind="_confirmDate" />
+                                                <DateField id="ps-confirm-date" @bind-Value="_confirmDate" />
                                             </FormField>
                                         </div>
                                     </div>
@@ -378,7 +378,7 @@ else
                                                 </FormField>
 
                                                 <FormField Label="Planned payment date" For="ps-valuedate">
-                                                    <input id="ps-valuedate" type="date" class="field-input" disabled="@PayoutLocked" @bind="_disbursement.ValueDate" />
+                                                    <DateField id="ps-valuedate" Disabled="@PayoutLocked" @bind-Value="_disbursement.ValueDate" />
                                                     <span class="field-caption">The real date and the bank reference are entered when the payment is confirmed.</span>
                                                 </FormField>
 
@@ -391,7 +391,7 @@ else
                                                 </FormField>
 
                                                 <FormField Label="First EMI date" For="ps-firstemi">
-                                                    <input id="ps-firstemi" type="date" class="field-input" disabled="@PayoutLocked" @bind="_disbursement.FirstEmiDate" />
+                                                    <DateField id="ps-firstemi" Disabled="@PayoutLocked" @bind-Value="_disbursement.FirstEmiDate" />
                                                     @if (_disbursement.EmiDayOfMonth is { } day)
                                                     {
                                                         <span class="field-caption">The next @Ordinal(day) on or after the payment date. Every EMI falls on the @Ordinal(day).</span>
@@ -564,7 +564,7 @@ else
                                            with Security-Nach. *@
                                         <div class="field-grid">
                                             <FormField Label="Debit date" For="ps-enach-debit">
-                                                <input id="ps-enach-debit" type="date" class="field-input" @bind="_enach.DebitDate" />
+                                                <DateField id="ps-enach-debit" @bind-Value="_enach.DebitDate" />
                                             </FormField>
 
                                             <FormField Label="Linked bank account" For="ps-enach-acct">
@@ -703,7 +703,7 @@ else
                                                 </FormField>
 
                                                 <FormField Label="Received date" For="ps-dp-date">
-                                                    <input id="ps-dp-date" type="date" class="field-input" @bind="_downPayment.ReceivedDate" />
+                                                    <DateField id="ps-dp-date" @bind-Value="_downPayment.ReceivedDate" />
                                                 </FormField>
                                             </div>
 
@@ -932,12 +932,11 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(async () =>
+            _autoSave.Start(JS, () => InvokeAsync(async () =>
             {
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
-                await JS.InvokeVoidAsync("losUnsaved.clear");
             }), TimeSpan.FromSeconds(8));
         }
     }

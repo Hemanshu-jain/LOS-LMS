@@ -108,13 +108,11 @@
                     <div class="date-range-field">
                         <span class="field-label">Created between</span>
                         <div class="date-range-inputs">
-                            <input type="date" class="date-input" aria-label="Created from"
-                                   value="@_draft.From"
-                                   @onchange="e => _draft = _draft with { From = e.Value?.ToString() ?? string.Empty }" />
+                            <DateField Class="date-input" aria-label="Created from" Value="DateOf(_draft.From)"
+                                       ValueChanged="d => _draft = _draft with { From = Iso(d) }" />
                             <span class="date-range-dash">–</span>
-                            <input type="date" class="date-input" aria-label="Created to"
-                                   value="@_draft.To"
-                                   @onchange="e => _draft = _draft with { To = e.Value?.ToString() ?? string.Empty }" />
+                            <DateField Class="date-input" aria-label="Created to" Value="DateOf(_draft.To)"
+                                       ValueChanged="d => _draft = _draft with { To = Iso(d) }" />
                         </div>
                     </div>
 
@@ -781,6 +779,10 @@
             return result;
         }
     }
+
+    private static DateOnly? DateOf(string value) => TryParseDate(value, out var date) ? date : null;
+
+    private static string Iso(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
 
     private static bool TryParseDate(string value, out DateOnly date) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,

@@ -46,9 +46,9 @@ else
 
             <StageSubHeader ApplicationId="@_application.Id"
                             SecondaryLabel="Send back"
-                            PrimaryLabel="@PrimaryLabel"
+                            PrimaryLabel="@(_decision.SanctionConfirmed ? null : PrimaryLabel)"
                             CompleteBlocked="@PrimaryBlocked"
-                            BlockedReason="@PrimaryBlockedReason"
+                            BlockedReason="@(_decision.SanctionConfirmed ? null : PrimaryBlockedReason)"
                             OnSaveDraft="ToggleSendBack"
                             OnCompleteStage="PrimaryActionAsync"
                             OnGateChanged="ReloadStateAsync" />
@@ -129,7 +129,7 @@ else
                                     </FormField>
 
                                     <FormField Label="Date of incorporation" For="ap-incorp">
-                                        <input id="ap-incorp" type="date" class="field-input" @bind="_business.IncorpDate" />
+                                        <DateField id="ap-incorp" @bind-Value="_business.IncorpDate" />
                                     </FormField>
 
                                     <FormField Label="GSTIN" For="ap-gstin">
@@ -187,7 +187,10 @@ else
                                     </FormField>
 
                                     <FormField Label="Call date &amp; time" For="ap-calltime">
-                                        <input id="ap-calltime" type="datetime-local" class="field-input" @bind="_tvr.CallDateTime" />
+                                        <div class="date-time">
+                                            <DateField id="ap-calltime" @bind-Value="_callDate" @bind-Value:after="SetCallDateTime" />
+                                            <input type="time" class="field-input" aria-label="Call time" @bind="_callTime" @bind:after="SetCallDateTime" />
+                                        </div>
                                     </FormField>
 
                                     <FormField Label="Person spoken to" For="ap-contacted">
@@ -360,7 +363,7 @@ else
                                         }
                                         else
                                         {
-                                            <input id="ap-validity" type="date" class="field-input" @bind="_decision.ValidityDate" />
+                                            <DateField id="ap-validity" @bind-Value="_decision.ValidityDate" />
                                         }
                                     </FormField>
 
@@ -586,6 +589,13 @@ else
     private Business _business = new();
     private List<KycOutcome> _rocNotices = new();
     private Tvr _tvr = new();
+
+    // Two boxes on screen, one stored value: the call has a date and time only once both are filled.
+    private DateOnly? _callDate;
+    private TimeOnly? _callTime;
+
+    private void SetCallDateTime() =>
+        _tvr.CallDateTime = _callDate is { } date && _callTime is { } time ? date.ToDateTime(time) : null;
     private ApprovalDecision _decision = new();
     private List<Partner> _partners = new();
     private List<Charge> _charges = new();
@@ -638,12 +648,11 @@ else
 
         if (_application is not null)
         {
-            _autoSave.Start(() => InvokeAsync(() => SerializedAsync(async () =>
+            _autoSave.Start(JS, () => InvokeAsync(() => SerializedAsync(async () =>
             {
                 await using var saveDb = await DbFactory.CreateDbContextAsync();
                 await PersistAsync(saveDb);
                 await saveDb.SaveChangesAsync();
-                await JS.InvokeVoidAsync("losUnsaved.clear");
             })), TimeSpan.FromSeconds(8));
         }
     }
@@ -671,6 +680,8 @@ else
 
         _tvr = await db.Tvrs.FirstOrDefaultAsync(t => t.ApplicationId == ApplicationId)
             ?? Track(db.Tvrs, new Tvr { ApplicationId = ApplicationId }, ref created);
+        _callDate = _tvr.CallDateTime is { } call ? DateOnly.FromDateTime(call) : null;
+        _callTime = _tvr.CallDateTime is { } at ? TimeOnly.FromDateTime(at) : null;
 
         _decision = await db.ApprovalDecisions.FirstOrDefaultAsync(d => d.ApplicationId == ApplicationId)
             ?? Track(db.ApprovalDecisions, new ApprovalDecision { ApplicationId = ApplicationId }, ref created);
@@ -874,6 +885,7 @@ else
 
         // Blanks only: a manual entry (or the Company-profile pre-fill) is never overwritten.
         BusinessKycService.Apply(_business, new BusinessKycResult(result.Data is not null, result.Data));
+        await JS.InvokeVoidAsync("losUnsaved.mark");
         await LoadKybLocksAsync();
     }
 
@@ -965,8 +977,7 @@ else
         _decision.SanctionConfirmed || SanctionGateBlocked || (!_isAdmin && _sanctionPending);
 
     private string? PrimaryBlockedReason =>
-        _decision.SanctionConfirmed ? "This loan is already sanctioned."
-        : SanctionGateBlocked ? SanctionGateBlockedReason
+        SanctionGateBlocked ? SanctionGateBlockedReason
         : (!_isAdmin && _sanctionPending) ? "Already sent for approval — awaiting an Admin."
         : null;
 
