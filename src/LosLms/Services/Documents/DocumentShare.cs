@@ -139,7 +139,7 @@ public sealed class DocumentShare(
         if (await ContactAsync(applicationId) is { } contact)
         {
             var how = shareWindow
-                ? "passed to the share window; recipient chosen there"
+                ? "handed to the share window; app, recipient and sending happen there"
                 : "downloaded and WhatsApp opened" + (contact.WhatsAppNumber is { } number ? " to " + number : "");
             await RecordAsync("document.shared", applicationId, $"{fileName} {how} ({applicationId})");
         }

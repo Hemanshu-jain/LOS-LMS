@@ -109,13 +109,13 @@
     [JSInvokable]
     public async Task<SharedFile?> FetchForShareAsync() => await Load() is { } file ? new SharedFile(file.FileName, file.Bytes) : null;
 
-    /// <summary>What the browser did with the file. "shared" means an app was picked in the share window, not that it was sent.</summary>
+    /// <summary>What the browser did with the file. "shared" means the share window took it, not that anyone picked a chat or sent it.</summary>
     [JSInvokable]
     public async Task ShareDoneAsync(string outcome, string fileName)
     {
         (_failed, _status) = outcome switch
         {
-            "shared" => (false, "Handed to the app you picked"),
+            "shared" => (false, "Handed to the share window"),
             "downloaded" => (false, "This browser cannot attach files itself, so the PDF was downloaded: attach it in WhatsApp"),
             "again" => (false, "The file is ready: press WhatsApp again"),
             "missing" => (true, "This file is not available yet."),
