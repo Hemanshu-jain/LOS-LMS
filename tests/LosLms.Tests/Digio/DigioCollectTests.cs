@@ -288,7 +288,7 @@ public sealed partial class DigioCollectTests : IDisposable
     // ---- receipts: the only path to Paid ----
 
     [Fact]
-    public async Task ManualReceipt_CountsOnlyAfterAnAdminApproves_NeverTheRecorder()
+    public async Task ManualReceipt_FromStaff_CountsOnlyAfterAnAdminApproves()
     {
         using var db = Anonymous();
         var account = db.LoanAccounts.IgnoreQueryFilters().Single();
@@ -299,7 +299,6 @@ public sealed partial class DigioCollectTests : IDisposable
         Assert.Equal("Due", db.Instalments.IgnoreQueryFilters().Single(i => i.No == 2).Status);
 
         Assert.NotNull(await ReceiptService.ApproveManualAsync(db, r.Id, "officer2", isElevated: false));        // not an Admin
-        Assert.NotNull(await ReceiptService.ApproveManualAsync(db, r.Id, "officer1", isElevated: true));         // the recorder
         Assert.Null(await ReceiptService.ApproveManualAsync(db, r.Id, "admin1", isElevated: true));
 
         using var read = Anonymous();
@@ -307,6 +306,42 @@ public sealed partial class DigioCollectTests : IDisposable
         Assert.Equal(("Paid", i2.Emi), (paid.Status, paid.PaidAmount));
         Assert.Equal(("Approved", "admin1"), (read.Receipts.IgnoreQueryFilters().Single().Status, read.Receipts.IgnoreQueryFilters().Single().ApprovedByUserId));
         Assert.NotNull(await ReceiptService.ApproveManualAsync(db, r.Id, "admin2", isElevated: true));             // already approved: not counted twice
+    }
+
+    [Fact]
+    public async Task ManualReceipt_FromAnAdmin_CountsAtOnce_AndAnAdminMayApproveTheirOwnPendingOne()
+    {
+        var i2 = Emi(2);
+        var i3 = Emi(3);
+        var account = Anonymous().LoanAccounts.IgnoreQueryFilters().AsNoTracking().Single();
+        using (var staff = As("officer"))
+        {
+            Assert.Equal("Pending", (await ReceiptService.RecordManualAsync(staff, account, i3.Id, "Cash", 1m, _today, null, "officer")).Status);
+            await staff.SaveChangesAsync();
+        }
+
+        Receipt mine;
+        using (var admin = As("admin"))
+        {
+            mine = await ReceiptService.RecordManualAsync(admin, account, i2.Id, "Cash", i2.Emi, _today, null, "admin");
+            await admin.SaveChangesAsync();
+        }
+
+        Assert.Equal(("Approved", "admin"), (mine.Status, mine.ApprovedByUserId));
+        Assert.Equal(("Paid", i2.Emi), (Emi(2).Status, Emi(2).PaidAmount));
+        Assert.Equal("Due", Emi(3).Status); // the staff one still waits
+
+        // one an Admin recorded before their receipts counted at once: they can now approve it themselves
+        int old;
+        using (var db = Anonymous())
+        {
+            var r = await ReceiptService.RecordManualAsync(db, account, i3.Id, "Cash", 1m, _today, null, "admin");
+            await db.SaveChangesAsync();
+            old = r.Id;
+        }
+
+        using (var db = Anonymous()) { Assert.Null(await ReceiptService.ApproveManualAsync(db, old, "admin", isElevated: true)); }
+        Assert.Equal(("PartPaid", 1m), (Emi(3).Status, Emi(3).PaidAmount));
     }
 
     [Fact]

@@ -125,7 +125,7 @@ else
 
                         @if (_account.Status == "Active")
                         {
-                            <h2 class="loan-h">Record a cash / cheque receipt <span class="dg-muted">(an Admin approves it before it counts)</span></h2>
+                            <h2 class="loan-h">Record a cash / cheque receipt <span class="dg-muted">@(_isAdmin ? "(yours counts at once)" : "(an Admin approves it before it counts)")</span></h2>
                             <div class="loan-form">
                                 <select class="field-input" aria-label="Mode" @bind="_mSource"><option>Cash</option><option>Cheque</option><option>Manual</option></select>
                                 <select class="field-input" aria-label="Against EMI" @bind="_mInstalment">
@@ -414,11 +414,19 @@ else
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         var account = await db.LoanAccounts.FirstAsync(a => a.Id == _account.Id);
-        await ReceiptService.RecordManualAsync(db, account, _mInstalment == 0 ? null : _mInstalment, _mSource ?? "Cash", _mAmount, _mDate, _mRef, Tenant.UserId);
-        await db.SaveChangesAsync();
-        _mAmount = 0;
-        _mRef = null;
-        _notice = "Recorded. It counts once an Admin approves it.";
+        var receipt = await ReceiptService.RecordManualAsync(db, account, _mInstalment == 0 ? null : _mInstalment, _mSource ?? "Cash", _mAmount, _mDate, _mRef, Tenant.UserId);
+        try
+        {
+            await db.SaveChangesAsync();
+            _mAmount = 0;
+            _mRef = null;
+            _notice = receipt.Status == "Approved" ? $"Recorded and counted: receipt {receipt.ReceiptNo}." : "Recorded. It counts once an Admin approves it.";
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _notice = "A payment on this loan was saved at the same moment. Reload and try again."; // an Admin receipt changes the EMI too
+        }
+
         await LoadAsync();
         _busy = false;
     }

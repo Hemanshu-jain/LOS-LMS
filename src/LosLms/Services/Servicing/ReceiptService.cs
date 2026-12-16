@@ -42,7 +42,10 @@ public static class ReceiptService
         return receipt;
     }
 
-    /// <summary>A manual cash / cheque receipt. It counts for nothing until an Admin approves it.</summary>
+    /// <summary>
+    /// A manual cash / cheque receipt. From staff it counts for nothing until an Admin approves it; an Admin's own receipt
+    /// (decided here from the signed-in user, never by the page) is approved and applied at once, exactly as approval would.
+    /// </summary>
     public static async Task<Receipt> RecordManualAsync(
         LosDbContext db, LoanAccount account, int? instalmentId, string source, decimal amount, DateOnly receivedOn, string? reference, string? userId, DateTime? nowUtc = null)
     {
@@ -58,12 +61,17 @@ public static class ReceiptService
             ReceiptNo = await NextNumberAsync(db, account.CompanyId, receivedOn), CreatedAt = nowUtc ?? DateTime.UtcNow,
         };
         db.Receipts.Add(receipt);
+        if (db.IsElevatedUser)
+        {
+            await ApproveAsync(db, receipt, userId ?? "");
+        }
+
         return receipt;
     }
 
     /// <summary>
-    /// Admin approval of a manual receipt. Refused unless the caller is an Admin, and never by whoever recorded it (the same
-    /// segregation of duties as the Admin Inbox). Returns null when approved, else the reason.
+    /// Admin approval of a manual receipt. Refused unless the caller is an Admin. An Admin may approve one they recorded
+    /// themselves (their own receipts count at once anyway). Returns null when approved, else the reason.
     /// </summary>
     public static async Task<string?> ApproveManualAsync(LosDbContext db, int receiptId, string adminUserId, bool isElevated)
     {
@@ -78,18 +86,7 @@ public static class ReceiptService
             return "Only an Admin can approve a manual receipt.";
         }
 
-        if (string.Equals(receipt.RecordedByUserId, adminUserId, StringComparison.Ordinal))
-        {
-            return "Whoever recorded a receipt cannot approve it.";
-        }
-
-        receipt.Status = "Approved";
-        receipt.ApprovedByUserId = adminUserId;
-        if (receipt.InstalmentId is { } id && await db.Instalments.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id) is { } instalment)
-        {
-            ApplyToInstalment(instalment, receipt.Amount, receipt.ReceivedOn);
-        }
-
+        await ApproveAsync(db, receipt, adminUserId);
         try
         {
             await db.SaveChangesAsync();
@@ -100,6 +97,17 @@ public static class ReceiptService
         }
 
         return null;
+    }
+
+    /// <summary>Marks a manual receipt approved and applies it to its instalment, if it has one. The caller saves.</summary>
+    private static async Task ApproveAsync(LosDbContext db, Receipt receipt, string adminUserId)
+    {
+        receipt.Status = "Approved";
+        receipt.ApprovedByUserId = adminUserId;
+        if (receipt.InstalmentId is { } id && await db.Instalments.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id) is { } instalment)
+        {
+            ApplyToInstalment(instalment, receipt.Amount, receipt.ReceivedOn);
+        }
     }
 
     /// <summary>
