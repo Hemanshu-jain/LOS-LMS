@@ -59,7 +59,8 @@
     private ShareContact? _contact;
     private ElementReference _input, _whatsApp;
     private DotNetObjectReference<ShareDocument>? _self;
-    private bool _open, _busy, _failed, _focus;
+    private bool _open, _busy, _failed, _focus, _copied;
+    private const string CopiedHint = "Number copied — paste it in WhatsApp's search";
     private string _to = "", _fileName = "";
     private string? _status;
 
@@ -121,7 +122,7 @@
     {
         (_failed, _status) = outcome switch
         {
-            "shared" => (false, "Handed to the share window"),
+            "shared" => (false, _copied ? CopiedHint : "Handed to the share window"),
             "downloaded" => (false, "This browser cannot attach files itself, so the PDF was downloaded: attach it in WhatsApp"),
             "again" => (false, "The file is ready: press WhatsApp again"),
             "missing" => (true, "This file is not available yet."),
@@ -132,6 +133,13 @@
             await Share.SharedAsync(ApplicationId, fileName, outcome == "shared");
         }
 
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void NumberCopiedAsync()
+    {
+        (_copied, _failed, _status) = (true, false, CopiedHint);
         StateHasChanged();
     }
 
