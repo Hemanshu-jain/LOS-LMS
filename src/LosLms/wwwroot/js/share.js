@@ -29,6 +29,13 @@ window.losShare = {
 
         button.addEventListener('click', async () => {
             const text = button.dataset.text || '';
+            // The share window cannot pick the chat, so the borrower's number goes on the clipboard. Not awaited: a slow or
+            // refused copy must neither hold up the share nor use up the click.
+            if (button.dataset.number) {
+                navigator.clipboard?.writeText('+' + button.dataset.number)
+                    .then(() => page.invokeMethodAsync('NumberCopiedAsync'))
+                    .catch(() => { });
+            }
             if (!canShare) {
                 // Opened first, while the click still allows a new tab.
                 window.open('https://wa.me/' + (button.dataset.number || '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
