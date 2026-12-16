@@ -1,9 +1,9 @@
 
 
 /* Lender signature: thumbnail with Replace / Remove beside it. */
-.sig-block { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-3) 0; }
-.sig-preview { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
-.sig-thumb { max-width: 220px; max-height: 90px; border: 1px solid var(--c-border); background: #fff; padding: var(--sp-1); }
-.sig-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.sig-block { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.sig-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.sig-thumb { max-width: 220px; border: 1px solid var(--c-border); background: #fff; max-height: 90px; padding: 4px; }
+.sig-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .sig-replace { cursor: pointer; position: relative; }
 .sig-replace ::deep input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }

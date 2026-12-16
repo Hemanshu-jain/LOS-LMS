@@ -5,10 +5,10 @@
 }
 
 .stage-page {
-    font-family: var(--font);
-    font-size: var(--fs-md);
     color: var(--c-text);
     background: var(--c-page);
+    font-family: 'IBM Plex Sans', Arial, sans-serif;
+    font-size: 12px;
     min-height: 100vh;
 }
 
@@ -27,64 +27,64 @@
 
 /* ---------- Loading / not found ---------- */
 .loading-note {
-    margin: 0;
-    padding: 40px var(--sp-4);
     text-align: center;
     color: var(--c-text-muted);
+    margin: 0;
+    padding: 40px 16px;
 }
 
 .not-found {
-    margin: 0 auto;
     max-width: 520px;
-    padding: 48px var(--sp-5);
     text-align: center;
+    margin: 0 auto;
+    padding: 48px 20px;
 }
 
 .not-found-title {
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-xl);
     font-weight: 700;
+    margin: 0 0 10px;
+    font-size: 18px;
 }
 
 .not-found-body {
-    margin: 0 0 var(--sp-4);
-    font-size: var(--fs-md);
-    line-height: 1.6;
     color: var(--c-text-muted);
+    margin: 0 0 18px;
+    font-size: 12.5px;
+    line-height: 1.6;
 }
 
 .not-found-action {
-    height: var(--control-h);
     border: 1px solid var(--c-accent-hover);
     background: var(--c-accent);
     color: #fff;
-    padding: 0 var(--sp-4);
-    font-size: var(--fs-md);
     font-weight: 500;
     cursor: pointer;
+    height: 30px;
+    padding: 0 14px;
+    font-size: 12px;
 }
 
 .disbursed-banner {
     border: 1px solid var(--c-ok);
     background: var(--c-ok-bg);
     color: var(--c-ok);
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-sm);
     font-weight: 600;
+    padding: 9px 12px;
+    font-size: 11.5px;
 }
 
 /* ---------- Checklist ---------- */
 .cleared-count {
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-text-2);
+    font-size: 11px;
 }
 
 /* ---------- Tabs ---------- */
 .tabs-wrap {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: 10px;
 }
 
 .ps-tabs {
@@ -96,14 +96,14 @@
 }
 
 .ps-tab {
-    padding: var(--sp-2) var(--sp-3);
     border: 1px solid var(--c-border);
     border-bottom: none;
     background: var(--c-surface-alt);
-    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--c-text-muted);
     cursor: pointer;
+    padding: 8px 12px;
+    font-size: 11px;
 }
 
 .ps-tab.is-active {
@@ -117,9 +117,9 @@
 
 .ps-columns {
     display: flex;
-    gap: var(--sp-4);
     align-items: flex-start;
     flex-wrap: wrap;
+    gap: 14px;
 }
 
 .ps-main-column {
@@ -131,14 +131,14 @@
 .stacked {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: 13px;
 }
 
 .field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: var(--sp-3) var(--sp-4);
     width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px 14px;
 }
 
 
@@ -146,37 +146,37 @@
 .currency-input {
     display: flex;
     align-items: center;
-    gap: var(--sp-1);
+    gap: 4px;
 }
 
 .currency-symbol {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    font-size: 11px;
 }
 
 .computed-value {
     flex-wrap: wrap;
-    min-height: 29px;
     display: flex;
     align-items: baseline;
-    gap: var(--sp-2);
+    height: 29px;
+    gap: 6px;
 }
 
 .computed-amount {
-    font-size: var(--fs-md);
     font-weight: 700;
     color: var(--c-text);
+    font-size: 13px;
 }
 
 .computed-caption {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    font-size: 9.5px;
 }
 
 .sub-block-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
+    font-size: 9px;
 }
 
 /* ---------- Status colouring ---------- */
@@ -188,10 +188,10 @@
 }
 
 .flag-select {
-    height: var(--control-h);
-    font-size: var(--fs-xs);
-    padding: 0 var(--sp-1);
     cursor: pointer;
+    height: 26px;
+    font-size: 10.5px;
+    padding: 0 4px;
 }
 
 .status-healthy,
@@ -239,8 +239,6 @@
 
 .row-table th {
     text-align: left;
-    padding: var(--sp-2) var(--sp-2);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
     border-bottom: 1px solid var(--c-border);
@@ -248,12 +246,14 @@
     background: var(--c-surface-alt);
     position: sticky;
     top: 0;
+    padding: 6px 8px;
+    font-size: 9.5px;
 }
 
 .row-table td {
-    padding: var(--sp-1) var(--sp-2);
     border-bottom: 1px solid var(--c-border-soft);
-    font-size: var(--fs-sm);
+    padding: 5px 8px;
+    font-size: 11.5px;
 }
 
 .row-table tbody tr:hover {
@@ -280,12 +280,12 @@
 
 .cell-input,
 .cell-select {
-    height: var(--control-h-sm);
     border: 1px solid var(--c-border);
-    font-size: var(--fs-xs);
-    padding: 0 var(--sp-1);
     background: var(--c-surface-alt);
     color: var(--c-text);
+    height: 26px;
+    font-size: 10.5px;
+    padding: 0 5px;
 }
 
 .cell-select {
@@ -299,16 +299,16 @@
 }
 
 .schedule-basis {
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    margin: 0 0 10px;
+    font-size: 11px;
 }
 
 .schedule-overdue-summary {
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: #c0392b;
+    margin: 0 0 10px;
+    font-size: 11.5px;
 }
 
 .schedule-table tr.is-overdue { background: #fdf0ee; }
@@ -319,32 +319,32 @@
 }
 
 .empty-note {
-    margin: 0;
-    padding: var(--sp-4) var(--sp-2);
     text-align: center;
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    margin: 0;
+    padding: 18px 8px;
+    font-size: 11.5px;
 }
 
 /* ---------- Uploads ---------- */
 .upload-block {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    gap: 6px;
 }
 
 .dropzone {
-    min-height: 58px;
     border: 1px dashed var(--c-border-strong);
     background: var(--c-surface-alt);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
     cursor: pointer;
     text-align: center;
-    padding: var(--sp-3);
+    min-height: 58px;
+    font-size: 11px;
+    padding: 10px;
 }
 
 .dropzone:hover {
@@ -354,28 +354,28 @@
 .uploaded-row {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
     flex-wrap: wrap;
+    gap: 10px;
 }
 
 .file-link {
-    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--c-ok);
     word-break: break-all;
+    font-size: 11px;
 }
 
 .upload-button {
-    height: var(--control-h);
     border: 1px solid var(--c-border-strong);
     background: var(--c-fill);
     display: inline-flex;
     align-items: center;
-    padding: 0 var(--sp-3);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
     cursor: pointer;
+    height: 26px;
+    padding: 0 10px;
+    font-size: 10px;
 }
 
 .upload-button:hover {
@@ -398,23 +398,23 @@
 }
 
 .placeholder-note {
-    margin: 0;
-    font-size: var(--fs-xs);
-    line-height: 1.5;
     color: var(--c-warn);
     background: var(--c-warn-bg);
     border: 1px solid #e3c894;
-    padding: var(--sp-2) var(--sp-2);
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.5;
+    padding: 7px 9px;
 }
 
 .inline-error {
-    margin: var(--sp-3) 0 0;
-    font-size: var(--fs-xs);
-    line-height: 1.4;
     color: var(--c-danger);
     background: var(--c-danger-bg);
     border: 1px solid var(--c-danger-border);
-    padding: var(--sp-2) var(--sp-2);
+    margin: 10px 0 0;
+    font-size: 10.5px;
+    line-height: 1.4;
+    padding: 6px 8px;
 }
 
 /* ---------- Mandates panel ---------- */
@@ -426,44 +426,44 @@
 }
 
 .mandates-header {
-    padding: var(--sp-2) var(--sp-3);
     border-bottom: 1px solid var(--c-border);
     background: var(--c-surface-alt);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
+    padding: 8px 11px;
+    font-size: 10px;
 }
 
 .mandates-body {
-    padding: var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    padding: 12px;
+    gap: 9px;
 }
 
 .mandate-card {
     border-width: 1px;
     border-style: solid;
-    padding: var(--sp-2) var(--sp-3);
     display: flex;
     flex-direction: column;
+    padding: 9px 10px;
     gap: 2px;
 }
 
 .mandate-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     opacity: .85;
+    font-size: 9px;
 }
 
 .mandate-value {
-    font-size: var(--fs-md);
     font-weight: 700;
+    font-size: 13px;
 }
 
 .mandate-caption {
-    font-size: var(--fs-xs);
     opacity: .8;
+    font-size: 10px;
 }
 
 /* ---------- Toast ---------- */
@@ -474,30 +474,30 @@
     transform: translateX(-50%);
     background: var(--c-text);
     color: #fff;
-    font-size: var(--fs-md);
-    padding: var(--sp-2) var(--sp-4);
     z-index: 80;
+    font-size: 12px;
+    padding: 9px 16px;
 }
 
 /* Welcome letter / agreement / SMS actions on the Disbursement tab. */
 .doc-row {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    margin: var(--sp-2) 0;
     flex-wrap: wrap;
+    gap: 12px;
+    margin: 6px 0;
 }
 
 .doc-action {
-    height: var(--control-h);
-    padding: 0 var(--sp-4);
     border: 1px solid var(--c-accent);
     background: #fff;
     color: var(--c-accent);
-    font-size: var(--fs-md);
     font-weight: 600;
     border-radius: 3px;
     cursor: pointer;
+    height: 32px;
+    padding: 0 14px;
+    font-size: 12.5px;
 }
 
 .doc-action:hover { background: var(--c-fill-hover); }
@@ -510,34 +510,34 @@
 }
 
 .doc-status {
-    font-size: var(--fs-md);
     color: var(--c-text-muted);
+    font-size: 12px;
 }
 
 .sms-preview {
     background: #f4f6f9;
     border: 1px solid var(--c-border);
     border-radius: 3px;
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-md);
     color: var(--c-text);
-    margin: var(--sp-1) 0 var(--sp-2);
+    padding: 8px 10px;
+    font-size: 12.5px;
+    margin: 4px 0 6px;
 }
 
 .inline-notice {
-    font-size: var(--fs-md);
     color: var(--c-warn);
-    margin: var(--sp-1) 0 0;
+    font-size: 12px;
+    margin: 4px 0 0;
 }
 
 /* ---------- Payment to the payee ---------- */
 .pay-status {
-    font-size: var(--fs-sm);
     font-weight: 600;
-    padding: 2px var(--sp-2);
     border-radius: 10px;
     background: #fff4d6;
     color: #6b4e00;
+    font-size: 11.5px;
+    padding: 2px 8px;
 }
 
 .pay-status.pay-approved { background: #e3ecf8; color: var(--c-accent); }
@@ -546,21 +546,21 @@
 .pay-steps {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-2);
     list-style: none;
-    margin: 0 0 var(--sp-3);
-    padding: 0;
     counter-reset: pay;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
 }
 
 .pay-steps li {
     counter-increment: pay;
-    font-size: var(--fs-md);
-    padding: var(--sp-1) var(--sp-3);
     border: 1px solid var(--c-border);
     border-radius: 14px;
     color: #5b5b5b;
     background: #fff;
+    font-size: 12px;
+    padding: 4px 10px;
 }
 
 .pay-steps li::before { content: counter(pay) ". "; }
@@ -571,15 +571,15 @@
 .pay-summary {
     display: grid;
     grid-template-columns: minmax(120px, max-content) 1fr;
-    gap: var(--sp-2) var(--sp-4);
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-md);
+    gap: 6px 14px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
 }
 
 .pay-summary dt { color: var(--c-text-2); }
 .pay-summary dd { margin: 0; overflow-wrap: anywhere; }
 
-.pay-check { font-weight: 600; margin-right: var(--sp-2); }
+.pay-check { font-weight: 600; margin-right: 8px; }
 .pay-check-verified { color: var(--c-ok); }
 .pay-check-mismatch, .pay-check-failed { color: #9a2a1f; }
 .pay-check-notchecked { color: #6b4e00; }
@@ -588,27 +588,27 @@
     background: #fff8e6;
     border: 1px solid #f0dca8;
     border-radius: 4px;
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-md);
-    margin-bottom: var(--sp-3);
+    padding: 8px 12px;
+    font-size: 12.5px;
+    margin-bottom: 10px;
 }
 
-.pay-missing ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); }
+.pay-missing ul { margin: 4px 0 0; padding-left: 18px; }
 
 .pay-confirm {
     border: 1px solid #c9d6ea;
     background: #f5f8fc;
     border-radius: 4px;
-    padding: var(--sp-3) var(--sp-3);
-    margin-bottom: var(--sp-3);
+    padding: 10px 12px;
+    margin-bottom: 10px;
 }
 
 .pay-withdraw {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-2);
     align-items: center;
-    margin-bottom: var(--sp-3);
+    gap: 8px;
+    margin-bottom: 10px;
 }
 
 .pay-withdraw .field-input { flex: 1 1 220px; }
@@ -618,12 +618,71 @@
     border: 1px solid #f3c1bb;
     color: #8a1f14;
     border-radius: 4px;
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-md);
-    margin-bottom: var(--sp-3);
+    padding: 8px 12px;
+    font-size: 12.5px;
+    margin-bottom: 10px;
 }
 
-.pay-history { font-size: var(--fs-md); }
+.pay-history { font-size: 12px; }
 .pay-history summary { cursor: pointer; color: var(--c-accent); }
-.pay-history ul { margin: var(--sp-2) 0 0; padding-left: var(--sp-4); }
-.pay-history li { margin-bottom: var(--sp-1); }
+.pay-history ul { margin: 6px 0 0; padding-left: 18px; }
+.pay-history li { margin-bottom: 3px; }
+
+/* ---------- Stage bar, side panel and title row (as before) ---------- */
+.stepper-band {
+    padding: 12px 14px;
+    border-bottom: 1px solid #dcdcdc;
+    background: #fbfbfb;
+}
+
+.stage-rail {
+    width: 230px;
+    flex: none;
+    padding: 14px;
+    border-right: 1px solid #dcdcdc;
+    background: #f7f7f7;
+}
+
+.stage-main {
+    flex: 1;
+    min-width: 280px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.stage-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid #1a1f29;
+    padding-bottom: 7px;
+    flex-wrap: wrap;
+}
+
+.stage-title-number {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.stage-title-text {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.stage-title-of {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #93999a;
+}
+
+/* ---------- Stage body: side panel beside the form (as before) ---------- */
+.stage-body {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+}

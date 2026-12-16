@@ -5,10 +5,10 @@
 }
 
 .stage-page {
-    font-family: var(--font);
-    font-size: var(--fs-md);
     color: var(--c-text);
     background: var(--c-page);
+    font-family: 'IBM Plex Sans', Arial, sans-serif;
+    font-size: 12px;
     min-height: 100vh;
 }
 
@@ -26,41 +26,41 @@
 
 /* ---------- Loading / not found ---------- */
 .loading-note {
-    margin: 0;
-    padding: 40px var(--sp-4);
     text-align: center;
     color: var(--c-text-muted);
+    margin: 0;
+    padding: 40px 16px;
 }
 
 .not-found {
-    margin: 0 auto;
     max-width: 520px;
-    padding: 48px var(--sp-5);
     text-align: center;
+    margin: 0 auto;
+    padding: 48px 20px;
 }
 
 .not-found-title {
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-xl);
     font-weight: 700;
+    margin: 0 0 10px;
+    font-size: 18px;
 }
 
 .not-found-body {
-    margin: 0 0 var(--sp-4);
-    font-size: var(--fs-md);
-    line-height: 1.6;
     color: var(--c-text-muted);
+    margin: 0 0 18px;
+    font-size: 12.5px;
+    line-height: 1.6;
 }
 
 .not-found-action {
-    height: var(--control-h);
     border: 1px solid var(--c-accent-hover);
     background: var(--c-accent);
     color: #fff;
-    padding: 0 var(--sp-4);
-    font-size: var(--fs-md);
     font-weight: 500;
     cursor: pointer;
+    height: 30px;
+    padding: 0 14px;
+    font-size: 12px;
 }
 
 /* ---------- Mode toggle ---------- */
@@ -69,13 +69,13 @@
 }
 
 .mode-toggle button {
-    padding: var(--sp-1) var(--sp-3);
     border: 1px solid #c6c6c6;
     background: var(--c-surface-alt);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
     cursor: pointer;
+    padding: 5px 12px;
+    font-size: 9.5px;
 }
 
 .mode-toggle button + button {
@@ -91,9 +91,9 @@
 /* ---------- Initiation ---------- */
 .initiation-layout {
     display: flex;
-    gap: var(--sp-4);
     align-items: flex-start;
     flex-wrap: wrap;
+    gap: 14px;
 }
 
 .initiation-fields {
@@ -101,50 +101,50 @@
     min-width: 260px;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: 12px;
 }
 
 .field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: var(--sp-3) var(--sp-4);
     width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px 14px;
 }
 
 
 
 .tat-breach {
-    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--c-danger);
+    font-size: 11px;
 }
 
 /* ---------- Overall status card ---------- */
 .status-card {
     flex: 0 0 220px;
-    padding: var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-1);
+    padding: 12px;
+    gap: 4px;
 }
 
 .status-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
+    font-size: 9px;
 }
 
 .status-value {
-    font-size: var(--fs-xl);
     font-weight: 700;
+    font-size: 17px;
 }
 
 .status-caption {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    font-size: 10px;
 }
 
 .status-breakdown {
-    font-size: var(--fs-xs);
+    font-size: 10.5px;
     margin-top: 2px;
 }
 
@@ -185,46 +185,46 @@
 .override-panel {
     border: 1px solid var(--c-danger);
     background: var(--c-danger-bg);
-    padding: var(--sp-3) var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    padding: 11px 13px;
+    gap: 8px;
 }
 
 .override-toggle {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-danger);
     cursor: pointer;
+    gap: 7px;
+    font-size: 11.5px;
 }
 
 .override-fields {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: var(--sp-3);
+    gap: 10px;
 }
 
 .override-field {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-1);
+    gap: 4px;
 }
 
 .override-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-danger);
+    font-size: 10px;
 }
 
 /* ---------- Outcome + report row ---------- */
 .outcome-report-row {
     display: flex;
-    gap: var(--sp-4);
     align-items: stretch;
     flex-wrap: wrap;
+    gap: 14px;
 }
 
 .outcome-wrap {
@@ -248,19 +248,19 @@
 
 .outcome-table th {
     text-align: left;
-    padding: var(--sp-2) var(--sp-2);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
     border-bottom: 1px solid var(--c-border);
     white-space: nowrap;
     background: var(--c-surface-alt);
+    padding: 7px 8px;
+    font-size: 9.5px;
 }
 
 .outcome-table td {
-    padding: var(--sp-2) var(--sp-2);
-    font-size: var(--fs-sm);
     border-bottom: 1px solid var(--c-border-soft);
+    padding: 7px 8px;
+    font-size: 11.5px;
 }
 
 .outcome-table tbody tr:hover {
@@ -283,13 +283,13 @@
 }
 
 .status-select {
-    height: var(--control-h);
     border-width: 1.5px;
     border-style: solid;
-    font-size: var(--fs-sm);
     font-weight: 500;
-    padding: 0 var(--sp-1);
     cursor: pointer;
+    height: 27px;
+    font-size: 11px;
+    padding: 0 5px;
 }
 
 .status-select-healthy {
@@ -325,15 +325,15 @@ td ::deep input.small-input {
     display: block;
     width: 100%;
     min-width: 170px;
-    min-height: var(--control-h-sm);
     box-sizing: border-box;
     field-sizing: content;
     resize: vertical;
     border: 1px solid var(--c-border);
-    font-size: var(--fs-sm);
-    padding: 6px var(--sp-2);
     background: var(--c-surface-alt);
     color: var(--c-text);
+    height: 26px;
+    font-size: 11px;
+    padding: 0 6px;
 }
 
 
@@ -341,36 +341,36 @@ td ::deep input.small-input {
 .report-body {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: 10px;
 }
 
 .report-current {
     border: 1px solid #e0e0e0;
     background: var(--c-surface-alt);
-    padding: var(--sp-3);
+    padding: 10px;
 }
 
 .report-file {
-    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--c-accent);
     word-break: break-all;
+    font-size: 11px;
 }
 
 .report-date {
-    margin-top: var(--sp-1);
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    margin-top: 3px;
+    font-size: 10.5px;
 }
 
 .report-view {
-    height: 28px;
     border: 1px solid var(--c-border-strong);
     background: var(--c-fill);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
     cursor: pointer;
+    height: 28px;
+    font-size: 10.5px;
 }
 
 .report-view:hover {
@@ -378,17 +378,17 @@ td ::deep input.small-input {
 }
 
 .report-upload {
-    min-height: 60px;
     border: 1px dashed var(--c-border-strong);
     background: var(--c-surface-alt);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
     cursor: pointer;
     text-align: center;
-    padding: var(--sp-3);
+    min-height: 60px;
+    font-size: 11px;
+    padding: 10px;
 }
 
 .report-upload:hover {
@@ -412,38 +412,38 @@ td ::deep input.small-input {
 
 .report-history {
     border-top: 1px solid var(--c-border-soft);
-    padding-top: var(--sp-3);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    padding-top: 10px;
+    gap: 6px;
 }
 
 .history-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 9px;
 }
 
 .history-entry {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    font-size: 10.5px;
 }
 
 .history-link {
-    font-size: var(--fs-xs);
     color: var(--c-accent);
     background: none;
     border: none;
-    padding: 0;
     text-decoration: underline;
     cursor: pointer;
     word-break: break-all;
+    font-size: 10.5px;
+    padding: 0;
 }
 
 .history-awaiting {
-    font-size: var(--fs-xs);
     color: var(--c-warn);
     font-style: italic;
+    font-size: 10.5px;
 }
 
 .history-date {
@@ -451,20 +451,20 @@ td ::deep input.small-input {
 }
 
 .history-note {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    font-size: 10px;
     margin-top: 1px;
 }
 
 /* ---------- Notices ---------- */
 .inline-error {
-    margin: 0;
-    font-size: var(--fs-xs);
-    line-height: 1.4;
     color: var(--c-danger);
     background: var(--c-danger-bg);
     border: 1px solid var(--c-danger-border);
-    padding: var(--sp-2) var(--sp-2);
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.4;
+    padding: 6px 8px;
 }
 
 .toast {
@@ -474,16 +474,84 @@ td ::deep input.small-input {
     transform: translateX(-50%);
     background: var(--c-text);
     color: #fff;
-    font-size: var(--fs-md);
-    padding: var(--sp-2) var(--sp-4);
     z-index: 80;
+    font-size: 12px;
+    padding: 9px 16px;
 }
 
 /* "Send for approval" sits under the outcome table with its explanation beside it. */
 .rcu-submit-row {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
     flex-wrap: wrap;
-    margin-top: var(--sp-3);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+/* ---------- Stage bar, side panel and title row (as before) ---------- */
+.stepper-band {
+    padding: 12px 14px;
+    border-bottom: 1px solid #dcdcdc;
+    background: #fbfbfb;
+}
+
+.stage-rail {
+    width: 230px;
+    flex: none;
+    padding: 14px;
+    border-right: 1px solid #dcdcdc;
+    background: #f7f7f7;
+}
+
+.stage-main {
+    flex: 1;
+    min-width: 280px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.stage-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid #1a1f29;
+    padding-bottom: 7px;
+    flex-wrap: wrap;
+}
+
+.stage-title-number {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.stage-title-text {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.stage-title-of {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #93999a;
+}
+
+.small-input {
+    height: 26px;
+    border: 1px solid #d8dbe1;
+    font-size: 11px;
+    padding: 0 5px;
+    background: #fafbfc;
+    color: #1a1f29;
+}
+
+/* ---------- Stage body: side panel beside the form (as before) ---------- */
+.stage-body {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
 }

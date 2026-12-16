@@ -58,12 +58,14 @@ else
             </div>
 
             @* The application's own sections, one click away. CurrentStep past the end = every section shows as done. *@
-            <StageStepper CurrentStep="LoanStages.Count + 1" ApplicationId="@_account.ApplicationId" />
-
-            @if (_app is not null)
-            {
-                <ApplicationSummary Application="_app" />
-            }
+            <details class="stepper-band">
+                <summary>Application: completed</summary>
+                <StageStepper CurrentStep="LoanStages.Count + 1" ApplicationId="@_account.ApplicationId" />
+                @if (_app is not null)
+                {
+                    <ApplicationSummaryRail Application="_app" />
+                }
+            </details>
 
             <div class="stage-body">
                 <div class="stage-main">

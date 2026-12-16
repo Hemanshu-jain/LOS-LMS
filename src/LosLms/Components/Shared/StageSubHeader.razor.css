@@ -7,21 +7,21 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--sp-3) var(--sp-4);
     border-bottom: 1px solid var(--c-border);
     background: var(--c-surface-alt);
     flex-wrap: wrap;
-    gap: var(--sp-2);
+    padding: 10px 14px;
+    gap: 8px;
 }
 
 .breadcrumb {
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-text-muted);
     background: none;
     border: none;
-    padding: 0;
     cursor: pointer;
+    font-size: 11px;
+    padding: 0;
     font-family: inherit;
 }
 
@@ -36,15 +36,16 @@
     inset: auto 0 0;
     z-index: 30;
     box-sizing: border-box;
-    min-height: var(--action-bar-h);
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-2) var(--sp-4);
     background: #fff;
     border-top: 1px solid var(--c-border-strong);
     box-shadow: 0 -2px 8px rgba(20, 26, 38, .08);
+    gap: 8px;
 }
+
+/* Height of the fixed bar: --action-bar-h in app.css. */
+.stage-actions { padding: 6px 14px; }
 
 /* Takes the free space, which keeps Reject far left and the two stage actions on the right. */
 .stage-actions-note {
@@ -55,15 +56,15 @@
 }
 
 .stage-button {
-    height: 40px;
     border: 1px solid var(--c-border-strong);
     background: var(--c-fill);
     border-radius: 0;
-    padding: 0 var(--sp-4);
-    font-size: var(--fs-md);
     font-weight: 600;
     color: var(--c-text-2);
     cursor: pointer;
+    height: 28px;
+    padding: 0 12px;
+    font-size: 11px;
     font-family: inherit;
 }
 
@@ -100,12 +101,12 @@
 }
 
 .rejected-banner {
-    padding: var(--sp-3) var(--sp-4);
     border-bottom: 1px solid var(--c-danger-border);
     background: var(--c-danger-bg);
     color: var(--c-danger);
-    font-size: var(--fs-md);
     font-weight: 600;
+    padding: 10px 14px;
+    font-size: 12px;
     line-height: 1.5;
 }
 
@@ -115,35 +116,35 @@
 .gate-banner {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
     flex-wrap: wrap;
-    padding: var(--sp-2) var(--sp-4);
     background: var(--c-danger-bg);
     border-bottom: 1px solid var(--c-danger-border);
-    font-size: var(--fs-sm);
     color: var(--c-danger);
+    gap: 12px;
+    padding: 9px 16px;
+    font-size: 11.5px;
 }
 
 .gate-banner-text { font-weight: 500; }
 
 .gate-pending {
-    font-size: var(--fs-xs);
     font-style: italic;
     color: var(--c-warn);
     background: var(--c-warn-bg);
     border: 1px solid #e0c48f;
-    padding: 2px var(--sp-2);
+    font-size: 10.5px;
+    padding: 2px 8px;
 }
 
 .gate-request {
     border: 1px solid var(--c-danger);
     background: #fff;
     font-family: inherit;
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-danger);
-    padding: var(--sp-1) var(--sp-3);
     cursor: pointer;
+    font-size: 10px;
+    padding: 4px 11px;
 }
 
 .gate-request:hover { background: var(--c-danger); color: #fff; }
@@ -153,12 +154,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-3);
-    padding: var(--sp-2) var(--sp-4);
     background: var(--c-warn-bg);
     border-bottom: 1px solid #e0c48f;
-    font-size: var(--fs-sm);
     color: var(--c-warn);
+    gap: 12px;
+    padding: 8px 16px;
+    font-size: 11.5px;
 }
 
 .denied-banner.is-info { background: #e8eef6; border-bottom-color: #c3d0e2; color: var(--c-accent); }
@@ -167,11 +168,11 @@
     border: 1px solid currentColor;
     background: transparent;
     font-family: inherit;
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: inherit;
-    padding: 2px var(--sp-2);
     cursor: pointer;
+    font-size: 9.5px;
+    padding: 2px 8px;
 }
 
 /* The Admin's decision surface, shown inside the application rather than as a list-row popup. */
@@ -184,9 +185,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-4);
     flex-wrap: wrap;
-    padding: var(--sp-3) var(--sp-4);
+    gap: 16px;
+    padding: 10px 16px;
 }
 
 .admin-review-row + .admin-review-row { border-top: 1px solid #d3ddea; }
@@ -196,46 +197,46 @@
 .admin-review-type {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-accent);
+    gap: 6px;
+    font-size: 10px;
 }
 
 .admin-review-retrigger {
     display: inline-block;
-    padding: 1px var(--sp-1);
     border-radius: 2px;
     background: #fff0d4;
     border: 1px solid #e0b06b;
     color: #8c4a00;
-    font-size: var(--fs-xs);
     font-weight: 700;
+    padding: 1px 5px;
+    font-size: 9px;
 }
 
-.admin-review-meta { font-size: var(--fs-xs); color: var(--c-text-muted); }
-.admin-review-reason { font-size: var(--fs-sm); color: var(--c-text); font-style: italic; }
+.admin-review-meta { color: var(--c-text-muted); font-size: 10.5px; }
+.admin-review-reason { color: var(--c-text); font-style: italic; font-size: 11px; }
 
-.admin-review-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.admin-review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
 .admin-review-note {
-    height: 27px;
     min-width: 230px;
     border: 1px solid #c3d0e2;
     background: #fff;
-    font-family: inherit;
-    font-size: var(--fs-sm);
-    padding: 0 var(--sp-2);
     color: var(--c-text);
+    height: 27px;
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 0 8px;
 }
 
 .admin-approve, .admin-deny {
-    height: var(--control-h);
-    font-family: inherit;
-    font-size: var(--fs-xs);
     font-weight: 600;
-    padding: 0 var(--sp-3);
     cursor: pointer;
+    height: 27px;
+    font-family: inherit;
+    font-size: 10px;
+    padding: 0 12px;
 }
 
 .admin-approve { border: 1px solid var(--c-ok); background: var(--c-ok); color: #fff; }
@@ -247,8 +248,8 @@
 
 /* Segregation-of-duties note shown in place of the Approve/Deny actions on the raiser's own request. */
 .admin-review-self {
-    margin: 0;
-    font-size: var(--fs-md);
     color: var(--c-warn);
     max-width: 360px;
+    margin: 0;
+    font-size: 12.5px;
 }

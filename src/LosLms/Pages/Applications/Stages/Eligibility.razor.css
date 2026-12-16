@@ -5,10 +5,10 @@
 }
 
 .stage-page {
-    font-family: var(--font);
-    font-size: var(--fs-md);
     color: var(--c-text);
     background: var(--c-page);
+    font-family: 'IBM Plex Sans', Arial, sans-serif;
+    font-size: 12px;
     min-height: 100vh;
 }
 
@@ -27,41 +27,41 @@
 
 /* ---------- Loading / not found ---------- */
 .loading-note {
-    margin: 0;
-    padding: 40px var(--sp-4);
     text-align: center;
     color: var(--c-text-muted);
+    margin: 0;
+    padding: 40px 16px;
 }
 
 .not-found {
-    margin: 0 auto;
     max-width: 520px;
-    padding: 48px var(--sp-5);
     text-align: center;
+    margin: 0 auto;
+    padding: 48px 20px;
 }
 
 .not-found-title {
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-xl);
     font-weight: 700;
+    margin: 0 0 10px;
+    font-size: 18px;
 }
 
 .not-found-body {
-    margin: 0 0 var(--sp-4);
-    font-size: var(--fs-md);
-    line-height: 1.6;
     color: var(--c-text-muted);
+    margin: 0 0 18px;
+    font-size: 12.5px;
+    line-height: 1.6;
 }
 
 .not-found-action {
-    height: var(--control-h);
     border: 1px solid var(--c-accent-hover);
     background: var(--c-accent);
     color: #fff;
-    padding: 0 var(--sp-4);
-    font-size: var(--fs-md);
     font-weight: 500;
     cursor: pointer;
+    height: 30px;
+    padding: 0 14px;
+    font-size: 12px;
 }
 
 /* ---------- Tabs ---------- */
@@ -74,14 +74,14 @@
 }
 
 .el-tab {
-    padding: var(--sp-2) var(--sp-3);
     border: 1px solid var(--c-border);
     border-bottom: none;
     background: var(--c-surface-alt);
-    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--c-text-muted);
     cursor: pointer;
+    padding: 8px 13px;
+    font-size: 11.5px;
 }
 
 .el-tab.is-active {
@@ -96,9 +96,9 @@
 /* ---------- Two-column body: tab content + pinned panel ---------- */
 .el-columns {
     display: flex;
-    gap: var(--sp-4);
     align-items: flex-start;
     flex-wrap: wrap;
+    gap: 14px;
 }
 
 .el-main-column {
@@ -109,9 +109,9 @@
 /* ---------- Classification fields ---------- */
 .field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: var(--sp-3) var(--sp-4);
     width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px 14px;
 }
 
 
@@ -119,12 +119,12 @@
 .currency-input {
     display: flex;
     align-items: center;
-    gap: var(--sp-1);
+    gap: 4px;
 }
 
 .currency-symbol {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    font-size: 11px;
 }
 
 /* ---------- Row tables ---------- */
@@ -147,18 +147,18 @@
 
 .row-table th {
     text-align: left;
-    padding: var(--sp-2) var(--sp-2);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
     border-bottom: 1px solid var(--c-border);
     vertical-align: bottom;
     background: var(--c-surface-alt);
+    padding: 6px 7px;
+    font-size: 9px;
 }
 
 .row-table td {
-    padding: var(--sp-1) var(--sp-2);
     border-bottom: 1px solid var(--c-border-soft);
+    padding: 5px 7px;
 }
 
 /* Ten columns of fields: less side padding lets them fit a 1280px screen. */
@@ -173,11 +173,11 @@
 
 .group-header td {
     background: var(--c-surface-alt);
-    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--c-text-muted);
     border-top: 1px solid var(--c-border-soft);
     border-bottom: 1px solid var(--c-border-soft);
+    font-size: 9.5px;
 }
 
 .group-header:hover td {
@@ -186,8 +186,8 @@
 
 .subtotal-row td {
     border-bottom: 2px solid var(--c-border);
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    font-size: 10.5px;
 }
 
 .subtotal-value {
@@ -200,27 +200,27 @@
 }
 
 .empty-row {
-    padding: var(--sp-4) var(--sp-2);
     text-align: center;
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    padding: 14px 8px;
+    font-size: 11.5px;
 }
 
 .cell-input,
 .cell-select {
     field-sizing: content;
     box-sizing: border-box;
-    height: var(--control-h-sm);
     border: 1px solid var(--c-border);
-    font-size: var(--fs-xs);
-    padding: 0 var(--sp-1);
     background: var(--c-surface-alt);
     color: var(--c-text);
+    height: 26px;
+    font-size: 10.5px;
+    padding: 0 5px;
 }
 
 .cell-select {
-    padding: 0 var(--sp-1);
     cursor: pointer;
+    padding: 0 4px;
 }
 
 
@@ -235,13 +235,13 @@
 .w-small { min-width: 60px; }
 
 .remove-button {
-    height: var(--control-h);
     width: 24px;
     border: 1px solid var(--c-border);
     background: #fff;
     color: var(--c-danger);
-    font-size: var(--fs-md);
     cursor: pointer;
+    height: 24px;
+    font-size: 12px;
 }
 
 .remove-button:hover {
@@ -249,13 +249,13 @@
 }
 
 .add-row-button {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
     background: var(--c-fill);
     border: 1px solid var(--c-border-strong);
-    padding: var(--sp-1) var(--sp-2);
     cursor: pointer;
+    font-size: 10px;
+    padding: 4px 9px;
 }
 
 .add-row-button:hover {
@@ -263,17 +263,17 @@
 }
 
 .informational-note {
-    margin: 0 0 var(--sp-3);
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
     font-style: italic;
+    margin: 0 0 10px;
+    font-size: 10.5px;
 }
 
 /* ---------- CAM recap ---------- */
 .cam-layout {
     display: flex;
-    gap: var(--sp-4);
     flex-wrap: wrap;
+    gap: 14px;
 }
 
 .cam-table {
@@ -283,10 +283,10 @@
 }
 
 .cam-table td {
-    padding: var(--sp-2) var(--sp-2);
-    font-size: var(--fs-sm);
     color: var(--c-text-2);
     border-bottom: 1px solid var(--c-border-soft);
+    padding: 6px 8px;
+    font-size: 11.5px;
 }
 
 .cam-value {
@@ -298,38 +298,38 @@
     flex: 0 0 220px;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: var(--sp-2);
+    gap: 9px;
 }
 
 .tile {
     border: 1px solid #b6b6b6;
     background: var(--c-fill);
-    padding: var(--sp-2);
     display: flex;
     flex-direction: column;
+    padding: 8px;
     gap: 2px;
 }
 
 .tile-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
+    font-size: 8.5px;
 }
 
 .tile-value {
-    font-size: var(--fs-md);
     font-weight: 700;
     color: #1f1f1f;
+    font-size: 14px;
 }
 
 .link-button {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
     background: none;
     border: none;
-    padding: 0;
     text-decoration: underline;
     cursor: pointer;
+    font-size: 10px;
+    padding: 0;
 }
 
 .link-button:hover {
@@ -345,47 +345,47 @@
 }
 
 .eligible-header {
-    padding: var(--sp-2) var(--sp-3);
     border-bottom: 1px solid var(--c-border);
     background: var(--c-surface-alt);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
+    padding: 8px 11px;
+    font-size: 10px;
 }
 
 .eligible-body {
-    padding: var(--sp-3) var(--sp-3);
+    padding: 13px 12px;
 }
 
 .eligible-amount {
-    font-size: var(--fs-2xl);
     font-weight: 700;
     color: #1f1f1f;
+    font-size: 22px;
 }
 
 .eligible-capped {
-    font-size: var(--fs-xs);
     color: var(--c-danger);
+    font-size: 10px;
     margin-top: 2px;
 }
 
 .eligible-divider {
-    height: 1px;
     background: #dedede;
-    margin: var(--sp-3) 0;
+    height: 1px;
+    margin: 10px 0;
 }
 
 .detail-rows {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    gap: 6px;
 }
 
 .detail-row {
     display: flex;
     justify-content: space-between;
-    gap: var(--sp-2);
-    font-size: var(--fs-sm);
+    gap: 8px;
+    font-size: 11px;
 }
 
 .detail-label {
@@ -402,46 +402,46 @@
 }
 
 .eligible-section {
-    margin-top: var(--sp-2);
-    padding-top: var(--sp-2);
     border-top: 1px solid var(--c-border-soft);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-1);
+    margin-top: 8px;
+    padding-top: 8px;
+    gap: 4px;
 }
 
 .eligible-section-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 9.5px;
 }
 
 .note-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-danger);
+    font-size: 9.5px;
 }
 
 .note-input {
-    font-size: var(--fs-xs);
     border: 1px solid var(--c-border);
-    padding: var(--sp-1);
     resize: vertical;
     background: var(--c-surface-alt);
     color: var(--c-text);
     width: 100%;
+    font-size: 10.5px;
+    padding: 5px;
 }
 
 
 .note-stale {
-    font-size: var(--fs-xs);
     color: var(--c-warn);
+    font-size: 10px;
 }
 
 .note-trace {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
     font-style: italic;
+    font-size: 10px;
 }
 
 /* ---------- Not-ready state ---------- */
@@ -456,31 +456,31 @@
 }
 
 .not-ready-lead {
-    margin: 0 0 var(--sp-2);
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-warn);
+    margin: 0 0 8px;
+    font-size: 11.5px;
 }
 
 .not-ready-list {
-    margin: 0;
-    padding-left: var(--sp-4);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    margin: 0;
+    padding-left: 16px;
+    gap: 9px;
 }
 
 .not-ready-list li {
-    font-size: var(--fs-sm);
-    line-height: 1.5;
     color: var(--c-text-muted);
+    font-size: 11px;
+    line-height: 1.5;
 }
 
 .not-ready-list .link-button {
     display: block;
-    margin-top: 2px;
-    font-size: var(--fs-xs);
     color: var(--c-accent);
+    margin-top: 2px;
+    font-size: 10.5px;
 }
 
 /* ---------- Toast ---------- */
@@ -491,7 +491,66 @@
     transform: translateX(-50%);
     background: var(--c-text);
     color: #fff;
-    font-size: var(--fs-md);
-    padding: var(--sp-2) var(--sp-4);
     z-index: 80;
+    font-size: 12px;
+    padding: 9px 16px;
+}
+
+/* ---------- Stage bar, side panel and title row (as before) ---------- */
+.stepper-band {
+    padding: 12px 14px;
+    border-bottom: 1px solid #dcdcdc;
+    background: #fbfbfb;
+}
+
+.stage-rail {
+    width: 230px;
+    flex: none;
+    padding: 14px;
+    border-right: 1px solid #dcdcdc;
+    background: #f7f7f7;
+}
+
+.stage-main {
+    flex: 1;
+    min-width: 280px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.stage-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid #1a1f29;
+    padding-bottom: 7px;
+    flex-wrap: wrap;
+}
+
+.stage-title-number {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.stage-title-text {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.stage-title-of {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #93999a;
+}
+
+/* ---------- Stage body: side panel beside the form (as before) ---------- */
+.stage-body {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
 }

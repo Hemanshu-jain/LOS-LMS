@@ -2,14 +2,14 @@
     position: relative;
     box-sizing: border-box;
     text-align: left;
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-text-muted);
     border-bottom: 1px solid var(--c-border);
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
+    padding: 8px 10px;
+    font-size: 11px;
 }
 
 .sortable-header.align-right {
@@ -23,18 +23,17 @@
 .sortable-header-inner {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-1);
-    padding: 0;
     border: 0;
     background: none;
     font: inherit;
     color: inherit;
     cursor: pointer;
+    gap: 4px;
 }
 
 .sort-indicator {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
+    font-size: 9px;
 }
 
 .sort-indicator.is-active {

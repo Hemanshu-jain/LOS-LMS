@@ -1,44 +1,44 @@
 /* Deliberately the same card-on-grey shell as the dashboard and Company Setup — an Admin moving
    between them should not feel like they changed product. */
 .inbox-page {
-    min-height: 100vh;
-    padding: var(--sp-5) var(--sp-5) 40px;
     background: var(--c-page);
+    min-height: 100vh;
+    padding: 20px 24px 40px;
 }
 
 .inbox-card {
     max-width: 1240px;
-    margin: 0 auto;
-    padding: var(--sp-4) var(--sp-5) var(--sp-5);
     background: #fff;
     border: 1px solid var(--c-border);
     border-radius: 4px;
+    margin: 0 auto;
+    padding: 18px 22px 26px;
 }
 
 .inbox-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--sp-4);
     flex-wrap: wrap;
-    padding-bottom: var(--sp-3);
     border-bottom: 1px solid var(--c-border-soft);
+    gap: 16px;
+    padding-bottom: 12px;
 }
 
 .system-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 9.5px;
 }
 
 .inbox-title {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    margin: var(--sp-1) 0 0;
-    font-size: var(--fs-xl);
     font-weight: 600;
     color: var(--c-text);
+    gap: 9px;
+    margin: 4px 0 0;
+    font-size: 17px;
 }
 
 .inbox-title-icon {
@@ -51,75 +51,75 @@
 /* The number is the point of the page — it reads as a count, not decoration. */
 .inbox-count {
     min-width: 21px;
-    padding: 1px var(--sp-2);
     border-radius: 10px;
     background: #b3261e;
     color: #fff;
-    font-size: var(--fs-sm);
     font-weight: 700;
     text-align: center;
+    padding: 1px 7px;
+    font-size: 11px;
 }
 
-.inbox-company { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 210px; }
+.inbox-company { display: flex; flex-direction: column; min-width: 210px; gap: 3px; }
 
 .field-caption {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 9.5px;
 }
 
 
 .inbox-subtitle {
-    margin: var(--sp-5) 0 var(--sp-2);
-    font-size: var(--fs-md);
     font-weight: 600;
     color: var(--c-text-muted);
+    margin: 28px 0 8px;
+    font-size: 12px;
 }
 
 .inbox-empty {
-    margin: var(--sp-4) 0;
-    font-size: var(--fs-md);
     color: #78828f;
+    margin: 14px 0;
+    font-size: 12px;
 }
 
 .inbox-table {
     width: 100%;
-    margin-top: var(--sp-3);
     border-collapse: collapse;
-    font-size: var(--fs-md);
+    margin-top: 12px;
+    font-size: 12px;
 }
 
 .inbox-table th {
-    padding: var(--sp-2) var(--sp-2);
     border-bottom: 1px solid var(--c-border);
     text-align: left;
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    padding: 7px 9px;
+    font-size: 9.5px;
 }
 
 .inbox-table td {
-    padding: var(--sp-2);
     border-bottom: 1px solid #eef1f5;
     color: #33404f;
     vertical-align: top;
+    padding: 9px;
 }
 
 .inbox-table.is-log td { color: var(--c-text-muted); }
 
 .inbox-table tbody tr:hover { background: #f7f9fc; }
 
-.inbox-appid { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.inbox-appid { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
 
 .inbox-reason { max-width: 340px; }
 
 .inbox-type {
     display: inline-block;
-    padding: 2px var(--sp-2);
     border-radius: 2px;
-    font-size: var(--fs-xs);
     font-weight: 600;
     white-space: nowrap;
+    padding: 2px 7px;
+    font-size: 10.5px;
 }
 
 .inbox-type-cibil { background: #eaf1fb; color: #24405f; }
@@ -128,15 +128,15 @@
 
 .inbox-retrigger {
     display: inline-block;
-    margin-left: var(--sp-2);
-    padding: 2px var(--sp-2);
     border-radius: 3px;
     background: #fff0d4;
     border: 1px solid #e0b06b;
     color: #8c4a00;
-    font-size: var(--fs-xs);
     font-weight: 700;
     vertical-align: middle;
+    margin-left: 6px;
+    padding: 2px 6px;
+    font-size: 10px;
 }
 
 .inbox-outcome { font-weight: 600; }
@@ -146,14 +146,14 @@
 .inbox-actions { text-align: right; white-space: nowrap; }
 
 .inbox-open {
-    padding: var(--sp-1) var(--sp-3);
     border: 1px solid #2f5d9e;
     border-radius: 3px;
     background: #2f5d9e;
     color: #fff;
-    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
+    padding: 5px 11px;
+    font-size: 11.5px;
 }
 
 .inbox-open:hover { background: #24486f; border-color: #24486f; }

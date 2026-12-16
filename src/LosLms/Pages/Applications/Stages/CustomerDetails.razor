@@ -58,13 +58,7 @@ else
                             OnSaveDraft="SaveDraftAsync"
                             OnCompleteStage="CompleteStageAsync" />
 
-            @* Always 1 on this page: this screen is stage 1 regardless of how far the
-               application has progressed. *@
-            <StageStepper CurrentStep="1" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-
             <StaleNotice Show="_stale" />
-
-            <ApplicationSummary Application="_application" />
 
             <MissingList Items="Missing" />
 
@@ -80,8 +74,22 @@ else
                 </p>
             }
 
+            <div class="stepper-band">
+                @* Always 1 on this page: this screen is stage 1 regardless of how far the
+                   application has progressed. *@
+                <StageStepper CurrentStep="1" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+            </div>
+
             <div class="stage-body">
+                <div class="stage-rail">
+                    <ApplicationSummaryRail Application="_application" />
+                </div>
+
                 <div class="stage-main">
+                    <div class="stage-title">
+                        <span class="stage-title-text">STAGE 1 — CUSTOMER DETAILS</span>
+                        <span class="stage-title-of">Stage 1 of 8</span>
+                    </div>
                     <div class="party-tabs" role="tablist" aria-label="Party">
                         @foreach (var tab in PartyTabs)
                         {
@@ -487,7 +495,7 @@ else
     {
         public bool PersonalCollapsed;
         public bool ContactCollapsed;
-        public bool EmploymentCollapsed;
+        public bool EmploymentCollapsed = true;   // starts collapsed, as it always did
         public bool PersonalAutoCollapsed;
         public bool ContactAutoCollapsed;
     }

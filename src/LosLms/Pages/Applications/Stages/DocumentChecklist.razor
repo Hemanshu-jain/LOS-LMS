@@ -47,14 +47,22 @@ else
                             OnSaveDraft="SaveDraftAsync"
                             OnCompleteStage="CompleteStageAsync" />
 
-            <StageStepper CurrentStep="4" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-
             <StaleNotice Show="_stale" />
 
-            <ApplicationSummary Application="_application" />
+            <div class="stepper-band">
+                <StageStepper CurrentStep="4" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+            </div>
 
             <div class="stage-body">
+                <div class="stage-rail">
+                    <ApplicationSummaryRail Application="_application" />
+                </div>
+
                 <div class="stage-main">
+                    <div class="stage-title">
+                        <span class="stage-title-text">STAGE 4 — DOCUMENT CHECKLIST</span>
+                        <span class="stage-title-of">Stage 4 of 8</span>
+                    </div>
                     @* Cross-party totals, independent of which tab is active. *@
                     <div class="aggregate-line">
                         Across all parties: <strong>@aggregate.Collected collected</strong> ·
