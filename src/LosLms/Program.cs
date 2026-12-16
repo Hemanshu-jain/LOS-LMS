@@ -845,9 +845,14 @@ app.MapPartnerLoanApi();
 // the vendor's public pay-to code, and a paused company must be able to see it).
 // Signed in: the applications list (a SuperAdmin without a company is sent on to the company picker from there). Signed out: the
 // public home page, which says what this is and links the legal pages (Google reviews it for the Gmail permission).
-app.MapGet("/", (HttpContext http, IWebHostEnvironment environment) => http.User.Identity?.IsAuthenticated == true
-    ? Results.Redirect("/applications")
-    : Results.File(Path.Combine(environment.WebRootPath, "home.html"), "text/html; charset=utf-8")).AllowAnonymous();
+app.MapGet("/", (HttpContext http, IWebHostEnvironment environment) =>
+{
+    // Never kept: a browser holding the public page would go on showing it after sign-in.
+    http.Response.Headers.CacheControl = "no-store";
+    return http.User.Identity?.IsAuthenticated == true
+        ? Results.Redirect("/applications")
+        : Results.Content(File.ReadAllText(Path.Combine(environment.WebRootPath, "home.html")), "text/html; charset=utf-8");
+}).AllowAnonymous();
 
 // API usage log as CSV for the month (Admin / SuperAdmin; an Admin gets their own company, a SuperAdmin the company they act as, else all).
 app.MapGet("/admin/api-usage.csv", async (string? month, TenantContext tenant, ApiUsageReport report, IDbContextFactory<LosDbContext> dbFactory) =>
