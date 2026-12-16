@@ -19,7 +19,8 @@ public sealed class ApiBillingOptions
 
 /// <summary>One row of the monthly usage report: a single API at a single rate for a single company.</summary>
 public sealed record UsageLine(
-    int CompanyId, string ApiCode, string Name, string Product, decimal UnitRate, int Calls, int Failed, decimal Amount);
+    int CompanyId, string ApiCode, string Name, string Product, decimal UnitRate, int Calls, int Failed, decimal Amount,
+    bool PaidToDigio = false);
 
 /// <summary>Whether a company may call provider APIs right now, and if a bill is pending, which.</summary>
 /// <param name="ClaimedAt">When the customer said they had paid, if EVERY unpaid bill carries such a claim
@@ -68,14 +69,19 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
         return await db.Companies.AsNoTracking().AnyAsync(c => c.Id == companyId && c.PaysDigioDirectly);
     }
 
-    /// <summary>Records a provider call. Unknown codes throw — a typo must never bill nothing.</summary>
+    /// <summary>
+    /// Records a provider call. Unknown codes throw — a typo must never bill nothing — except for a call Digio bills the company
+    /// for itself, which is recorded for information only and must never block anything.
+    /// </summary>
+    /// <param name="paidToDigio">How the request this call belongs to was sent; null = decide from the company's tick now.</param>
     public async Task RecordAsync(
         int companyId, string apiCode, bool success,
-        string? applicationId = null, string? providerRef = null, DateTime? nowUtc = null, decimal? unitRateOverride = null, string? detail = null)
+        string? applicationId = null, string? providerRef = null, DateTime? nowUtc = null, decimal? unitRateOverride = null, string? detail = null,
+        bool? paidToDigio = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        // Every code but our own in-house Video KYC is a Digio call. A company that pays Digio itself is charged nothing for those.
-        var direct = apiCode != DigioRates.VideoKycInhouse && await PaysDigioDirectlyAsync(companyId);
+        // Every code but our own in-house Video KYC is a Digio call. A company that pays Digio itself owes us nothing for those.
+        var direct = apiCode != DigioRates.VideoKycInhouse && (paidToDigio ?? await PaysDigioDirectlyAsync(companyId));
         var rate = await db.ApiRates.AsNoTracking().FirstOrDefaultAsync(r => r.Code == apiCode);
         if (rate is null && !direct)
         {
@@ -89,7 +95,8 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
             ApplicationId = applicationId,
             ProviderRef = providerRef,
             IsSuccess = success,
-            UnitRate = direct ? 0m : unitRateOverride ?? rate!.UnitRate,
+            UnitRate = unitRateOverride ?? rate?.UnitRate ?? 0m,
+            PaidToDigio = direct,
             Detail = detail,
             CreatedAt = nowUtc ?? DateTime.UtcNow,
         });
@@ -108,7 +115,11 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
             return false;
         }
 
-        await RecordAsync(companyId, apiCode, true, applicationId, providerRef);
+        // "{documentId}:{part}" belongs to the request that created the document
+        var digioId = providerRef.Split(':')[0];
+        var sentDirect = await db.DigioRequests.IgnoreQueryFilters().Where(r => r.CompanyId == companyId && r.DigioId == digioId)
+            .OrderBy(r => r.RequestedAt).Select(r => (bool?)r.PaidToDigio).FirstOrDefaultAsync();
+        await RecordAsync(companyId, apiCode, true, applicationId, providerRef, paidToDigio: sentDirect);
         return true;
     }
 
@@ -148,13 +159,14 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
         }
 
         var grouped = await logs
-            .GroupBy(l => new { l.CompanyId, l.ApiCode, l.UnitRate, l.Detail })
+            .GroupBy(l => new { l.CompanyId, l.ApiCode, l.UnitRate, l.Detail, l.PaidToDigio })
             .Select(g => new
             {
                 g.Key.CompanyId,
                 g.Key.ApiCode,
                 g.Key.UnitRate,
                 g.Key.Detail,
+                g.Key.PaidToDigio,
                 Calls = g.Count(l => l.IsSuccess),
                 Failed = g.Count(l => !l.IsSuccess),
             })
@@ -167,7 +179,7 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
             {
                 rates.TryGetValue(g.ApiCode, out var r);
                 return new UsageLine(g.CompanyId, g.ApiCode, (r?.Name ?? g.ApiCode) + (g.Detail is { Length: > 0 } ? ", " + g.Detail : ""), r?.Product ?? "Other",
-                    g.UnitRate, g.Calls, g.Failed, g.Calls * g.UnitRate);
+                    g.UnitRate, g.Calls, g.Failed, g.Calls * g.UnitRate, g.PaidToDigio);
             })
             .OrderBy(u => u.CompanyId).ThenBy(u => u.Product).ThenBy(u => u.Name)
             .ToList();
@@ -189,7 +201,7 @@ public sealed class ApiBillingService(IDbContextFactory<LosDbContext> dbFactory,
         await using var db = await dbFactory.CreateDbContextAsync();
 
         // A month of free calls raises no bill.
-        var logs = db.ApiUsageLogs.AsNoTracking().Where(l => l.IsSuccess && l.UnitRate > 0 && l.CreatedAt < closedBefore);
+        var logs = db.ApiUsageLogs.AsNoTracking().Where(l => l.IsSuccess && !l.PaidToDigio && l.UnitRate > 0 && l.CreatedAt < closedBefore);
         var existing = db.ApiInvoices.AsNoTracking().AsQueryable();
         if (companyId is { } id)
         {

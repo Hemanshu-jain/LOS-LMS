@@ -477,6 +477,9 @@ namespace LosLms.Migrations
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("PaidToDigio")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("ProviderRef")
                         .HasMaxLength(80)
                         .HasColumnType("varchar(80)");
@@ -1646,6 +1649,9 @@ namespace LosLms.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
+
+                    b.Property<bool>("PaidToDigio")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<int?>("PartyId")
                         .HasColumnType("int");

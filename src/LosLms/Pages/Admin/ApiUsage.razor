@@ -84,7 +84,7 @@
                             <tr>
                                 @if (_allCompanies) { <td>@CompanyName(l.CompanyId)</td> }
                                 <td>@l.Product</td>
-                                <td>@l.Name</td>
+                                <td>@l.Name@if (l.PaidToDigio) { <span class="usage-tag">Paid to Digio directly</span> }</td>
                                 <td class="num">@l.Calls</td>
                                 <td class="num">@Money(l.UnitRate)</td>
                                 <td class="num">@Money(l.Amount)</td>
@@ -93,6 +93,13 @@
                         }
                     </tbody>
                     <tfoot>
+                        @if (Direct > 0)
+                        {
+                            <tr>
+                                <td colspan="@(_allCompanies ? 5 : 4)" class="num">Paid to Digio directly (estimate, ex-GST), not part of this bill</td>
+                                <td class="num muted">@Money(Direct)</td><td></td>
+                            </tr>
+                        }
                         <tr>
                             <td colspan="@(_allCompanies ? 5 : 4)" class="num">Subtotal</td>
                             <td class="num">@Money(Subtotal)</td><td></td>
@@ -107,6 +114,10 @@
                         </tr>
                     </tfoot>
                 </table>
+                @if (_lines.Any(l => l.PaidToDigio))
+                {
+                    <p class="usage-empty">Amounts marked “Paid to Digio directly” are our estimate from the rate card. Digio's own bill is final.</p>
+                }
             }
 
             <h2 class="usage-sub">By application</h2>
@@ -119,12 +130,12 @@
                 @foreach (var app in _byApp)
                 {
                     <details class="usage-app">
-                        <summary><strong>@(app.ApplicationId ?? "No application")</strong> <span class="muted">@app.Entries.Count call@(app.Entries.Count == 1 ? "" : "s")</span> <span class="num">@Money(app.Total)</span></summary>
+                        <summary><strong>@(app.ApplicationId ?? "No application")</strong> <span class="muted">@app.Entries.Count call@(app.Entries.Count == 1 ? "" : "s")</span> <span class="num">@Money(app.Total)</span>@if (app.Direct > 0) { <span class="muted"> · @Money(app.Direct) paid to Digio directly (estimate)</span> }</summary>
                         <table class="usage-table">
                             <tbody>
                                 @foreach (var g in app.Entries.GroupBy(e => e.Group).OrderBy(g => g.Key))
                                 {
-                                    <tr><td>@g.Key</td><td class="num">@(g.Count() > 1 ? g.Count() + " ×" : "")</td><td class="num">@Money(g.Sum(e => e.Amount))</td><td class="num muted">@(g.Any(e => !e.Success) ? g.Count(e => !e.Success) + " failed" : "")</td></tr>
+                                    <tr><td>@g.Key@if (g.All(e => e.PaidToDigio)) { <span class="usage-tag">Paid to Digio directly</span> }</td><td class="num">@(g.Count() > 1 ? g.Count() + " ×" : "")</td><td class="num">@Money(g.Sum(e => e.Amount))</td><td class="num muted">@(g.Any(e => !e.Success) ? g.Count(e => !e.Success) + " failed" : "")</td></tr>
                                 }
                             </tbody>
                         </table>
@@ -164,7 +175,7 @@
                                 <td>@(e.Party ?? "—")</td>
                                 <td>@e.What</td>
                                 <td>@(e.User ?? "—")</td>
-                                <td class="num">@(e.Success ? Money(e.Amount) : "—")</td>
+                                <td class="num">@(e.Success ? Money(e.Amount) : "—")@if (e.PaidToDigio && e.Success) { <span class="usage-tag">Paid to Digio directly</span> }</td>
                                 <td>@(e.Success ? "Success" : "Failed (not billed)")</td>
                             </tr>
                         }
@@ -255,7 +266,10 @@
 
     private string _monthText => _month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    private decimal Subtotal => _lines.Sum(l => l.Amount);
+    // only what is owed to us; what a company pays Digio itself is shown apart and never added in
+    private decimal Subtotal => _lines.Where(l => !l.PaidToDigio).Sum(l => l.Amount);
+
+    private decimal Direct => _lines.Where(l => l.PaidToDigio).Sum(l => l.Amount);
 
     private static string Money(decimal v) => Fmt.Money(v);
 

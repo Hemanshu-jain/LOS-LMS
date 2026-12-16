@@ -10,10 +10,14 @@ namespace LosLms.Services;
 /// <param name="What">The specific name of the call ("Aadhaar via DigiLocker").</param>
 /// <param name="Group">What the per-application breakdown calls it (a DigiLocker request that fetched both documents reads "Aadhaar + PAN via DigiLocker (2 documents)").</param>
 public sealed record UsageEntry(
-    long Id, DateTime At, int CompanyId, string? ApplicationId, string? Party, string What, string Group, string? User, decimal Amount, bool Success, string ApiCode);
+    long Id, DateTime At, int CompanyId, string? ApplicationId, string? Party, string What, string Group, string? User, decimal Amount, bool Success, string ApiCode, bool PaidToDigio = false);
 
 /// <summary>One application's usage in the month; <see cref="ApplicationId"/> is null for calls made for no application.</summary>
-public sealed record AppUsage(string? ApplicationId, decimal Total, IReadOnlyList<UsageEntry> Entries);
+/// <param name="Total">What is owed to us. <see cref="Direct"/> is the estimate the company pays Digio.</param>
+public sealed record AppUsage(string? ApplicationId, decimal Total, IReadOnlyList<UsageEntry> Entries)
+{
+    public decimal Direct => Entries.Where(e => e.PaidToDigio).Sum(e => e.Amount);
+}
 
 /// <summary>
 /// The detailed side of the API usage page: every call of a month with its application, party, user and a readable name, and the same
@@ -91,7 +95,7 @@ public sealed class ApiUsageReport(IDbContextFactory<LosDbContext> dbFactory)
                 && both.Contains("aadhaar") && both.Contains("pan") ? "Aadhaar + PAN via DigiLocker (2 documents)" : what;
             entries.Add(new UsageEntry(l.Id, l.CreatedAt, l.CompanyId, l.ApplicationId,
                 req?.PartyId is { } pid ? parties.GetValueOrDefault(pid) : null, what, group,
-                req?.RequestedByUserId is { } uid ? users.GetValueOrDefault(uid) : null, l.IsSuccess ? l.UnitRate : 0m, l.IsSuccess, l.ApiCode));
+                req?.RequestedByUserId is { } uid ? users.GetValueOrDefault(uid) : null, l.IsSuccess ? l.UnitRate : 0m, l.IsSuccess, l.ApiCode, l.PaidToDigio));
         }
 
         return entries;
@@ -121,16 +125,17 @@ public sealed class ApiUsageReport(IDbContextFactory<LosDbContext> dbFactory)
     /// <summary>The same calls grouped by application. The successful amounts add up to the monthly summary's subtotal.</summary>
     public static IReadOnlyList<AppUsage> ByApplication(IEnumerable<UsageEntry> entries) =>
         entries.GroupBy(e => e.ApplicationId).OrderBy(g => g.Key is null).ThenBy(g => g.Key)
-            .Select(g => new AppUsage(g.Key, g.Sum(e => e.Amount), g.OrderBy(e => e.At).ToList())).ToList();
+            .Select(g => new AppUsage(g.Key, g.Where(e => !e.PaidToDigio).Sum(e => e.Amount), g.OrderBy(e => e.At).ToList())).ToList();
 
     /// <summary>The stamp-card log as CSV (UTF-8, invariant numbers, IST times). Cells that could be read as a formula are defused.</summary>
     public static string Csv(IEnumerable<UsageEntry> entries, Func<int, string> companyName)
     {
-        var sb = new StringBuilder("Date (IST),Company,Application,Party,What,User,Amount (Rs),Result,Code\n");
+        var sb = new StringBuilder("Date (IST),Company,Application,Party,What,User,Amount (Rs),Result,Code,Billing\n");
         foreach (var e in entries)
         {
             sb.AppendJoin(',', Cell((e.At + Ist).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)), Cell(companyName(e.CompanyId)), Cell(e.ApplicationId),
-                Cell(e.Party), Cell(e.What), Cell(e.User), Cell(e.Amount.ToString("0.00", CultureInfo.InvariantCulture)), Cell(e.Success ? "Success" : "Failed"), Cell(e.ApiCode)).Append('\n');
+                Cell(e.Party), Cell(e.What), Cell(e.User), Cell(e.Amount.ToString("0.00", CultureInfo.InvariantCulture)), Cell(e.Success ? "Success" : "Failed"), Cell(e.ApiCode),
+                Cell(e.PaidToDigio ? "Paid to Digio directly (estimate; Digio's bill is final)" : "Billed by LOS/LMS")).Append('\n');
         }
 
         return sb.ToString();
