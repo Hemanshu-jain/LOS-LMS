@@ -50,14 +50,22 @@ else
                             OnSaveDraft="() => _showResubmitConfirm = true"
                             OnCompleteStage="CompleteStageAsync" />
 
-            <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-
             <StaleNotice Show="_stale" />
 
-            <ApplicationSummary Application="_application" />
+            <div class="stepper-band">
+                <StageStepper CurrentStep="5" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+            </div>
 
             <div class="stage-body">
+                <div class="stage-rail">
+                    <ApplicationSummaryRail Application="_application" />
+                </div>
+
                 <div class="stage-main">
+                    <div class="stage-title">
+                        <span class="stage-title-text">STAGE 5 — REPORTS (RCU)</span>
+                        <span class="stage-title-of">Stage 5 of 8</span>
+                    </div>
                     @* ---------- RCU initiation ---------- *@
                     <Panel Title="Risk check request (RCU)">
                         <Right>

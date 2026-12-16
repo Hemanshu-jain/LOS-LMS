@@ -80,16 +80,24 @@ else
                 </div>
             }
 
-            <StageStepper CurrentStep="2" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
-
             <StaleNotice Show="_stale" />
 
-            @* Bound to the live in-memory application, so the amount, tenure and ROI here
-               track what is typed on the Loan Details tab before anything is saved. *@
-            <ApplicationSummary Application="_application" />
+            <div class="stepper-band">
+                <StageStepper CurrentStep="2" MaxStep="@_application?.CurrentStage" ApplicationId="@ApplicationId" />
+            </div>
 
             <div class="stage-body">
+                <div class="stage-rail">
+                    @* Bound to the live in-memory application, so the amount, tenure and ROI here
+                       track what is typed on the Loan Details tab before anything is saved. *@
+                    <ApplicationSummaryRail Application="_application" />
+                </div>
+
                 <div class="stage-main">
+                    <div class="stage-title">
+                        <span class="stage-title-text">STAGE 2 — LOAN &amp; SECURITY</span>
+                        <span class="stage-title-of">Stage 2 of 8</span>
+                    </div>
                     <div class="loan-tabs" role="tablist" aria-label="Loan and security sections">
                         @foreach (var tab in Tabs)
                         {

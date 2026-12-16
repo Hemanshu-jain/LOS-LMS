@@ -9,11 +9,10 @@
 /* Design tokens ported 1:1 from the reference spec's COLORS object.
    Declared here rather than inline so child components can inherit them. */
 .dashboard {
-
-    font-family: var(--font);
     background: var(--c-page);
     color: var(--c-text);
-    font-size: var(--fs-md);
+    font-family: 'IBM Plex Sans', Arial, sans-serif;
+    font-size: 12px;
     min-height: 100vh;
 }
 
@@ -45,25 +44,25 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--sp-2) var(--sp-4);
     border-bottom: 1px solid var(--c-border);
+    padding: 9px 16px;
 }
 
 .system-label {
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 11px;
 }
 
 .user-context {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: 8px;
 }
 
 .user-name {
-    font-size: var(--fs-md);
     color: var(--c-text-muted);
+    font-size: 12px;
 }
 
 .avatar {
@@ -79,19 +78,19 @@
 
 /* ---------- Toolbar ---------- */
 .toolbar {
-    padding: var(--sp-4) var(--sp-4);
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--sp-4);
     flex-wrap: wrap;
+    padding: 14px 16px;
+    gap: 14px;
 }
 
 .toolbar-left {
     display: flex;
-    gap: var(--sp-2);
     align-items: center;
     flex-wrap: wrap;
+    gap: 8px;
 }
 
 .search-wrap {
@@ -112,25 +111,25 @@
 
 .search-input {
     width: 100%;
-    height: var(--control-h);
     border: 1px solid var(--c-border);
     background: var(--c-surface-alt);
-    padding: 0 var(--sp-3) 0 var(--sp-6);
-    font-size: var(--fs-md);
     color: var(--c-text);
+    height: 32px;
+    padding: 0 10px 0 30px;
+    font-size: 12px;
 }
 
 
 .ghost-button {
-    height: var(--control-h);
     border: 1px solid var(--c-border);
     background: #fff;
-    padding: 0 var(--sp-3);
-    font-size: var(--fs-md);
     color: var(--c-text-2);
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12px;
+    gap: 6px;
 }
 
 .ghost-button:hover {
@@ -138,17 +137,17 @@
 }
 
 .primary-button {
-    height: var(--control-h);
     border: none;
     background: var(--c-accent);
-    padding: 0 var(--sp-4);
-    font-size: var(--fs-md);
     font-weight: 500;
     color: #fff;
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
     white-space: nowrap;
+    height: 32px;
+    padding: 0 14px;
+    font-size: 12px;
+    gap: 6px;
 }
 
 .primary-button:hover {
@@ -198,48 +197,48 @@
 }
 
 .column-panel {
-    padding: var(--sp-3) var(--sp-4);
     display: flex;
-    gap: var(--sp-4);
     flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 14px;
 }
 
 .checkbox-label {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-md);
     color: var(--c-text-2);
     cursor: pointer;
+    gap: 6px;
+    font-size: 12px;
 }
 
 .filter-panel {
-    padding: var(--sp-4) var(--sp-4);
+    padding: 14px 16px;
 }
 
 .filter-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: var(--sp-3);
+    gap: 12px;
 }
 
 .date-range-field {
-    grid-column: span 2; /* two date boxes */
+    grid-column: span 2;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-1);
+    gap: 4px;
 }
 
 .field-label {
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 11px;
 }
 
 .date-range-inputs {
     display: flex;
-    gap: var(--sp-2);
     align-items: center;
+    gap: 6px;
 }
 
 .date-range-inputs ::deep .date-input {
@@ -261,15 +260,15 @@
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    gap: var(--sp-4);
-    margin-top: var(--sp-3);
+    gap: 14px;
+    margin-top: 12px;
 }
 
 .link-button {
     background: none;
     border: none;
-    font-size: var(--fs-md);
     color: var(--c-text-muted);
+    font-size: 12px;
     padding: 0;
 }
 
@@ -279,13 +278,13 @@
 }
 
 .apply-button {
-    height: var(--control-h);
     border: none;
     background: var(--c-accent);
-    padding: 0 var(--sp-3);
-    font-size: var(--fs-md);
     font-weight: 500;
     color: #fff;
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
 }
 
 .apply-button:hover {
@@ -296,24 +295,24 @@
 .chip-row {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    padding: var(--sp-3) var(--sp-4);
     border-bottom: 1px solid var(--c-border);
     flex-wrap: wrap;
     color: var(--c-text-muted);
+    gap: 8px;
+    padding: 10px 16px;
 }
 
 .chip-row-label {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    font-size: 11px;
 }
 
 .chip-button {
-    font-size: var(--fs-sm);
-    padding: var(--sp-1) var(--sp-2);
     border: 1px solid var(--c-border);
     background: #fff;
     color: var(--c-text-muted);
+    font-size: 11.5px;
+    padding: 4px 9px;
 }
 
 .chip-button:hover {
@@ -324,21 +323,19 @@
 /* ---------- Status boxes ---------- */
 .triage-strip {
     display: flex;
-    gap: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
     flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
 }
 
 .triage-card {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    height: var(--control-h);
-    padding: 0 var(--sp-3);
     border: 1px solid var(--c-border);
     background: #fff;
-    font-size: var(--fs-md);
     color: var(--c-text-2);
+    gap: 2px;
+    padding: 8px 12px;
 }
 
 .triage-card:hover { border-color: var(--c-border-strong); }
@@ -351,24 +348,24 @@
     color: var(--c-text);
 }
 
-.triage-count { font-size: var(--fs-lg); font-weight: 700; }
+.triage-count { font-weight: 700; font-size: 16px; }
 
 /* ---------- Tabs ---------- */
 .tabs {
     display: flex;
-    gap: var(--sp-4);
-    padding: 0 var(--sp-4);
     border-bottom: 1px solid var(--c-border);
+    gap: 18px;
+    padding: 0 16px;
 }
 
 .tab {
-    padding: var(--sp-3) 2px;
-    font-size: var(--fs-md);
     font-weight: 400;
     color: var(--c-text-muted);
     background: none;
     border: none;
     border-bottom: 2px solid transparent;
+    padding: 10px 2px;
+    font-size: 12.5px;
 }
 
 .tab.is-active {
@@ -378,22 +375,22 @@
 }
 
 .tab-placeholder {
-    padding: 40px var(--sp-4);
     text-align: center;
     border-bottom: 1px solid var(--c-border);
+    padding: 40px 16px;
 }
 
 .tab-placeholder-title {
-    margin: 0 0 var(--sp-2);
-    font-size: var(--fs-md);
     font-weight: 500;
     color: var(--c-text);
+    margin: 0 0 6px;
+    font-size: 13px;
 }
 
 .tab-placeholder-body {
-    margin: 0;
-    font-size: var(--fs-md);
     color: var(--c-text-muted);
+    margin: 0;
+    font-size: 12px;
 }
 
 /* ---------- Bulk action bar ---------- */
@@ -401,20 +398,20 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--sp-2) var(--sp-4);
     background: #eef2f6;
     border-bottom: 1px solid var(--c-border);
     flex-wrap: wrap;
-    gap: var(--sp-3);
+    padding: 8px 16px;
+    gap: 10px;
 }
 
 .bulk-count {
-    font-size: var(--fs-md);
+    font-size: 12px;
 }
 
 .bulk-actions {
     display: flex;
-    gap: var(--sp-3);
+    gap: 10px;
 }
 
 /* ---------- Table ---------- */
@@ -434,8 +431,8 @@
 .checkbox-header {
     width: 32px;
     text-align: left;
-    padding: var(--sp-2) var(--sp-3);
     border-bottom: 1px solid var(--c-border);
+    padding: 8px 10px;
 }
 
 .data-row {
@@ -450,11 +447,11 @@
 }
 
 .applications-table td {
-    padding: var(--sp-2) var(--sp-3);
+    padding: 9px 10px;
 }
 
 .density-comfortable td {
-    padding: var(--sp-4) var(--sp-3);
+    padding: 14px 10px;
 }
 
 .checkbox-cell {
@@ -497,15 +494,15 @@
 
 .status-badge {
     display: inline-block;
-    font-size: var(--fs-sm);
     font-weight: 500;
-    padding: 2px var(--sp-2);
+    font-size: 11px;
+    padding: 2px 7px;
 }
 
 .cell-stage {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
-    margin-left: var(--sp-2);
+    font-size: 11px;
+    margin-top: 3px;
 }
 
 .cell-status { white-space: nowrap; }
@@ -527,16 +524,16 @@
     align-items: center;
     justify-content: center;
     min-width: 26px;
-    height: 26px;
-    padding: 0 var(--sp-2);
     border-radius: 13px;
     background: #b3261e;
     color: #ffffff;
     text-decoration: none;
     box-shadow: 0 1px 3px rgba(179, 38, 30, 0.4);
     cursor: pointer;
-    line-height: 1;
     transition: transform 0.15s ease, background-color 0.15s ease;
+    height: 26px;
+    padding: 0 7px;
+    line-height: 1;
 }
 
 .request-bubble:hover {
@@ -546,25 +543,25 @@
 }
 
 .request-stage-num {
-    font-size: var(--fs-md);
     font-weight: 800;
+    font-size: 13.5px;
     font-family: inherit;
 }
 
 .request-count-sup {
-    font-size: var(--fs-md);
     font-weight: 800;
-    margin-left: 2px;
     top: -0.45em;
     position: relative;
     color: #fff9d6;
     vertical-align: baseline;
+    font-size: 13.5px;
+    margin-left: 2px;
 }
 
 .queue-date-inner {
     display: flex;
     align-items: center;
-    gap: var(--sp-1);
+    gap: 5px;
 }
 
 .sla-warning {
@@ -573,9 +570,9 @@
 }
 
 .empty-row {
-    padding: var(--sp-6) var(--sp-3);
     text-align: center;
     color: var(--c-text-muted);
+    padding: 32px 10px;
 }
 
 /* ---------- Footer ---------- */
@@ -583,56 +580,56 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--sp-3) var(--sp-4);
     border-top: 1px solid var(--c-border);
     flex-wrap: wrap;
-    gap: var(--sp-3);
+    padding: 10px 16px;
+    gap: 10px;
 }
 
 .footer-left {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
     flex-wrap: wrap;
+    gap: 12px;
 }
 
 .footer-count {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    font-size: 11.5px;
 }
 
 .rows-per-page {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    gap: 6px;
+    font-size: 11.5px;
 }
 
 .rows-per-page select {
-    height: var(--control-h);
     border: 1px solid var(--c-border);
-    font-size: var(--fs-sm);
     background: #fff;
     color: var(--c-text);
+    height: 26px;
+    font-size: 11.5px;
 }
 
 .pagination {
     display: flex;
-    gap: var(--sp-1);
     align-items: center;
+    gap: 4px;
 }
 
 .page-btn {
     width: 26px;
-    height: var(--control-h-sm);
     border: 1px solid var(--c-border);
     background: #fff;
-    font-size: var(--fs-sm);
     color: var(--c-text-2);
     display: flex;
     align-items: center;
     justify-content: center;
+    height: 26px;
+    font-size: 11.5px;
     padding: 0;
 }
 
@@ -647,9 +644,9 @@
 }
 
 .page-gap {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
-    padding: 0 var(--sp-1);
+    font-size: 11.5px;
+    padding: 0 4px;
 }
 
 /* ---------- Quick-view drawer ---------- */
@@ -666,10 +663,10 @@
     width: 320px;
     max-width: 90%;
     background: #fff;
-    height: 100%;
     border-left: 1px solid var(--c-border);
-    padding: var(--sp-4);
     overflow-y: auto;
+    height: 100%;
+    padding: 18px;
 }
 
 .drawer-panel:focus {
@@ -680,17 +677,17 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: var(--sp-4);
+    margin-bottom: 14px;
 }
 
 .drawer-id {
-    font-size: var(--fs-md);
     font-weight: 500;
     color: var(--c-accent);
+    font-size: 14px;
 }
 
 .drawer-status {
-    margin-top: var(--sp-2);
+    margin-top: 6px;
 }
 
 .drawer-close {
@@ -706,20 +703,20 @@
 }
 
 .drawer-stage {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
-    margin-bottom: var(--sp-4);
+    font-size: 11px;
+    margin-bottom: 16px;
 }
 
 .drawer-open-button {
-    margin-top: var(--sp-4);
     width: 100%;
-    height: var(--control-h);
     border: none;
     background: var(--c-accent);
     color: #fff;
-    font-size: var(--fs-md);
     font-weight: 500;
+    margin-top: 18px;
+    height: 34px;
+    font-size: 12px;
 }
 
 .drawer-open-button:hover {
@@ -730,66 +727,66 @@
     border: 1px solid var(--c-danger-border);
     background: var(--c-danger-bg);
     color: var(--c-danger);
-    font-size: var(--fs-sm);
     font-weight: 600;
+    font-size: 11.5px;
     line-height: 1.5;
-    padding: var(--sp-2) var(--sp-3);
-    margin-bottom: var(--sp-4);
+    padding: 9px 10px;
+    margin-bottom: 14px;
 }
 
 .drawer-assign {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-1);
-    margin-top: var(--sp-3);
-    padding-top: var(--sp-3);
     border-top: 1px solid var(--c-border);
+    gap: 4px;
+    margin-top: 12px;
+    padding-top: 12px;
 }
 
 .drawer-assign-label {
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    font-size: 9px;
 }
 
 .drawer-assign-control {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: 8px;
 }
 
 .drawer-assign-select {
     flex: 1;
-    height: var(--control-h);
     border: 1px solid var(--c-border);
     background: var(--c-surface-alt);
-    font-size: var(--fs-md);
-    padding: 0 var(--sp-2);
     border-radius: 0;
     color: var(--c-text);
+    height: 30px;
+    font-size: 12px;
+    padding: 0 6px;
     font-family: inherit;
 }
 
 
 .drawer-saved {
-    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-ok);
     white-space: nowrap;
+    font-size: 11px;
 }
 
 .drawer-reject-button {
-    margin-top: var(--sp-2);
     width: 100%;
-    height: var(--control-h);
     border: 1px solid var(--c-danger-border);
     background: #fff;
     color: var(--c-danger);
-    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
-    font-family: inherit;
     border-radius: 0;
+    margin-top: 8px;
+    height: 32px;
+    font-size: 11px;
+    font-family: inherit;
 }
 
 .drawer-reject-button:hover {
@@ -798,14 +795,14 @@
 
 /* Rejection was requested, not applied — deliberately informational, not a status change. */
 .drawer-request-note {
-    margin: var(--sp-3) 0 0;
-    padding: var(--sp-2) var(--sp-3);
     border: 1px solid #c9d4e4;
     border-left: 3px solid #2f5d9e;
     background: #f2f6fc;
     border-radius: 3px;
-    font-size: var(--fs-sm);
     color: #24405f;
+    margin: 10px 0 0;
+    padding: 8px 11px;
+    font-size: 11.5px;
 }
 
 .applications-table th,

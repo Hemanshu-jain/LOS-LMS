@@ -4,33 +4,33 @@
 .mandate-flow {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
-    margin-top: var(--sp-1);
+    gap: 16px;
+    margin-top: 4px;
 }
 
 .mandate-step {
     border-left: 2px solid var(--c-border);
-    padding: 0 0 0 var(--sp-3);
+    padding: 0 0 0 12px;
 }
 
 .mandate-step-label {
     display: block;
-    margin-bottom: var(--sp-2);
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-muted);
+    margin-bottom: 7px;
+    font-size: 9px;
 }
 
 .mandate-verify {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
     flex-wrap: wrap;
+    gap: 12px;
 }
 
 .mandate-verify-name {
-    font-size: var(--fs-sm);
     color: var(--c-text-muted);
+    font-size: 11.5px;
 }
 
 .mandate-verify-name strong {
@@ -41,12 +41,12 @@
 .mandate-confirm {
     display: flex;
     align-items: flex-start;
-    gap: var(--sp-2);
     max-width: 620px;
-    font-size: var(--fs-sm);
-    line-height: 1.5;
     color: var(--c-text);
     cursor: pointer;
+    gap: 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
 }
 
 .mandate-confirm input {
@@ -55,49 +55,49 @@
 }
 
 .mandate-modes {
-    margin: var(--sp-3) 0 0;
-    padding: var(--sp-3) var(--sp-3);
     border: 1px solid var(--c-border);
     background: var(--c-surface-alt);
     display: flex;
     align-items: center;
-    gap: var(--sp-5);
     flex-wrap: wrap;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    gap: 20px;
 }
 
 .mandate-modes legend {
-    padding: 0 var(--sp-1);
+    padding: 0 4px;
     margin: 0;
 }
 
 .mandate-mode {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-sm);
     color: var(--c-text);
     cursor: pointer;
+    gap: 6px;
+    font-size: 11.5px;
 }
 
 .mandate-submit-row {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
     flex-wrap: wrap;
     border-top: 1px solid var(--c-border-soft);
-    padding-top: var(--sp-4);
+    gap: 12px;
+    padding-top: 14px;
 }
 
 .mandate-submit {
-    height: var(--control-h);
     border: 1px solid var(--c-accent);
     background: #fff;
     color: var(--c-accent);
-    font-family: inherit;
-    font-size: var(--fs-xs);
     font-weight: 600;
-    padding: 0 var(--sp-4);
     cursor: pointer;
+    height: 30px;
+    font-family: inherit;
+    font-size: 10px;
+    padding: 0 16px;
 }
 
 .mandate-submit:hover:not(:disabled) {
@@ -115,28 +115,28 @@
 }
 
 .mandate-blocked {
-    font-size: var(--fs-xs);
     color: var(--c-warn);
+    font-size: 10.5px;
 }
 
 /* Same derived-value treatment as the IFSC-resolved bank name on Bank & Financial. Scoped CSS means
    this component needs its own copy; keeping the values identical is what makes "the system filled
    this in" read the same everywhere. */
 .resolved-bank {
-    height: 29px;
     border: 1px solid var(--c-ok);
     background: var(--c-ok-bg);
     display: flex;
     align-items: center;
-    padding: 0 var(--sp-2);
-    font-size: var(--fs-md);
     color: var(--c-ok);
+    height: 29px;
+    padding: 0 8px;
+    font-size: 12px;
 }
 
 .field-caption {
-    font-size: var(--fs-xs);
     color: var(--c-text-muted);
     font-style: italic;
+    font-size: 9.5px;
 }
 
 
@@ -154,20 +154,20 @@
 .field-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: var(--sp-3) var(--sp-4);
+    gap: 12px 16px;
 }
 
 .verify-button {
-    height: var(--control-h);
     border: 1px solid var(--c-border-strong);
     background: var(--c-fill);
-    padding: 0 var(--sp-3);
-    font-family: inherit;
-    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--c-text-2);
     white-space: nowrap;
     cursor: pointer;
+    height: 29px;
+    padding: 0 11px;
+    font-family: inherit;
+    font-size: 10px;
 }
 
 .verify-button:hover {
@@ -175,11 +175,11 @@
 }
 
 .inline-error {
-    margin: var(--sp-2) 0 0;
-    font-size: var(--fs-xs);
-    line-height: 1.4;
     color: var(--c-danger);
     background: var(--c-danger-bg);
     border: 1px solid var(--c-danger-border);
-    padding: var(--sp-2) var(--sp-2);
+    margin: 8px 0 0;
+    font-size: 10.5px;
+    line-height: 1.4;
+    padding: 6px 8px;
 }

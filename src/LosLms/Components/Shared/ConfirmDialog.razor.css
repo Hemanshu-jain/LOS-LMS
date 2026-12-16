@@ -11,7 +11,7 @@
     align-items: center;
     justify-content: center;
     z-index: 70;
-    padding: var(--sp-5);
+    padding: 24px;
 }
 
 .confirm-panel {
@@ -19,11 +19,11 @@
     max-width: 100%;
     background: #fff;
     border: 1px solid var(--c-border);
-    padding: var(--sp-4);
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
-    font-family: var(--font);
+    padding: 18px;
+    gap: 10px;
+    font-family: 'IBM Plex Sans', Arial, sans-serif;
 }
 
 .confirm-panel:focus {
@@ -31,33 +31,33 @@
 }
 
 .confirm-title {
-    font-size: var(--fs-md);
     font-weight: 700;
     color: var(--c-text);
+    font-size: 12px;
 }
 
 .confirm-message {
-    margin: 0;
-    font-size: var(--fs-md);
-    line-height: 1.55;
     color: var(--c-text-muted);
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
 }
 
 .confirm-actions {
     display: flex;
     justify-content: flex-end;
-    gap: var(--sp-2);
-    margin-top: var(--sp-1);
+    gap: 8px;
+    margin-top: 4px;
 }
 
 .confirm-cancel,
 .confirm-ok {
-    height: var(--control-h);
-    padding: 0 var(--sp-3);
-    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     border-radius: 0;
+    height: 28px;
+    padding: 0 12px;
+    font-size: 11px;
     font-family: inherit;
 }
 
