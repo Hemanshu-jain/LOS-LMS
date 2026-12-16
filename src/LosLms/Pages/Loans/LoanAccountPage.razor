@@ -164,7 +164,7 @@ else
 
                         <div class="loan-scroll">
                         <table class="dg-signers">
-                            <thead><tr><th>#</th><th>Due</th><th>EMI</th><th>Received</th><th>How and bank reference</th><th>Status</th><th></th></tr></thead>
+                            <thead><tr><th>#</th><th>Due</th><th>EMI</th><th>Received</th><th>Received on</th><th>How and bank reference</th><th>Status</th><th></th></tr></thead>
                             <tbody>
                             @foreach (var i in _account.Instalments.OrderBy(x => x.No).Skip(_sheetPage * SheetSize).Take(SheetSize))
                             {
@@ -181,6 +181,7 @@ else
                                     </td>
                                     <td>@Money(i.Emi)</td>
                                     <td>@(i.PaidAmount > 0 ? Money(i.PaidAmount) : "—")</td>
+                                    <td>@if (paid.Count == 0) { <text>—</text> } @foreach (var r in paid) { <div>@Day(r.ReceivedOn)</div> }</td>
                                     <td>
                                         @foreach (var r in paid)
                                         {
