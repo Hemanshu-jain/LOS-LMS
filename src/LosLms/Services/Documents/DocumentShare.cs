@@ -6,14 +6,14 @@ using Microsoft.EntityFrameworkCore;
 namespace LosLms.Services;
 
 /// <summary>What the share buttons need to know about a loan file. Email and mobile are the borrower's.</summary>
-public sealed record ShareContact(string? Email, string? WhatsAppNumber, string Company, string? ReplyTo, string? VerifiedFrom);
+public sealed record ShareContact(string? Email, string? WhatsAppNumber, string Company, string? ReplyTo, string? VerifiedFrom, string? Gmail = null);
 
 /// <summary>
 /// Emails a generated PDF, or builds the WhatsApp chat link for it. The loan file is always looked up through the
 /// tenant-filtered context first, the same check the /files download makes, so another company's file is never sent.
 /// </summary>
 public sealed class DocumentShare(
-    IDbContextFactory<LosDbContext> dbFactory, IEmailSender mail, AuditService audit, SendThrottle throttle, TenantContext tenant)
+    IDbContextFactory<LosDbContext> dbFactory, IEmailSender mail, AuditService audit, SendThrottle throttle, TenantContext tenant, GmailSender gmail)
 {
     private const int MaxSendsPerHour = 30; // per user; the relay is shared by every company
 
@@ -21,8 +21,10 @@ public sealed class DocumentShare(
 
     public bool EmailReady => mail.IsConfigured;
 
-    /// <summary>The address an email about this file leaves from: the company's own once verified, otherwise the system's.</summary>
-    public string? FromAddress(ShareContact contact) => contact.VerifiedFrom ?? mail.DefaultFrom;
+    public bool GmailOffered => gmail.Enabled;
+
+    /// <summary>The address an email about this file leaves from: the user's own Gmail if connected, else the company's once verified, else the system's.</summary>
+    public string? FromAddress(ShareContact contact) => contact.Gmail ?? contact.VerifiedFrom ?? mail.DefaultFrom;
 
     public static bool SameAddress(string? verified, string? current) =>
         !string.IsNullOrWhiteSpace(verified) && string.Equals(verified.Trim(), current?.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -60,7 +62,8 @@ public sealed class DocumentShare(
 
         return new ShareContact(borrower?.Email?.Trim(), WhatsAppNumber(borrower?.Mobile),
             company?.Name?.ReplaceLineEndings(" ").Trim() ?? "", ValidEmail(company?.ContactEmail),
-            SameAddress(company?.VerifiedSenderEmail, company?.ContactEmail) ? ValidEmail(company?.ContactEmail) : null);
+            SameAddress(company?.VerifiedSenderEmail, company?.ContactEmail) ? ValidEmail(company?.ContactEmail) : null,
+            gmail.ConnectedAddress(tenant.UserId));
     }
 
     /// <summary>91 + the ten-digit Indian mobile, or null when there is none to open a chat with.</summary>
@@ -95,11 +98,6 @@ public sealed class DocumentShare(
     /// <summary>Sends the PDF. Returns null on success, otherwise what to tell the user.</summary>
     public async Task<string?> EmailAsync(string applicationId, string to, string document, string fileName, byte[] bytes)
     {
-        if (!mail.IsConfigured)
-        {
-            return "Email is not set up on this system.";
-        }
-
         if (ValidEmail(to) is not { } address)
         {
             return "Enter one valid email address.";
@@ -111,6 +109,11 @@ public sealed class DocumentShare(
             return "This loan file is not available to you.";
         }
 
+        if (contact.Gmail is null && !mail.IsConfigured)
+        {
+            return "Email is not set up on this system.";
+        }
+
         if (!throttle.Allow($"share:{tenant.UserId}", DateTime.UtcNow, MaxSendsPerHour))
         {
             return "You have sent too many emails in the last hour. Try again later.";
@@ -118,7 +121,20 @@ public sealed class DocumentShare(
 
         var from = contact.Company.Length > 0 ? contact.Company : "your lender";
         var text = $"Please find your {Lower(document)} from {from} attached to this email.";
-        var sent = await mail.SendAsync(address, $"{document} from {from}", $"<p>{WebUtility.HtmlEncode(text)}</p>", text,
+        var subject = $"{document} from {from}";
+        if (contact.Gmail is { } own)
+        {
+            // Their own Gmail or nothing: a failure is reported, never re-sent from another address.
+            if (await gmail.SendAsync(tenant.UserId!, address, subject, text, fileName, bytes) is { } problem)
+            {
+                return problem;
+            }
+
+            await RecordAsync("document.emailed", applicationId, $"{fileName} emailed to {address} from {own} ({applicationId})");
+            return null;
+        }
+
+        var sent = await mail.SendAsync(address, subject, $"<p>{WebUtility.HtmlEncode(text)}</p>", text,
             new EmailAttachment(fileName, bytes), contact.ReplyTo,
             contact.Company.Length > 0 ? new EmailFrom(contact.Company, contact.VerifiedFrom) : null);
         if (!sent)

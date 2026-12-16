@@ -5,8 +5,8 @@
 @inject IJSRuntime JS
 
 <span class="share">
-    <span title="@(Share.EmailReady ? null : "Email is not set up on this system")">
-        <button type="button" class="row-action" disabled="@(!Share.EmailReady || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
+    <span title="@(CanEmail ? null : "Email is not set up on this system")">
+        <button type="button" class="row-action" disabled="@(!CanEmail || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
     </span>
     <button type="button" class="row-action" @ref="_whatsApp" aria-label="@($"WhatsApp {Document}")"
             data-number="@_contact?.WhatsAppNumber" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">WhatsApp</button>
@@ -24,7 +24,11 @@
             <span class="share-file">Attachment: @_fileName</span>
             @if (_contact is not null)
             {
-                <span class="share-file">From: @(_contact.Company) &lt;@Share.FromAddress(_contact)&gt;</span>
+                <span class="share-file">From: @(_contact.Gmail is null ? $"{_contact.Company} <{Share.FromAddress(_contact)}>" : $"{_contact.Gmail} (your Gmail)")</span>
+                @if (Share.GmailOffered)
+                {
+                    <a href="/account/email">@(_contact.Gmail is null ? "Send from your own Gmail instead" : "Reconnect or disconnect Gmail")</a>
+                }
             }
             <label>To
                 <input type="email" maxlength="200" @ref="_input" @bind="_to" @bind:event="oninput" />
@@ -49,6 +53,8 @@
 
     /// <summary>The same file the download gives: its name and bytes, or null when it cannot be produced.</summary>
     [Parameter, EditorRequired] public Func<Task<(string FileName, byte[] Bytes)?>> Load { get; set; } = default!;
+
+    private bool CanEmail => Share.EmailReady || _contact?.Gmail is not null;
 
     private ShareContact? _contact;
     private ElementReference _input, _whatsApp;

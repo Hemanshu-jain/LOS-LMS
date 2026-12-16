@@ -47,6 +47,20 @@ public sealed class PasswordVault
         }
     }
 
+    /// <summary>Deletes the entry, if there is one.</summary>
+    public void Remove(string userId)
+    {
+        lock (_lock)
+        {
+            using var db = NewContext();
+            if (db.CredentialVault.Find(userId) is { } row)
+            {
+                db.CredentialVault.Remove(row);
+                db.SaveChanges();
+            }
+        }
+    }
+
     /// <summary>The stored password for a user, or null when none was captured (e.g. an older account).</summary>
     public string? TryReveal(string userId)
     {

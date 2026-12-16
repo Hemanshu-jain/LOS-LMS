@@ -38,11 +38,23 @@
   <div class="tablewrap"><table>
     <tr><th>Category</th><th>Examples</th><th>From</th></tr>
     <tr><td>Account data</td><td>Name, work email, mobile number, role, company, hashed password, sign-in history, IP address, browser/device details, audit log of actions taken in the Platform</td><td>The user, the Lender&rsquo;s administrator</td></tr>
-    <tr><td>Google sign-in (optional)</td><td>Name and verified email address returned by Google. We do not receive your Google password and do not access your Gmail, contacts, Drive or calendar.</td><td>Google</td></tr>
+    <tr><td>Google sign-in (optional)</td><td>Name and verified email address returned by Google. We do not receive your Google password. Signing in with Google gives no access to your Gmail, contacts, Drive or calendar.</td><td>Google</td></tr>
+    <tr><td>Connect Gmail (optional)</td><td>The Gmail address you connect and an access token that lets us send email from it. Send-only: we cannot read, search, change or delete anything in your mailbox (see section 2A).</td><td>Google</td></tr>
     <tr><td>Borrower and loan data</td><td>Name, parents&rsquo; names, date of birth, address, mobile and email, PAN, Aadhaar-related KYC details (see section 4), bank account or UPI details, income and business details, vehicle or other security details, photographs and live-photo/video-KYC captures, uploaded documents, signed agreements, repayment and collection records, verification results</td><td>The borrower, the Lender, verification providers</td></tr>
     <tr><td>Verification results</td><td>Results of PAN, bank-account, UPI, vehicle (RC), business (KYB), DigiLocker, e-Sign and e-NACH checks returned by our verification provider</td><td>Digio and its sources</td></tr>
     <tr><td>Technical data</td><td>Authentication and anti-forgery cookies, and local browser preferences such as column widths. We do not use advertising or cross-site tracking cookies.</td><td>Your browser</td></tr>
   </table></div>
+</section>
+
+<section id="gmail">
+  <h2>2A. Connect Gmail (optional)</h2>
+  <p>A user of the Platform may connect their own Gmail account so that loan documents they choose to email to a borrower are sent from their own address. We ask Google only for permission to send email (<code>gmail.send</code>) and for the email address, to show which account is connected.</p>
+  <ul>
+    <li><strong>What we do with it.</strong> We send a message only when the user presses Send, to the recipient shown on the confirmation box, with the document shown there. We keep a record in the audit log of who sent which document to whom. We cannot read the mailbox.</li>
+    <li><strong>How it is stored.</strong> The access token is stored encrypted. It is used only for the user who connected it.</li>
+    <li><strong>How to disconnect.</strong> Open <em>My email</em> in the Platform and press <em>Disconnect Gmail</em>: we ask Google to withdraw the permission and delete the token. You can also remove access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+  </ul>
+  <p>LOS/LMS&rsquo;s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 </section>
 
 <section>
@@ -73,7 +85,7 @@
     <li><strong>The Lender</strong> that the data belongs to. Each Lender sees only its own data; the Platform separates every company&rsquo;s records.</li>
     <li><strong>Verification and signing provider:</strong> Digio for KYC, DigiLocker, PAN, bank and UPI verification, e-Sign and e-NACH, and through it the relevant networks such as UIDAI, NPCI and banks.</li>
     <li><strong>Infrastructure providers (processors):</strong> Render (application hosting), Aiven (managed database), Supabase (document and image storage), Cloudflare (DNS and network security), GitHub (source code and encrypted backups) and an email delivery provider for system emails. Each is bound by its own terms to protect the data.</li>
-    <li><strong>Google</strong>, only if you choose to sign in with Google.</li>
+    <li><strong>Google</strong>, only if you choose to sign in with Google or to connect Gmail (an email you send that way goes through your Gmail account).</li>
     <li><strong>Partner software</strong> that a Lender has explicitly linked to its company account (for example a collections or accounting application) through the Platform&rsquo;s Connect feature. The Lender can disconnect it at any time.</li>
     <li><strong>Authorities and professional advisers</strong> where we are legally required to, to enforce our rights, or to obtain legal advice, in each case sharing the minimum necessary.</li>
   </ul>

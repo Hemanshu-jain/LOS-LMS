@@ -1,10 +1,14 @@
+using System.Net;
 using System.Security.Claims;
+using System.Text;
 using LosLms.Data;
 using LosLms.Models;
 using LosLms.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace LosLms.Tests;
@@ -15,6 +19,7 @@ public sealed class DocumentShareTests : IDisposable
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"share-{Guid.NewGuid():N}.db");
     private readonly DbContextOptions<LosDbContext> _options;
     private readonly Capture _mail = new();
+    private readonly FakeGoogle _google = new();
 
     public DocumentShareTests()
     {
@@ -33,7 +38,14 @@ public sealed class DocumentShareTests : IDisposable
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, "officer-" + companyId), new Claim(TenantContext.CompanyIdClaim, companyId.ToString())], "test"));
         var tenant = new TenantContext(new FakeAuth(user), new HttpContextAccessor(), new ActingCompanyStore());
-        return new DocumentShare(new TenantDbContextFactory(_options, tenant), _mail, new AuditService(_options), new SendThrottle(), tenant);
+        return new DocumentShare(new TenantDbContextFactory(_options, tenant), _mail, new AuditService(_options), new SendThrottle(), tenant, Gmail());
+    }
+
+    private GmailSender Gmail()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Vault:Key"] = "test-key" }).Build();
+        return new GmailSender(new PasswordVault(_options, config, null!), _google,
+            Options.Create(new GoogleLoginOptions { ClientId = "id", ClientSecret = "secret" }));
     }
 
     private List<AuditEntry> Audit()
@@ -119,7 +131,77 @@ public sealed class DocumentShareTests : IDisposable
     public void TheWhatsAppMessageNamesTheCompanyAndTheDocument() =>
         Assert.Equal("One Finance: please find your welcome letter.", DocumentShare.Message("One Finance", "Welcome letter"));
 
+    [Fact]
+    public async Task AConnectedUserSendsThroughTheirOwnGmailAndNoOneElses()
+    {
+        Gmail().Save("officer-101", "asha.officer@gmail.com", "refresh-101");
+
+        Assert.Null(await For(101).EmailAsync("A1", "asha@example.in", "Welcome letter", "w.pdf", [1, 2, 3]));
+
+        Assert.Empty(_mail.Sent);
+        Assert.Contains("refresh_token=refresh-101", _google.TokenRequest);
+        Assert.Contains("From: asha.officer@gmail.com\r\nTo: asha@example.in\r\n", _google.Message);
+        Assert.Contains("filename=\"w.pdf\"", _google.Message);
+        Assert.Contains("from asha.officer@gmail.com", Assert.Single(Audit()).Detail);
+        Assert.Null(Gmail().ConnectedAddress("officer-102"));
+    }
+
+    [Theory]
+    [InlineData("{\"error\":\"invalid_grant\"}", GmailSender.Reconnect)]
+    [InlineData("{\"error\":\"internal\"}", "Gmail did not accept the email. Nothing was sent; try again.")]
+    public async Task ARefusedGmailNeverFallsBackToAnotherAddress(string answer, string told)
+    {
+        Gmail().Save("officer-101", "asha.officer@gmail.com", "refresh-101");
+        _google.TokenRefusal = answer;
+
+        Assert.Equal(told, await For(101).EmailAsync("A1", "asha@example.in", "CAM", "c.pdf", [1]));
+
+        Assert.Empty(_mail.Sent);
+        Assert.Null(_google.Message);
+        Assert.Empty(Audit());
+    }
+
+    [Fact]
+    public async Task DisconnectingRevokesAndForgetsTheToken()
+    {
+        Gmail().Save("officer-101", "asha.officer@gmail.com", "refresh-101");
+
+        await Gmail().DisconnectAsync("officer-101");
+
+        Assert.Contains("token=refresh-101", _google.Revoked);
+        Assert.Null(Gmail().ConnectedAddress("officer-101"));
+    }
+
     public void Dispose() => File.Delete(_file);
+
+    private sealed class FakeGoogle : HttpMessageHandler, IHttpClientFactory
+    {
+        public string? TokenRefusal { get; set; }
+        public string TokenRequest { get; private set; } = "";
+        public string? Message { get; private set; }
+        public string Revoked { get; private set; } = "";
+
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            switch (request.RequestUri!.AbsolutePath)
+            {
+                case "/token":
+                    TokenRequest = body;
+                    return TokenRefusal is null ? Reply(HttpStatusCode.OK, "{\"access_token\":\"at\"}") : Reply(HttpStatusCode.BadRequest, TokenRefusal);
+                case "/revoke":
+                    Revoked = body;
+                    return Reply(HttpStatusCode.OK, "{}");
+                default:
+                    Message = body;
+                    return Reply(HttpStatusCode.OK, "{}");
+            }
+        }
+
+        private static HttpResponseMessage Reply(HttpStatusCode code, string json) => new(code) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+    }
 
     private sealed record Message(string To, string Subject, EmailAttachment? Attachment, string? ReplyTo, EmailFrom? From);
 
