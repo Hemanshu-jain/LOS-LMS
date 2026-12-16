@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -188,6 +189,35 @@ public sealed class DigioClientTests : IDisposable
 
         using var after = Anonymous();
         Assert.Equal(1.00m, Assert.Single(after.ApiInvoices.IgnoreQueryFilters()).Subtotal);
+    }
+
+    [Fact]
+    public async Task TheMigrationsDataStep_MarksOnlyUnpricedDigioRowsOfDirectCompanies()
+    {
+        using (var db = Anonymous())
+        {
+            db.Companies.Single(c => c.Id == 1).PaysDigioDirectly = true;
+            db.Companies.Add(new Company { Id = 2, Name = "Billed by us" });
+            void Row(int company, string code, decimal rate) =>
+                db.ApiUsageLogs.Add(new ApiUsageLog { CompanyId = company, ApiCode = code, UnitRate = rate, IsSuccess = true, CreatedAt = Jan2020 });
+            Row(1, "ZERO_WHILE_DIRECT", 0m);
+            Row(1, "PRICED_BEFORE_THE_TICK", 1.50m); // was billable when made and stays so
+            Row(1, DigioRates.VideoKycInhouse, 0m);
+            Row(2, "ZERO_OF_ANOTHER_COMPANY", 0m);
+            db.SaveChanges();
+        }
+
+        using (var db = Anonymous())
+        {
+            foreach (var step in new LosLms.Migrations.AddPaidToDigio().UpOperations.OfType<SqlOperation>())
+            {
+                db.Database.ExecuteSqlRaw(step.Sql);
+            }
+        }
+
+        using var after = Anonymous();
+        Assert.Equal(new[] { "ZERO_WHILE_DIRECT" },
+            after.ApiUsageLogs.IgnoreQueryFilters().Where(l => l.PaidToDigio).Select(l => l.ApiCode).ToArray());
     }
 
     [Fact]
