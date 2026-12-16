@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LosLms.Services;
 
 /// <summary>What the share buttons need to know about a loan file. Email and mobile are the borrower's.</summary>
-public sealed record ShareContact(string? Email, string? WhatsAppNumber, string Company, string? ReplyTo);
+public sealed record ShareContact(string? Email, string? WhatsAppNumber, string Company, string? ReplyTo, string? VerifiedFrom);
 
 /// <summary>
 /// Emails a generated PDF, or builds the WhatsApp chat link for it. The loan file is always looked up through the
@@ -20,6 +20,12 @@ public sealed class DocumentShare(
     private readonly Dictionary<string, (DateTime At, Task<ShareContact?> Contact)> _contacts = [];
 
     public bool EmailReady => mail.IsConfigured;
+
+    /// <summary>The address an email about this file leaves from: the company's own once verified, otherwise the system's.</summary>
+    public string? FromAddress(ShareContact contact) => contact.VerifiedFrom ?? mail.DefaultFrom;
+
+    public static bool SameAddress(string? verified, string? current) =>
+        !string.IsNullOrWhiteSpace(verified) && string.Equals(verified.Trim(), current?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A generated PDF already on file, under the name the download gives it; null when it is not there.</summary>
     public static async Task<(string FileName, byte[] Bytes)?> StoredAsync(IFileStore files, string? key) =>
@@ -50,10 +56,11 @@ public sealed class DocumentShare(
             .Where(p => p.ApplicationId == applicationId && p.PartyType == "Applicant")
             .Select(p => new { p.Email, p.Mobile }).FirstOrDefaultAsync();
         var company = await db.Companies.AsNoTracking().Where(c => c.Id == application.CompanyId)
-            .Select(c => new { c.Name, c.ContactEmail }).FirstOrDefaultAsync();
+            .Select(c => new { c.Name, c.ContactEmail, c.VerifiedSenderEmail }).FirstOrDefaultAsync();
 
         return new ShareContact(borrower?.Email?.Trim(), WhatsAppNumber(borrower?.Mobile),
-            company?.Name?.ReplaceLineEndings(" ").Trim() ?? "", ValidEmail(company?.ContactEmail));
+            company?.Name?.ReplaceLineEndings(" ").Trim() ?? "", ValidEmail(company?.ContactEmail),
+            SameAddress(company?.VerifiedSenderEmail, company?.ContactEmail) ? ValidEmail(company?.ContactEmail) : null);
     }
 
     /// <summary>91 + the ten-digit Indian mobile, or null when there is none to open a chat with.</summary>
@@ -112,7 +119,8 @@ public sealed class DocumentShare(
         var from = contact.Company.Length > 0 ? contact.Company : "your lender";
         var text = $"Please find your {Lower(document)} from {from} attached to this email.";
         var sent = await mail.SendAsync(address, $"{document} from {from}", $"<p>{WebUtility.HtmlEncode(text)}</p>", text,
-            new EmailAttachment(fileName, bytes), contact.ReplyTo);
+            new EmailAttachment(fileName, bytes), contact.ReplyTo,
+            contact.Company.Length > 0 ? new EmailFrom(contact.Company, contact.VerifiedFrom) : null);
         if (!sent)
         {
             return "The email could not be sent. Check the address and try again.";

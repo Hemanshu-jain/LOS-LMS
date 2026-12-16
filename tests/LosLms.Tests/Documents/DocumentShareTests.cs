@@ -55,6 +55,23 @@ public sealed class DocumentShareTests : IDisposable
         Assert.Equal(("document.emailed", 101, "officer-101", "w.pdf emailed to asha@example.in (A1)"), (entry.Action, entry.CompanyId, entry.ActorUserId, entry.Detail));
     }
 
+    [Theory]
+    [InlineData(null, null)]                  // never verified: the system's address, company name
+    [InlineData("LOANS@one.in", "loans@one.in")] // verified: the company's own
+    [InlineData("old@one.in", null)]          // the company email changed after it was verified
+    public async Task TheCompanysOwnAddressIsUsedOnlyWhileItIsTheVerifiedOne(string? verified, string? from)
+    {
+        using (var db = new LosDbContext(_options, TenantContext.ForSeeding()))
+        {
+            db.Companies.Single(c => c.Id == 101).VerifiedSenderEmail = verified;
+            db.SaveChanges();
+        }
+
+        Assert.Null(await For(101).EmailAsync("A1", "asha@example.in", "CAM", "c.pdf", [1]));
+
+        Assert.Equal(new EmailFrom("One Finance", from), Assert.Single(_mail.Sent).From);
+    }
+
     [Fact]
     public async Task AnotherCompanyCanNeitherSendNorSeeTheBorrower()
     {
@@ -104,7 +121,7 @@ public sealed class DocumentShareTests : IDisposable
 
     public void Dispose() => File.Delete(_file);
 
-    private sealed record Message(string To, string Subject, EmailAttachment? Attachment, string? ReplyTo);
+    private sealed record Message(string To, string Subject, EmailAttachment? Attachment, string? ReplyTo, EmailFrom? From);
 
     private sealed class Capture : IEmailSender
     {
@@ -114,11 +131,13 @@ public sealed class DocumentShareTests : IDisposable
 
         public bool IsConfigured => true;
 
-        public Task<bool> SendAsync(string to, string subject, string html, string text, EmailAttachment? attachment = null, string? replyTo = null)
+        public string? DefaultFrom => "noreply@system.in";
+
+        public Task<bool> SendAsync(string to, string subject, string html, string text, EmailAttachment? attachment = null, string? replyTo = null, EmailFrom? from = null)
         {
             if (!Fail)
             {
-                Sent.Add(new Message(to, subject, attachment, replyTo));
+                Sent.Add(new Message(to, subject, attachment, replyTo, from));
             }
 
             return Task.FromResult(!Fail);

@@ -81,6 +81,10 @@
                         <input type="checkbox" checked="@c.PropertyEnabled" @onchange="e => SetPropertyAsync(c.Id, e.Value is true)" />
                         <span>Allow property loans (adds Property security alongside Vehicle)</span>
                     </label>
+                    <label class="sa-switch">
+                        <input type="checkbox" checked="@c.SenderVerified" disabled="@string.IsNullOrWhiteSpace(c.ContactEmail)" @onchange="e => SetSenderAsync(c.Id, e.Value is true)" />
+                        <span>Company email is verified in Brevo as a sender (borrower emails go from it)</span>
+                    </label>
                     <details class="sa-demo">
                         <summary>Demo loans (testing companies only)</summary>
                         <p class="sa-muted">Adds @DemoLoans.Count fake active loans ("Demo ..." customers, no mandate, nothing sent to Digio or partners) to try the loan page. Remove deletes only those. Type the company code to confirm.</p>
@@ -224,7 +228,26 @@
         }
     }
 
-    private sealed record CompanyRow(int Id, string Name, string? Code, string? ContactEmail, bool PropertyEnabled);
+    private sealed record CompanyRow(int Id, string Name, string? Code, string? ContactEmail, bool PropertyEnabled, string? VerifiedSenderEmail)
+    {
+        public bool SenderVerified => DocumentShare.SameAddress(VerifiedSenderEmail, ContactEmail);
+    }
+
+    /// <summary>SuperAdmin only (the page is): records that this company's current email is a verified sender, or forgets it.</summary>
+    private async Task SetSenderAsync(int companyId, bool verified)
+    {
+        await Tenant.EnsureLoadedAsync();
+        if (!Tenant.IsSuperAdmin) { return; }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var company = await db.Companies.FirstOrDefaultAsync(c => c.Id == companyId);
+        if (company is null) { return; }
+
+        company.VerifiedSenderEmail = verified ? company.ContactEmail?.Trim() : null;
+        await db.SaveChangesAsync();
+        await Audit.WriteAsync(verified ? "sender.verified" : "sender.removed", companyId, Tenant.UserId, $"Borrower email sender {(verified ? company.VerifiedSenderEmail : "removed")} for company {companyId}");
+        await LoadAsync();
+    }
 
     /// <summary>SuperAdmin only (the page is): switches Property security on or off for one company. Files already on Property keep showing it.</summary>
     private async Task SetPropertyAsync(int companyId, bool enabled)
@@ -255,7 +278,7 @@
         _companies = await db.Companies
             .Where(c => c.Name != "")
             .OrderBy(c => c.Name)
-            .Select(c => new CompanyRow(c.Id, c.Name, c.Code, c.ContactEmail, c.PropertyEnabled))
+            .Select(c => new CompanyRow(c.Id, c.Name, c.Code, c.ContactEmail, c.PropertyEnabled, c.VerifiedSenderEmail))
             .ToListAsync();
         foreach (var c in _companies) { _typed.TryAdd(c.Id, ""); }
     }

@@ -95,12 +95,13 @@
 .cam-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
 }
 
 .cam-row > .quick-action {
     flex: 1;
     white-space: nowrap;
+    padding: 0 5px;
 }
 
 .quick-action:hover {

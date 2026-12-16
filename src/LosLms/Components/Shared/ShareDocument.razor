@@ -6,9 +6,9 @@
 
 <span class="share">
     <span title="@(Share.EmailReady ? null : "Email is not set up on this system")">
-        <button type="button" class="share-action" disabled="@(!Share.EmailReady || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
+        <button type="button" class="row-action" disabled="@(!Share.EmailReady || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
     </span>
-    <button type="button" class="share-action" @ref="_whatsApp" aria-label="@($"WhatsApp {Document}")"
+    <button type="button" class="row-action" @ref="_whatsApp" aria-label="@($"WhatsApp {Document}")"
             data-number="@_contact?.WhatsAppNumber" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">WhatsApp</button>
     @if (_status is not null && !_open)
     {
@@ -22,6 +22,10 @@
         <form class="share-dialog" role="dialog" aria-modal="true" aria-label="@($"Email {Document}")" @onsubmit="SendAsync" @onsubmit:preventDefault>
             <strong>Email @DocumentShare.Lower(Document)</strong>
             <span class="share-file">Attachment: @_fileName</span>
+            @if (_contact is not null)
+            {
+                <span class="share-file">From: @(_contact.Company) &lt;@Share.FromAddress(_contact)&gt;</span>
+            }
             <label>To
                 <input type="email" maxlength="200" @ref="_input" @bind="_to" @bind:event="oninput" />
             </label>
@@ -31,7 +35,7 @@
             }
             <span class="share-buttons">
                 <button type="submit" class="share-send" disabled="@(_busy || DocumentShare.ValidEmail(_to) is null)">@(_busy ? "Sending…" : "Send")</button>
-                <button type="button" class="share-action" @onclick="() => _open = false">Cancel</button>
+                <button type="button" class="row-action" @onclick="() => _open = false">Cancel</button>
             </span>
         </form>
     </div>

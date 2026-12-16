@@ -61,7 +61,7 @@
             <span class="summary-label">Quick actions</span>
 
             <div class="cam-row">
-                <button type="button" class="quick-action" @onclick="ViewCamAsync">View CAM.pdf</button>
+                <button type="button" class="quick-action" @onclick="ViewCamAsync" title="View CAM.pdf">CAM.pdf</button>
                 <ShareDocument ApplicationId="@Application.Id" Document="CAM" Load="CamFileAsync" />
             </div>
             @if (_camMessage is not null)
