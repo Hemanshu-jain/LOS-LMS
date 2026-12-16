@@ -9,6 +9,7 @@
 @inject DigioStatusNotifier Notifier
 @inject IJSRuntime Js
 @inject NavigationManager Nav
+@inject IFileStore Files
 
 @* Loan-agreement e-Sign: one channel for the whole send, borrowers sign in order, one status row per signer. Lives on Post Sanction;
    re-reads its own data from the database, so a webhook (via DigioStatusNotifier) refreshes it without the page's help. *@
@@ -66,7 +67,10 @@
 
     @if (_signedPath is { } signed)
     {
-        <a class="file-link" href="@($"/files/{ApplicationId}/postsanction/{Path.GetFileName(signed)}")" target="_blank">✓ Signed agreement</a>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+            <a class="file-link" href="@($"/files/{ApplicationId}/postsanction/{Path.GetFileName(signed)}")" target="_blank">✓ Signed agreement</a>
+            <ShareDocument ApplicationId="@ApplicationId" Document="Signed loan agreement" Load="() => DocumentShare.StoredAsync(Files, _signedPath)" />
+        </div>
     }
     else
     {

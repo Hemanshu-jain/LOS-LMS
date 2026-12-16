@@ -1,0 +1,139 @@
+using System.Net;
+using System.Net.Mail;
+using LosLms.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace LosLms.Services;
+
+/// <summary>What the share buttons need to know about a loan file. Email and mobile are the borrower's.</summary>
+public sealed record ShareContact(string? Email, string? WhatsAppNumber, string Company, string? ReplyTo);
+
+/// <summary>
+/// Emails a generated PDF, or builds the WhatsApp chat link for it. The loan file is always looked up through the
+/// tenant-filtered context first, the same check the /files download makes, so another company's file is never sent.
+/// </summary>
+public sealed class DocumentShare(
+    IDbContextFactory<LosDbContext> dbFactory, IEmailSender mail, AuditService audit, SendThrottle throttle, TenantContext tenant)
+{
+    private const int MaxSendsPerHour = 30; // per user; the relay is shared by every company
+
+    private readonly Dictionary<string, (DateTime At, Task<ShareContact?> Contact)> _contacts = [];
+
+    public bool EmailReady => mail.IsConfigured;
+
+    /// <summary>A generated PDF already on file, under the name the download gives it; null when it is not there.</summary>
+    public static async Task<(string FileName, byte[] Bytes)?> StoredAsync(IFileStore files, string? key) =>
+        !string.IsNullOrWhiteSpace(key) && await files.ReadAllBytesAsync(key) is { Length: > 0 } bytes ? (Path.GetFileName(key), bytes) : null;
+
+    /// <summary>Null when the file is not visible to this user. A table of documents asks once, not once per row.</summary>
+    public Task<ShareContact?> ContactAsync(string applicationId)
+    {
+        if (!_contacts.TryGetValue(applicationId, out var cached) || DateTime.UtcNow - cached.At > TimeSpan.FromSeconds(10) || cached.Contact.IsFaulted)
+        {
+            _contacts[applicationId] = cached = (DateTime.UtcNow, LoadContactAsync(applicationId));
+        }
+
+        return cached.Contact;
+    }
+
+    private async Task<ShareContact?> LoadContactAsync(string applicationId)
+    {
+        await tenant.EnsureLoadedAsync();
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var application = await db.Applications.AsNoTracking().Where(a => a.Id == applicationId).Select(a => new { a.CompanyId }).FirstOrDefaultAsync();
+        if (application is null)
+        {
+            return null;
+        }
+
+        var borrower = await db.Parties.AsNoTracking()
+            .Where(p => p.ApplicationId == applicationId && p.PartyType == "Applicant")
+            .Select(p => new { p.Email, p.Mobile }).FirstOrDefaultAsync();
+        var company = await db.Companies.AsNoTracking().Where(c => c.Id == application.CompanyId)
+            .Select(c => new { c.Name, c.ContactEmail }).FirstOrDefaultAsync();
+
+        return new ShareContact(borrower?.Email?.Trim(), WhatsAppNumber(borrower?.Mobile),
+            company?.Name?.ReplaceLineEndings(" ").Trim() ?? "", ValidEmail(company?.ContactEmail));
+    }
+
+    /// <summary>91 + the ten-digit Indian mobile, or null when there is none to open a chat with.</summary>
+    public static string? WhatsAppNumber(string? mobile)
+    {
+        var digits = new string((mobile ?? "").Where(char.IsAsciiDigit).ToArray());
+        if (digits.Length == 12 && digits.StartsWith("91", StringComparison.Ordinal))
+        {
+            digits = digits[2..];
+        }
+
+        return digits.Length == 10 && digits[0] >= '6' ? "91" + digits : null;
+    }
+
+    public static string WhatsAppUrl(string number, string company, string document) =>
+        $"https://wa.me/{number}?text={Uri.EscapeDataString($"{(company.Length > 0 ? company + ": " : "")}please find your {Lower(document)}.")}";
+
+    /// <summary>"Welcome letter" reads "welcome letter" mid-sentence; "CAM" stays "CAM".</summary>
+    public static string Lower(string document) =>
+        document.Length > 1 && char.IsUpper(document[1]) ? document : document.ToLowerInvariant();
+
+    /// <summary>One plain address, trimmed; null for anything else (lists, display names, spaces).</summary>
+    public static string? ValidEmail(string? text)
+    {
+        var address = text?.Trim();
+        return address is { Length: > 0 and <= 200 } && !address.Any(c => char.IsWhiteSpace(c) || c is ',' or ';')
+            && MailAddress.TryCreate(address, out var parsed) && parsed.Address == address && parsed.Host.Contains('.')
+            ? address : null;
+    }
+
+    /// <summary>Sends the PDF. Returns null on success, otherwise what to tell the user.</summary>
+    public async Task<string?> EmailAsync(string applicationId, string to, string document, string fileName, byte[] bytes)
+    {
+        if (!mail.IsConfigured)
+        {
+            return "Email is not set up on this system.";
+        }
+
+        if (ValidEmail(to) is not { } address)
+        {
+            return "Enter one valid email address.";
+        }
+
+        _contacts.Remove(applicationId);
+        if (await ContactAsync(applicationId) is not { } contact)
+        {
+            return "This loan file is not available to you.";
+        }
+
+        if (!throttle.Allow($"share:{tenant.UserId}", DateTime.UtcNow, MaxSendsPerHour))
+        {
+            return "You have sent too many emails in the last hour. Try again later.";
+        }
+
+        var from = contact.Company.Length > 0 ? contact.Company : "your lender";
+        var text = $"Please find your {Lower(document)} from {from} attached to this email.";
+        var sent = await mail.SendAsync(address, $"{document} from {from}", $"<p>{WebUtility.HtmlEncode(text)}</p>", text,
+            new EmailAttachment(fileName, bytes), contact.ReplyTo);
+        if (!sent)
+        {
+            return "The email could not be sent. Check the address and try again.";
+        }
+
+        await RecordAsync("document.emailed", applicationId, $"{fileName} emailed to {address} ({applicationId})");
+        return null;
+    }
+
+    /// <summary>Records that a WhatsApp chat was opened for a document; whether it was then sent there is not known.</summary>
+    public async Task WhatsAppOpenedAsync(string applicationId, string fileName)
+    {
+        if (await ContactAsync(applicationId) is { WhatsAppNumber: { } number })
+        {
+            await RecordAsync("document.whatsapp", applicationId, $"WhatsApp opened to {number} for {fileName} ({applicationId})");
+        }
+    }
+
+    private async Task RecordAsync(string action, string applicationId, string detail)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var companyId = await db.Applications.Where(a => a.Id == applicationId).Select(a => (int?)a.CompanyId).FirstOrDefaultAsync();
+        await audit.WriteAsync(action, companyId, tenant.UserId, detail);
+    }
+}

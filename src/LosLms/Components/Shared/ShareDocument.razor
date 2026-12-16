@@ -1,0 +1,134 @@
+@* Email and WhatsApp next to a PDF's download. WhatsApp is a real link, so no popup blocker is involved; the click also
+   downloads the file for the user to attach. *@
+@inject DocumentShare Share
+@inject IJSRuntime JS
+
+<span class="share">
+    <span title="@(Share.EmailReady ? null : "Email is not set up on this system")">
+        <button type="button" class="share-action" disabled="@(!Share.EmailReady || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
+    </span>
+    @if (_contact?.WhatsAppNumber is { } number)
+    {
+        <a class="share-action" href="@DocumentShare.WhatsAppUrl(number, _contact.Company, Document)" target="_blank" rel="noopener noreferrer"
+           aria-label="@($"WhatsApp {Document}")" @onclick="WhatsAppAsync">WhatsApp</a>
+    }
+    else
+    {
+        <span title="The borrower has no mobile number on file"><button type="button" class="share-action" disabled aria-label="@($"WhatsApp {Document}")">WhatsApp</button></span>
+    }
+    @if (_status is not null && !_open)
+    {
+        <span class="share-status @(_failed ? "is-failed" : null)" role="status">@_status</span>
+    }
+</span>
+
+@if (_open)
+{
+    <div class="share-backdrop" @onkeydown="OnKeyDown">
+        <form class="share-dialog" role="dialog" aria-modal="true" aria-label="@($"Email {Document}")" @onsubmit="SendAsync" @onsubmit:preventDefault>
+            <strong>Email @DocumentShare.Lower(Document)</strong>
+            <span class="share-file">Attachment: @_fileName</span>
+            <label>To
+                <input type="email" maxlength="200" @ref="_input" @bind="_to" @bind:event="oninput" />
+            </label>
+            @if (_failed && _status is not null)
+            {
+                <span class="share-status is-failed" role="alert">@_status</span>
+            }
+            <span class="share-buttons">
+                <button type="submit" class="share-send" disabled="@(_busy || DocumentShare.ValidEmail(_to) is null)">@(_busy ? "Sending…" : "Send")</button>
+                <button type="button" class="share-action" @onclick="() => _open = false">Cancel</button>
+            </span>
+        </form>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string ApplicationId { get; set; } = "";
+
+    /// <summary>What it is called in the message, e.g. "Welcome letter".</summary>
+    [Parameter, EditorRequired] public string Document { get; set; } = "";
+
+    /// <summary>The same file the download gives: its name and bytes, or null when it cannot be produced.</summary>
+    [Parameter, EditorRequired] public Func<Task<(string FileName, byte[] Bytes)?>> Load { get; set; } = default!;
+
+    private ShareContact? _contact;
+    private ElementReference _input;
+    private bool _open, _busy, _failed, _focus;
+    private string _to = "", _fileName = "";
+    private string? _status;
+
+    protected override async Task OnParametersSetAsync() => _contact = await Share.ContactAsync(ApplicationId);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus && _open)
+        {
+            _focus = false;
+            await _input.FocusAsync();
+        }
+    }
+
+    private async Task OpenAsync()
+    {
+        if (await FileAsync() is not { } file)
+        {
+            return;
+        }
+
+        (_fileName, _to, _open, _focus, _status, _failed) = (file.FileName, _contact?.Email ?? "", true, true, null, false);
+    }
+
+    private async Task SendAsync()
+    {
+        if (_busy || await FileAsync() is not { } file)
+        {
+            return;
+        }
+
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            var problem = await Share.EmailAsync(ApplicationId, _to, Document, file.FileName, file.Bytes);
+            (_failed, _status, _open) = (problem is not null, problem ?? $"Emailed to {_to.Trim()}", problem is not null);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task WhatsAppAsync()
+    {
+        if (await FileAsync() is not { } file)
+        {
+            return;
+        }
+
+        using var stream = new MemoryStream(file.Bytes);
+        using var reference = new DotNetStreamReference(stream);
+        await JS.InvokeVoidAsync("downloadFileFromStream", file.FileName, "application/pdf", reference);
+        (_failed, _status) = (false, "Attach the downloaded file");
+        await Share.WhatsAppOpenedAsync(ApplicationId, file.FileName);
+    }
+
+    private async Task<(string FileName, byte[] Bytes)?> FileAsync()
+    {
+        var file = await Load();
+        if (file is null)
+        {
+            (_failed, _status, _open) = (true, "This file is not available yet.", false);
+        }
+
+        return file;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _open = false;
+        }
+    }
+}

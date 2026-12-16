@@ -297,6 +297,10 @@ else
                                             disabled="@(!HasRecalculated)"
                                             title="@(HasRecalculated ? null : "Run Recalculate CAM first")"
                                             @onclick="DownloadCamAsync">CAM.pdf</button>
+                                    @if (HasRecalculated)
+                                    {
+                                        <ShareDocument ApplicationId="@ApplicationId" Document="CAM" Load="CamFileAsync" />
+                                    }
                                 </div>
                             </Right>
                             <ChildContent>
@@ -1036,21 +1040,28 @@ else
         await ShowToastAsync("CAM recalculated");
     }
 
-    private async Task DownloadCamAsync()
+    private async Task<(string FileName, byte[] Bytes)?> CamFileAsync()
     {
         if (_application is null || !HasRecalculated)
         {
-            return;
+            return null;
         }
 
         await using var classDb = await DbFactory.CreateDbContextAsync();
         var classification = await classDb.Classifications.AsNoTracking().FirstOrDefaultAsync(c => c.ApplicationId == ApplicationId);
-        var pdf = CamPdf.Build(_application, _cam, classification);
+        return (CamPdf.FileNameFor(_application), CamPdf.Build(_application, _cam, classification));
+    }
 
-        using var stream = new MemoryStream(pdf);
+    private async Task DownloadCamAsync()
+    {
+        if (await CamFileAsync() is not { } file)
+        {
+            return;
+        }
+
+        using var stream = new MemoryStream(file.Bytes);
         using var streamReference = new DotNetStreamReference(stream);
-        await JS.InvokeVoidAsync("downloadFileFromStream",
-            CamPdf.FileNameFor(_application), "application/pdf", streamReference);
+        await JS.InvokeVoidAsync("downloadFileFromStream", file.FileName, "application/pdf", streamReference);
     }
 
     // ---------------------------------------------------------------------

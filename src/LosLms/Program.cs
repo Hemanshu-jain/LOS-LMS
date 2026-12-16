@@ -218,6 +218,7 @@ builder.Services.AddScoped<PartnerOAuthService>();
 // emails are logged instead of sent, and public sign-up skips confirmation.
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<SendThrottle>();
+builder.Services.AddScoped<DocumentShare>();
 builder.Services.AddScoped<AccountEmailService>();
 builder.Services.AddSingleton<PartnerGuessLimiter>();
 builder.Services.AddHostedService<PartnerOAuthPurgeService>();

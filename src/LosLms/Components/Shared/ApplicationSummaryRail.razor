@@ -60,7 +60,10 @@
         <div class="quick-actions">
             <span class="summary-label">Quick actions</span>
 
-            <button type="button" class="quick-action" @onclick="ViewCamAsync">View CAM.pdf</button>
+            <div class="cam-row">
+                <button type="button" class="quick-action" @onclick="ViewCamAsync">View CAM.pdf</button>
+                <ShareDocument ApplicationId="@Application.Id" Document="CAM" Load="CamFileAsync" />
+            </div>
             @if (_camMessage is not null)
             {
                 <p class="inline-notice" role="status">@_camMessage</p>
@@ -119,6 +122,20 @@
     {
         _camMessage = null;
 
+        if (await CamFileAsync() is not { } file)
+        {
+            _camMessage = "CAM not yet available — generated at Stage 3 (Verification).";
+            return;
+        }
+
+        using var stream = new MemoryStream(file.Bytes);
+        using var streamReference = new DotNetStreamReference(stream);
+        await JS.InvokeVoidAsync("downloadFileFromStream", file.FileName, "application/pdf", streamReference);
+    }
+
+    private async Task<(string FileName, byte[] Bytes)?> CamFileAsync()
+    {
+
         await using var db = await DbFactory.CreateDbContextAsync();
 
         var cam = await db.CamCostBreakdowns.AsNoTracking()
@@ -126,17 +143,11 @@
 
         if (cam is null)
         {
-            _camMessage = "CAM not yet available — generated at Stage 3 (Verification).";
-            return;
+            return null;
         }
 
         var classification = await db.Classifications.AsNoTracking().FirstOrDefaultAsync(c => c.ApplicationId == Application.Id);
-        var pdf = CamPdf.Build(Application, cam, classification);
-
-        using var stream = new MemoryStream(pdf);
-        using var streamReference = new DotNetStreamReference(stream);
-        await JS.InvokeVoidAsync("downloadFileFromStream",
-            CamPdf.FileNameFor(Application), "application/pdf", streamReference);
+        return (CamPdf.FileNameFor(Application), CamPdf.Build(Application, cam, classification));
     }
 
     private void ShowActivityMessage() =>
