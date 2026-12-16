@@ -62,7 +62,7 @@ public sealed class DocumentShareTests : IDisposable
 
         Assert.Null(await other.ContactAsync("A1"));
         Assert.Equal("This loan file is not available to you.", await other.EmailAsync("A1", "x@example.in", "CAM", "c.pdf", [1]));
-        await other.WhatsAppOpenedAsync("A1", "c.pdf");
+        await other.SharedAsync("A1", "c.pdf", shareWindow: true);
 
         Assert.Empty(_mail.Sent);
         Assert.Empty(Audit());
@@ -100,8 +100,7 @@ public sealed class DocumentShareTests : IDisposable
 
     [Fact]
     public void TheWhatsAppMessageNamesTheCompanyAndTheDocument() =>
-        Assert.Equal("https://wa.me/919876543210?text=One%20Finance%3A%20please%20find%20your%20welcome%20letter.",
-            DocumentShare.WhatsAppUrl("919876543210", "One Finance", "Welcome letter"));
+        Assert.Equal("One Finance: please find your welcome letter.", DocumentShare.Message("One Finance", "Welcome letter"));
 
     public void Dispose() => File.Delete(_file);
 

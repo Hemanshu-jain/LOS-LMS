@@ -1,5 +1,6 @@
-@* Email and WhatsApp next to a PDF's download. WhatsApp is a real link, so no popup blocker is involved; the click also
-   downloads the file for the user to attach. *@
+@* Email and WhatsApp next to a PDF's download. WhatsApp opens the system's share window with the PDF attached (js/share.js);
+   a browser that cannot share files gets the download and a wa.me chat instead. *@
+@implements IDisposable
 @inject DocumentShare Share
 @inject IJSRuntime JS
 
@@ -7,15 +8,8 @@
     <span title="@(Share.EmailReady ? null : "Email is not set up on this system")">
         <button type="button" class="share-action" disabled="@(!Share.EmailReady || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
     </span>
-    @if (_contact?.WhatsAppNumber is { } number)
-    {
-        <a class="share-action" href="@DocumentShare.WhatsAppUrl(number, _contact.Company, Document)" target="_blank" rel="noopener noreferrer"
-           aria-label="@($"WhatsApp {Document}")" @onclick="WhatsAppAsync">WhatsApp</a>
-    }
-    else
-    {
-        <span title="The borrower has no mobile number on file"><button type="button" class="share-action" disabled aria-label="@($"WhatsApp {Document}")">WhatsApp</button></span>
-    }
+    <button type="button" class="share-action" @ref="_whatsApp" aria-label="@($"WhatsApp {Document}")"
+            data-number="@_contact?.WhatsAppNumber" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">WhatsApp</button>
     @if (_status is not null && !_open)
     {
         <span class="share-status @(_failed ? "is-failed" : null)" role="status">@_status</span>
@@ -53,7 +47,8 @@
     [Parameter, EditorRequired] public Func<Task<(string FileName, byte[] Bytes)?>> Load { get; set; } = default!;
 
     private ShareContact? _contact;
-    private ElementReference _input;
+    private ElementReference _input, _whatsApp;
+    private DotNetObjectReference<ShareDocument>? _self;
     private bool _open, _busy, _failed, _focus;
     private string _to = "", _fileName = "";
     private string? _status;
@@ -62,6 +57,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("losShare.bind", _whatsApp, _self);
+        }
+
         if (_focus && _open)
         {
             _focus = false;
@@ -99,19 +100,32 @@
         }
     }
 
-    private async Task WhatsAppAsync()
+    public sealed record SharedFile(string FileName, byte[] Bytes);
+
+    [JSInvokable]
+    public async Task<SharedFile?> FetchForShareAsync() => await Load() is { } file ? new SharedFile(file.FileName, file.Bytes) : null;
+
+    /// <summary>What the browser did with the file. "shared" means an app was picked in the share window, not that it was sent.</summary>
+    [JSInvokable]
+    public async Task ShareDoneAsync(string outcome, string fileName)
     {
-        if (await FileAsync() is not { } file)
+        (_failed, _status) = outcome switch
         {
-            return;
+            "shared" => (false, "Handed to the app you picked"),
+            "downloaded" => (false, "This browser cannot attach files itself, so the PDF was downloaded: attach it in WhatsApp"),
+            "again" => (false, "The file is ready: press WhatsApp again"),
+            "missing" => (true, "This file is not available yet."),
+            _ => (true, "The share window could not be opened."),
+        };
+        if (outcome is "shared" or "downloaded")
+        {
+            await Share.SharedAsync(ApplicationId, fileName, outcome == "shared");
         }
 
-        using var stream = new MemoryStream(file.Bytes);
-        using var reference = new DotNetStreamReference(stream);
-        await JS.InvokeVoidAsync("downloadFileFromStream", file.FileName, "application/pdf", reference);
-        (_failed, _status) = (false, "Attach the downloaded file");
-        await Share.WhatsAppOpenedAsync(ApplicationId, file.FileName);
+        StateHasChanged();
     }
+
+    public void Dispose() => _self?.Dispose();
 
     private async Task<(string FileName, byte[] Bytes)?> FileAsync()
     {

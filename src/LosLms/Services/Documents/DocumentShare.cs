@@ -68,8 +68,9 @@ public sealed class DocumentShare(
         return digits.Length == 10 && digits[0] >= '6' ? "91" + digits : null;
     }
 
-    public static string WhatsAppUrl(string number, string company, string document) =>
-        $"https://wa.me/{number}?text={Uri.EscapeDataString($"{(company.Length > 0 ? company + ": " : "")}please find your {Lower(document)}.")}";
+    /// <summary>The words that go with the file in WhatsApp.</summary>
+    public static string Message(string company, string document) =>
+        $"{(company.Length > 0 ? company + ": " : "")}please find your {Lower(document)}.";
 
     /// <summary>"Welcome letter" reads "welcome letter" mid-sentence; "CAM" stays "CAM".</summary>
     public static string Lower(string document) =>
@@ -121,12 +122,18 @@ public sealed class DocumentShare(
         return null;
     }
 
-    /// <summary>Records that a WhatsApp chat was opened for a document; whether it was then sent there is not known.</summary>
-    public async Task WhatsAppOpenedAsync(string applicationId, string fileName)
+    /// <summary>
+    /// Records that a document left through WhatsApp's route. Who received it is picked outside this system (the share window or
+    /// WhatsApp itself), so the borrower's number is only noted when this system opened that chat.
+    /// </summary>
+    public async Task SharedAsync(string applicationId, string fileName, bool shareWindow)
     {
-        if (await ContactAsync(applicationId) is { WhatsAppNumber: { } number })
+        if (await ContactAsync(applicationId) is { } contact)
         {
-            await RecordAsync("document.whatsapp", applicationId, $"WhatsApp opened to {number} for {fileName} ({applicationId})");
+            var how = shareWindow
+                ? "passed to the share window; recipient chosen there"
+                : "downloaded and WhatsApp opened" + (contact.WhatsAppNumber is { } number ? " to " + number : "");
+            await RecordAsync("document.shared", applicationId, $"{fileName} {how} ({applicationId})");
         }
     }
 
