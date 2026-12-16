@@ -180,14 +180,14 @@ public sealed class DigioClient(
         var requestId = call.Product is null ? null : call.RequestId ?? Guid.NewGuid().ToString("N");
         if (requestId is not null)
         {
-            await InsertRequestAsync(call, requestId, environment);
+            await InsertRequestAsync(call, requestId, environment, direct);
         }
 
         var result = (await HttpAsync(call, c)) with { Environment = environment, RequestId = requestId };
         if (call.ApiCode is not null)
         {
             // Failed calls are logged too (not billed) so the report shows them.
-            await billing.RecordAsync(call.CompanyId, call.ApiCode, result.Status == DigioStatus.Ok, call.ApplicationId, result.Str("id"));
+            await billing.RecordAsync(call.CompanyId, call.ApiCode, result.Status == DigioStatus.Ok, call.ApplicationId, result.Str("id"), paidToDigio: direct);
         }
 
         if (requestId is not null)
@@ -269,7 +269,7 @@ public sealed class DigioClient(
 
     // ---- the request log (Id is ours; the row exists before the call leaves) ----
 
-    private async Task InsertRequestAsync(DigioCall call, string id, string environment)
+    private async Task InsertRequestAsync(DigioCall call, string id, string environment, bool paidToDigio)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var existing = await db.DigioRequests.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id && r.CompanyId == call.CompanyId);
@@ -277,6 +277,7 @@ public sealed class DigioClient(
         {
             // The same action tried again: reuse the row.
             existing.Status = "Sending";
+            existing.PaidToDigio = paidToDigio;
             existing.ErrorCode = null;
             existing.ErrorMessage = null;
         }
@@ -284,7 +285,7 @@ public sealed class DigioClient(
         {
             db.DigioRequests.Add(new DigioRequest
             {
-                Id = id, CompanyId = call.CompanyId, ApplicationId = call.ApplicationId, PartyId = call.PartyId, Environment = environment,
+                Id = id, PaidToDigio = paidToDigio, CompanyId = call.CompanyId, ApplicationId = call.ApplicationId, PartyId = call.PartyId, Environment = environment,
                 Product = call.Product!, Operation = call.Operation ?? string.Empty, InputFingerprint = call.InputFingerprint,
                 RequestedByUserId = call.RequestedByUserId, RequestedAt = DateTime.UtcNow,
             });

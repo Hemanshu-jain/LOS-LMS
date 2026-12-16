@@ -72,7 +72,7 @@ public sealed class DigioClientTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ACompanyThatPaysDigioDirectly_IsNeverPausedOrBlockedOnPrice_AndIsNotCharged(bool direct)
+    public async Task ACompanyThatPaysDigioDirectly_IsNeverPausedOrBlockedOnPrice_AndIsNotBilled(bool direct)
     {
         _signedIn = true;
         using (var db = Anonymous())
@@ -86,14 +86,16 @@ public sealed class DigioClientTests : IDisposable
         Assert.Equal(direct ? DigioStatus.Ok : DigioStatus.Paused, (await Client().SendAsync(call)).Status);
         Assert.Equal(direct ? 1 : 0, _digio.Calls);
 
-        // A Digio call is still logged, at zero; our own in-house Video KYC is still charged.
+        // A Digio call is logged at its real rate and marked as Digio's to bill; our own in-house Video KYC is still ours.
         var billing = _provider.CreateScope().ServiceProvider.GetRequiredService<ApiBillingService>();
         await billing.RecordAsync(1, DigioRates.IdVerify, true);
         await billing.RecordAsync(1, DigioRates.VideoKycInhouse, true);
         using var after = Anonymous();
         var logs = after.ApiUsageLogs.IgnoreQueryFilters().ToList();
-        Assert.Equal(direct ? 0m : 1.50m, logs.Single(l => l.ApiCode == DigioRates.IdVerify).UnitRate);
-        Assert.Equal(1.00m, logs.Single(l => l.ApiCode == DigioRates.VideoKycInhouse).UnitRate);
+        var id = logs.Single(l => l.ApiCode == DigioRates.IdVerify);
+        Assert.Equal((1.50m, direct), (id.UnitRate, id.PaidToDigio));
+        var video = logs.Single(l => l.ApiCode == DigioRates.VideoKycInhouse);
+        Assert.Equal((1.00m, false), (video.UnitRate, video.PaidToDigio));
     }
 
     [Theory]
@@ -114,6 +116,78 @@ public sealed class DigioClientTests : IDisposable
 
         using var after = Anonymous();
         Assert.Equal(bills, after.ApiInvoices.IgnoreQueryFilters().Count());
+    }
+
+    private static readonly DateTime Jan2020 = new(2020, 1, 15, 0, 0, 0, DateTimeKind.Utc);
+
+    private ApiBillingService Billing() => _provider.CreateScope().ServiceProvider.GetRequiredService<ApiBillingService>();
+
+    private void PayDigioDirectly(bool on)
+    {
+        using var db = Anonymous();
+        db.Companies.Single(c => c.Id == 1).PaysDigioDirectly = on;
+        db.SaveChanges();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChangingTheTickLater_NeitherRaisesNorDropsABill(bool directAtTheCall)
+    {
+        _signedIn = true;
+        PayDigioDirectly(directAtTheCall);
+        await Billing().RecordAsync(1, DigioRates.IdVerify, true, nowUtc: Jan2020);
+        PayDigioDirectly(!directAtTheCall);
+        await Billing().EnsureInvoicesAsync(1);
+
+        using var after = Anonymous();
+        var bills = after.ApiInvoices.IgnoreQueryFilters().ToList();
+        Assert.Equal(directAtTheCall ? Array.Empty<decimal>() : new[] { 1.50m }, bills.Select(b => b.Subtotal).ToArray());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACallMeteredLater_FollowsHowItsRequestWasSent(bool sentDirect)
+    {
+        _signedIn = true;
+        PayDigioDirectly(!sentDirect); // the tick has changed since
+        using (var db = Anonymous())
+        {
+            db.DigioRequests.Add(new DigioRequest { Id = "r1", CompanyId = 1, DigioId = "DOC1", Product = "ESIGN", PaidToDigio = sentDirect });
+            db.SaveChanges();
+        }
+
+        Assert.True(await Billing().RecordOnceAsync(1, DigioRates.ESignAadhaar, "DOC1:signer"));
+
+        using var after = Anonymous();
+        Assert.Equal(sentDirect, Assert.Single(after.ApiUsageLogs.IgnoreQueryFilters()).PaidToDigio);
+    }
+
+    [Fact]
+    public async Task ADirectCompany_WithVideoKycAsWell_OwesOnlyTheVideoKyc_AndSeesBoth()
+    {
+        _signedIn = true;
+        PayDigioDirectly(true);
+        await Billing().RecordAsync(1, DigioRates.IdVerify, true, "A1", nowUtc: Jan2020);
+        await Billing().RecordAsync(1, DigioRates.VideoKycInhouse, true, "A1", nowUtc: Jan2020);
+        await Billing().RecordAsync(1, DigioRates.PennyDrop, true, "A1", nowUtc: Jan2020, unitRateOverride: 7m);
+        await Billing().RecordAsync(1, "NOT_ON_THE_CARD", true, "A1", nowUtc: Jan2020); // never blocks a direct company
+        await Billing().EnsureInvoicesAsync(null);
+
+        var lines = await Billing().UsageForMonthAsync(1, new DateOnly(2020, 1, 1));
+        Assert.Equal(1.00m, lines.Where(l => !l.PaidToDigio).Sum(l => l.Amount));
+        Assert.Equal(8.50m, lines.Where(l => l.PaidToDigio).Sum(l => l.Amount));
+
+        var entries = await new ApiUsageReport(new Factory(this)).EntriesAsync(1, new DateOnly(2020, 1, 1));
+        var app = Assert.Single(ApiUsageReport.ByApplication(entries));
+        Assert.Equal((1.00m, 8.50m), (app.Total, app.Direct));
+        var csv = ApiUsageReport.Csv(entries, _ => "Acme");
+        Assert.Equal(3, csv.Split("Paid to Digio directly").Length - 1);
+        Assert.Equal(1, csv.Split("Billed by LOS/LMS").Length - 1);
+
+        using var after = Anonymous();
+        Assert.Equal(1.00m, Assert.Single(after.ApiInvoices.IgnoreQueryFilters()).Subtotal);
     }
 
     [Fact]

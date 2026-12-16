@@ -53,6 +53,12 @@ public class ApiUsageLog
     /// <summary>Rate at the time of the call (ex-GST). Charged only when <see cref="IsSuccess"/>.</summary>
     public decimal UnitRate { get; set; }
 
+    /// <summary>
+    /// Digio billed the company itself for this call: <see cref="UnitRate"/> is our estimate, shown for information, and is never
+    /// invoiced. Stored on the row so changing the company's tick later moves nothing either way.
+    /// </summary>
+    public bool PaidToDigio { get; set; }
+
     /// <summary>Shown beside the usage line when the charge depends on something (in-house video KYC: "35 s").</summary>
     [MaxLength(60)]
     public string? Detail { get; set; }

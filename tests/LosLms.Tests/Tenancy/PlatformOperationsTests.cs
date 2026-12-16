@@ -109,7 +109,7 @@ public sealed class PlatformOperationsTests : IDisposable
         Assert.Null(byApp[^1].ApplicationId); // no-application bucket last
 
         var csv = ApiUsageReport.Csv(entries, id => "Acme, Ltd");
-        Assert.StartsWith("Date (IST),Company,Application,Party,What,User,Amount (Rs),Result,Code\n", csv);
+        Assert.StartsWith("Date (IST),Company,Application,Party,What,User,Amount (Rs),Result,Code,Billing\n", csv);
         Assert.Contains("\"Acme, Ltd\"", csv);
         Assert.Contains("'=cmd Raj Kumar", csv);          // formula-looking text is defused
         Assert.DoesNotContain(",=cmd", csv);

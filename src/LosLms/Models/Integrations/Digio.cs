@@ -9,6 +9,9 @@ namespace LosLms.Models;
 /// </summary>
 public class DigioRequest
 {
+    /// <summary>Sent while the company paid Digio itself. Calls metered later for this request follow it, not the tick on that day.</summary>
+    public bool PaidToDigio { get; set; }
+
     /// <summary>32-char Guid "N".</summary>
     [Key]
     [MaxLength(32)]
