@@ -178,7 +178,10 @@ if (googleOptions.Enabled)
         Microsoft.AspNetCore.Authentication.ClaimActionCollectionMapExtensions.MapJsonKey(o.ClaimActions, "email_verified", "email_verified"); // Google's own "this address is verified"
         o.SaveTokens = false;
     });
+    // "Connect Gmail": the same client id and secret, its own callback and only the send permission.
+    builder.Services.AddAuthentication().AddGoogle(GmailSender.Scheme, o => GmailSender.Configure(o, googleOptions));
 }
+builder.Services.AddSingleton<GmailSender>();
 
 // Provider (Digio) API metering + postpaid monthly billing: usage log, rate card, invoices and the
 // pause-after-grace gate. Nothing calls a provider yet; the service is ready for when keys arrive.
@@ -218,6 +221,7 @@ builder.Services.AddScoped<PartnerOAuthService>();
 // emails are logged instead of sent, and public sign-up skips confirmation.
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<SendThrottle>();
+builder.Services.AddScoped<DocumentShare>();
 builder.Services.AddScoped<AccountEmailService>();
 builder.Services.AddSingleton<PartnerGuessLimiter>();
 builder.Services.AddHostedService<PartnerOAuthPurgeService>();
@@ -563,6 +567,7 @@ app.MapDigioHarness(); // Phase 0 throwaway: Development + SuperAdmin only; abse
 
 app.UseAuthentication();
 app.MapGoogleLogin();
+GmailSender.MapConnect(app);
 
 // Maintenance gate. When maintenance mode is on, everyone except a signed-in SuperAdmin gets the branded
 // maintenance page (503 + Retry-After) instead of the app, so planned downtime reads as deliberate rather
@@ -838,8 +843,16 @@ app.MapPartnerLoanApi();
 
 // The vendor's uploaded UPI QR image, shown on the payment page. Any signed-in user may fetch it (it is just
 // the vendor's public pay-to code, and a paused company must be able to see it).
-// The signed-in landing: / used to be a placeholder page. Everyone goes to the applications list (a SuperAdmin without a company is sent on to the company picker from there).
-app.MapGet("/", () => Results.Redirect("/applications"));
+// Signed in: the applications list (a SuperAdmin without a company is sent on to the company picker from there). Signed out: the
+// public home page, which says what this is and links the legal pages (Google reviews it for the Gmail permission).
+app.MapGet("/", (HttpContext http, IWebHostEnvironment environment) =>
+{
+    // Never kept: a browser holding the public page would go on showing it after sign-in.
+    http.Response.Headers.CacheControl = "no-store";
+    return http.User.Identity?.IsAuthenticated == true
+        ? Results.Redirect("/applications")
+        : Results.Content(File.ReadAllText(Path.Combine(environment.WebRootPath, "home.html")), "text/html; charset=utf-8");
+}).AllowAnonymous();
 
 // API usage log as CSV for the month (Admin / SuperAdmin; an Admin gets their own company, a SuperAdmin the company they act as, else all).
 app.MapGet("/admin/api-usage.csv", async (string? month, TenantContext tenant, ApiUsageReport report, IDbContextFactory<LosDbContext> dbFactory) =>

@@ -1530,6 +1530,10 @@ namespace LosLms.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("VerifiedSenderEmail")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<string>("Vintage")
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");

@@ -92,6 +92,18 @@
     font-family: inherit;
 }
 
+.cam-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cam-row > .quick-action {
+    flex: 1;
+    white-space: nowrap;
+    padding: 0 5px;
+}
+
 .quick-action:hover {
     background: #e6e6e6;
 }

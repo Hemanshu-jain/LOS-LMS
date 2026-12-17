@@ -418,6 +418,7 @@ else
                                                     @if (FileNameOf(_disbursement.DisbursementMemoFilePath) is { } generatedMemo)
                                                     {
                                                         <a class="file-link" href="@UrlFor(_disbursement.DisbursementMemoFilePath!)" target="_blank">✓ @generatedMemo</a>
+                                                        <ShareDocument ApplicationId="@ApplicationId" Document="Disbursement memo" Load="() => DocumentShare.StoredAsync(Files, _disbursement.DisbursementMemoFilePath)" />
                                                     }
                                                 </div>
                                             </div>
@@ -459,6 +460,7 @@ else
                                                     @if (welcome is not null)
                                                     {
                                                         <a class="file-link" href="@UrlFor(_disbursement.WelcomeLetterFilePath!)" target="_blank">✓ @welcome</a>
+                                                        <ShareDocument ApplicationId="@ApplicationId" Document="Welcome letter" Load="() => DocumentShare.StoredAsync(Files, _disbursement.WelcomeLetterFilePath)" />
                                                     }
                                                 </div>
 
@@ -487,6 +489,7 @@ else
                                                     @if (agreement is not null)
                                                     {
                                                         <a class="file-link" href="@UrlFor(_disbursement.AgreementFilePath!)" target="_blank">✓ @agreement</a>
+                                                        <ShareDocument ApplicationId="@ApplicationId" Document="Loan agreement" Load="() => DocumentShare.StoredAsync(Files, _disbursement.AgreementFilePath)" />
                                                     }
                                                 </div>
                                                 <span class="field-caption">@AgreementClauses.TemplateNotice</span>

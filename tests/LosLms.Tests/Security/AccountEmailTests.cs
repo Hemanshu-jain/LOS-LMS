@@ -92,7 +92,9 @@ public sealed class AccountEmailTests : IDisposable
 
         public bool IsConfigured => true;
 
-        public Task<bool> SendAsync(string to, string subject, string html, string text)
+        public string? DefaultFrom => "noreply@system.in";
+
+        public Task<bool> SendAsync(string to, string subject, string html, string text, EmailAttachment? attachment = null, string? replyTo = null, EmailFrom? from = null)
         {
             Messages.Add(new Sent(to, subject, html, text));
             return Task.FromResult(true);

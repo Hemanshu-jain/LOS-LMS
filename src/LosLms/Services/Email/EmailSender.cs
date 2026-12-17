@@ -4,13 +4,21 @@ using System.Net.Mail;
 namespace LosLms.Services;
 
 /// <summary>Sends one email. Never throws: a mail problem must not break sign-up or a password reset.</summary>
+public sealed record EmailAttachment(string FileName, byte[] Bytes, string ContentType = "application/pdf");
+
+/// <summary>Who an email comes from: a display name, and an address only when the relay has verified it (else the system's own).</summary>
+public sealed record EmailFrom(string Name, string? Address = null);
+
 public interface IEmailSender
 {
     /// <summary>False until <c>Smtp__Host</c> and <c>Smtp__From</c> are set.</summary>
     bool IsConfigured { get; }
 
+    /// <summary>The system's own sender address, used when the caller names none.</summary>
+    string? DefaultFrom { get; }
+
     /// <returns>True when the message was handed to the mail server; false when not configured or the send failed.</returns>
-    Task<bool> SendAsync(string to, string subject, string html, string text);
+    Task<bool> SendAsync(string to, string subject, string html, string text, EmailAttachment? attachment = null, string? replyTo = null, EmailFrom? from = null);
 }
 
 /// <summary>
@@ -22,7 +30,9 @@ public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSend
 {
     public bool IsConfigured => config.Trimmed("Smtp:Host") is not null && config.Trimmed("Smtp:From") is not null;
 
-    public async Task<bool> SendAsync(string to, string subject, string html, string text)
+    public string? DefaultFrom => config.Trimmed("Smtp:From");
+
+    public async Task<bool> SendAsync(string to, string subject, string html, string text, EmailAttachment? attachment = null, string? replyTo = null, EmailFrom? from = null)
     {
         if (!IsConfigured)
         {
@@ -33,9 +43,19 @@ public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSend
         try
         {
             using var message = new MailMessage { Subject = subject, Body = text, IsBodyHtml = false };
-            message.From = new MailAddress(config.Trimmed("Smtp:From")!, config.Trimmed("Smtp:FromName") ?? "LOS/LMS");
+            message.From = new MailAddress(from?.Address ?? DefaultFrom!, from?.Name ?? config.Trimmed("Smtp:FromName") ?? "LOS/LMS");
             message.To.Add(to);
             message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, null, "text/html"));
+
+            if (replyTo is not null)
+            {
+                message.ReplyToList.Add(replyTo);
+            }
+
+            if (attachment is not null)
+            {
+                message.Attachments.Add(new Attachment(new MemoryStream(attachment.Bytes), attachment.FileName, attachment.ContentType)); // disposed with the message
+            }
 
             var port = int.TryParse(config.Trimmed("Smtp:Port"), out var p) ? p : 587;
             using var client = new SmtpClient(config.Trimmed("Smtp:Host")!, port)

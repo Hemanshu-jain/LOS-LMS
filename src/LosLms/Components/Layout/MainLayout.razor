@@ -6,6 +6,7 @@
 @using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.EntityFrameworkCore
 @inject NavigationManager Navigation
+@inject GmailSender Gmail
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject UpdateNotificationService Updates
 @inject LicenseService License
@@ -140,9 +141,18 @@ else
             <div class="app-user">
                 <span class="app-user-name">@_displayName</span>
                 <span class="app-user-role">@_role</span>
-                <div class="app-avatar" role="img" aria-label="Signed-in user">
-                    <Icon Name="user" Size="14" />
-                </div>
+                @if (Gmail.Enabled)
+                {
+                    <a class="app-avatar" href="/account/email" title="My email (Gmail)" aria-label="My email (Gmail)">
+                        <Icon Name="user" Size="14" />
+                    </a>
+                }
+                else
+                {
+                    <div class="app-avatar" role="img" aria-label="Signed-in user">
+                        <Icon Name="user" Size="14" />
+                    </div>
+                }
                 <button type="button" class="app-signout" data-shortcuts-help title="Keyboard shortcuts (press ?)">Shortcuts</button>
                 <a class="app-signout" href="/account/logout">Sign out</a>
             </div>

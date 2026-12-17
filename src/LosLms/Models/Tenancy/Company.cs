@@ -58,6 +58,13 @@ public class Company
 
     [MaxLength(400)] public string? Address { get; set; }
     [MaxLength(200)] public string? ContactEmail { get; set; }
+
+    /// <summary>
+    /// The address a SuperAdmin has verified with the mail relay (Brevo) for this company. Borrower emails are sent from the
+    /// company's own address only while it still equals <see cref="ContactEmail"/>, so changing the email un-verifies it. Never
+    /// set from a company's own screens.
+    /// </summary>
+    [MaxLength(200)] public string? VerifiedSenderEmail { get; set; }
     [MaxLength(20)] public string? ContactPhone { get; set; }
 
     // ---- Legal / regulatory identity: printed on the letterhead and in the Key Fact Statement of every loan agreement ----

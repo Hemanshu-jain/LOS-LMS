@@ -1,0 +1,75 @@
+@page "/account/email"
+@using System.Security.Claims
+@using LosLms.Services
+@attribute [Authorize]
+@inject GmailSender Gmail
+@inject AuditService Audit
+
+<PageTitle>My email · LOS/LMS</PageTitle>
+
+<RequireStaticRender />
+
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-head">
+            <span class="auth-system">LOS/LMS</span>
+            <h1 class="auth-title">My email</h1>
+            <p class="auth-sub">Send loan documents to borrowers from your own Gmail address.</p>
+        </div>
+
+        @if (Notice == "connected" && _address is not null)
+        {
+            <p class="auth-notice" role="status">Gmail connected.</p>
+        }
+        else if (Notice == "noscope")
+        {
+            <p class="inline-error" role="alert">Gmail was not connected: the permission to send email was not ticked on Google's screen.</p>
+        }
+        else if (Notice == "failed")
+        {
+            <p class="inline-error" role="alert">Gmail was not connected. Please try again.</p>
+        }
+
+        @if (!Gmail.Enabled)
+        {
+            <p class="auth-hint">Connecting Gmail is not set up on this system.</p>
+        }
+        else if (_address is null)
+        {
+            <a class="auth-google" href="/account/gmail/connect"><span>Connect Gmail</span></a>
+            <span class="auth-hint">LOS/LMS can only send email you ask it to send. It cannot read your mailbox. <a href="/legal/privacy.html#gmail">Privacy</a></span>
+        }
+        else
+        {
+            <p class="auth-hint">Connected: <strong>@_address</strong></p>
+            <a class="auth-secondary" href="/account/gmail/connect">Reconnect</a>
+            <EditForm Model="this" method="post" OnValidSubmit="DisconnectAsync" FormName="gmail-disconnect">
+                <button type="submit" class="auth-submit">Disconnect Gmail</button>
+            </EditForm>
+        }
+
+        <a class="auth-secondary" href="/applications">Back to applications</a>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "notice")] private string? Notice { get; set; }
+
+    private string? _address;
+
+    private string? UserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    protected override void OnInitialized() => _address = Gmail.ConnectedAddress(UserId);
+
+    private async Task DisconnectAsync()
+    {
+        if (UserId is { } userId && _address is { } address)
+        {
+            await Gmail.DisconnectAsync(userId);
+            await Audit.WriteAsync("gmail.disconnected", GmailSender.CompanyOf(HttpContext.User), userId, address);
+            _address = null;
+        }
+    }
+}
