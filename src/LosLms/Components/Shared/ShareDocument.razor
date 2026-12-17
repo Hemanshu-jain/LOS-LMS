@@ -64,7 +64,7 @@
     /// <summary>The Gmail page, which sends the user back to this page when they are done.</summary>
     private string GmailPage => "/account/email?next=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
 
-    private bool CanEmail => Share.EmailReady || _contact?.Gmail is not null;
+    private bool CanEmail => Share.EmailReady || Share.GmailOffered; // with Gmail on offer the box opens, to offer connecting it
 
     /// <summary>An internal paper (the CAM): never aimed at the borrower, so the address starts empty and no number is copied.</summary>
     [Parameter] public bool Internal { get; set; }
