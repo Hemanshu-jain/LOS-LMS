@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Http.Json;
 
 namespace LosLms.Services;
 
@@ -11,7 +12,7 @@ public sealed record EmailFrom(string Name, string? Address = null);
 
 public interface IEmailSender
 {
-    /// <summary>False until <c>Smtp__Host</c> and <c>Smtp__From</c> are set.</summary>
+    /// <summary>False until a way to send is set: <c>Brevo__ApiKey</c> or <c>Smtp__Host</c>, plus <c>Smtp__From</c>.</summary>
     bool IsConfigured { get; }
 
     /// <summary>The system's own sender address, used when the caller names none.</summary>
@@ -22,13 +23,18 @@ public interface IEmailSender
 }
 
 /// <summary>
-/// SMTP over STARTTLS with System.Net.Mail, configured from <c>Smtp__Host/Port/User/Password/From/FromName</c> (values
+/// With <c>Brevo__ApiKey</c> set, sends through Brevo's HTTPS API (a plain POST, so it works wherever the host blocks SMTP);
+/// otherwise SMTP over STARTTLS with System.Net.Mail, configured from <c>Smtp__Host/Port/User/Password/From/FromName</c> (values
 /// trimmed). Production relays through Brevo on port 2525 because Render blocks 25/465/587. One attempt, logged on failure;
 /// with no SMTP configured the email (link included) is logged at Information instead, so development and tests work.
 /// </summary>
-public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSender> log) : IEmailSender
+public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSender> log, IHttpClientFactory? http = null) : IEmailSender
 {
-    public bool IsConfigured => config.Trimmed("Smtp:Host") is not null && config.Trimmed("Smtp:From") is not null;
+    private const string BrevoUrl = "https://api.brevo.com/v3/smtp/email";
+
+    private string? ApiKey => config.Trimmed("Brevo:ApiKey");
+
+    public bool IsConfigured => (ApiKey is not null || config.Trimmed("Smtp:Host") is not null) && config.Trimmed("Smtp:From") is not null;
 
     public string? DefaultFrom => config.Trimmed("Smtp:From");
 
@@ -38,6 +44,11 @@ public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSend
         {
             log.LogInformation("SMTP is not configured, so this email was not sent. To: {To} | Subject: {Subject}\n{Text}", to, subject, text);
             return false;
+        }
+
+        if (ApiKey is { } key)
+        {
+            return await SendViaApiAsync(key, to, subject, html, text, attachment, replyTo, from);
         }
 
         try
@@ -76,6 +87,43 @@ public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSend
         {
             // The message text (which holds a one-time link) and the credentials are deliberately not logged.
             log.LogWarning("Email to {To} could not be sent: {Error}", Mask(to), ex.GetType().Name + ": " + (ex.InnerException?.Message ?? ex.Message));
+            return false;
+        }
+    }
+
+    private async Task<bool> SendViaApiAsync(string key, string to, string subject, string html, string text, EmailAttachment? attachment, string? replyTo, EmailFrom? from)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, BrevoUrl)
+            {
+                Content = JsonContent.Create(new
+                {
+                    sender = new { name = from?.Name ?? config.Trimmed("Smtp:FromName") ?? "LOS/LMS", email = from?.Address ?? DefaultFrom },
+                    to = new[] { new { email = to } },
+                    subject,
+                    htmlContent = html,
+                    textContent = text,
+                    replyTo = replyTo is null ? null : new { email = replyTo },
+                    attachment = attachment is null ? null : new[] { new { name = attachment.FileName, content = Convert.ToBase64String(attachment.Bytes) } },
+                }),
+            };
+            request.Headers.Add("api-key", key);
+            using var client = http?.CreateClient() ?? new HttpClient();
+            client.Timeout = TimeSpan.FromSeconds(20);
+            using var response = await client.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                return true;
+            }
+
+            // Only the status code: neither the key, the message text (one-time links) nor the reply body is logged.
+            log.LogWarning("Email to {To} could not be sent: Brevo answered {Status}", Mask(to), (int)response.StatusCode);
+            return false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            log.LogWarning("Email to {To} could not be sent: {Error}", Mask(to), ex.GetType().Name);
             return false;
         }
     }

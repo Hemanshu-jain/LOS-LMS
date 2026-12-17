@@ -36,6 +36,7 @@ the vault and the Data Protection keys; a private Storage bucket for files.
 | `Gemini__ApiKey` | optional | Signature detection |
 | `Seed__DemoTenantEmail`, `Seed__DemoTenantPassword` | optional | Override the demo login in `appsettings.Web.json` |
 | `Maintenance__Enabled` | optional | Start in maintenance mode |
+| `Brevo__ApiKey` | optional | A Brevo API (v3) key. When set, email goes through Brevo's HTTPS API instead of SMTP (still needs `Smtp__From`); unset = the SMTP settings below. Never logged |
 | `Smtp__Host` | for email | SMTP relay host. On Render ports 25/465/587 are blocked: use Brevo's relay `smtp-relay.brevo.com` on port 2525 (STARTTLS) |
 | `Smtp__Port` | for email | `2525` on Render (default 587) |
 | `Smtp__User`, `Smtp__Password` | for email | The Brevo SMTP login and its SMTP key |
