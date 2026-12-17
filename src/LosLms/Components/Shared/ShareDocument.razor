@@ -3,13 +3,16 @@
 @implements IDisposable
 @inject DocumentShare Share
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <span class="share">
     <span title="@(CanEmail ? null : "Email is not set up on this system")">
-        <button type="button" class="row-action" disabled="@(!CanEmail || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
+        <button type="button" class="row-action" disabled="@(!CanEmail || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">
+            <svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M2 6.5v11A1.5 1.5 0 0 0 3.5 19H6V10.2l6 4.5 6-4.5V19h2.5a1.5 1.5 0 0 0 1.5-1.5v-11c0-1.9-2.2-3-3.7-1.8L12 9.4 5.7 4.7C4.2 3.5 2 4.6 2 6.5z"/></svg>Email</button>
     </span>
     <button type="button" class="row-action" @ref="_whatsApp" aria-label="@($"WhatsApp {Document}")"
-            data-number="@(Internal ? null : _contact?.WhatsAppNumber)" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">WhatsApp</button>
+            data-number="@(Internal ? null : _contact?.WhatsAppNumber)" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">
+        <svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M8.6 7.3c.3-.4.7-.4.9 0l.9 1.8c.1.3 0 .5-.2.7l-.6.7c.7 1.3 1.8 2.4 3.2 3.1l.7-.7c.2-.2.5-.3.8-.1l1.8.9c.4.2.4.6.1 1.1-.6.9-1.5 1.2-2.5.9-3.1-.9-5.2-3-6-5.9-.2-.9.1-1.8.9-2.5z"/></svg>WhatsApp</button>
     @if (_status is not null && !_open)
     {
         <span class="share-status @(_failed ? "is-failed" : null)" role="status">@_status</span>
@@ -31,7 +34,7 @@
                 <span class="share-file">From: @(_contact.Gmail is null ? $"{_contact.Company} <{Share.FromAddress(_contact)}>" : $"{_contact.Gmail} (your Gmail)")</span>
                 @if (Share.GmailOffered)
                 {
-                    <a href="/account/email">@(_contact.Gmail is null ? "Send from your own Gmail instead" : "Reconnect or disconnect Gmail")</a>
+                    <a href="@GmailPage">@(_contact.Gmail is null ? "Not connected to Gmail: connect it to send from your own address" : "Reconnect or disconnect Gmail")</a>
                 }
             }
             <label>To
@@ -57,6 +60,9 @@
 
     /// <summary>The same file the download gives: its name and bytes, or null when it cannot be produced.</summary>
     [Parameter, EditorRequired] public Func<Task<(string FileName, byte[] Bytes)?>> Load { get; set; } = default!;
+
+    /// <summary>The Gmail page, which sends the user back to this page when they are done.</summary>
+    private string GmailPage => "/account/email?next=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
 
     private bool CanEmail => Share.EmailReady || _contact?.Gmail is not null;
 

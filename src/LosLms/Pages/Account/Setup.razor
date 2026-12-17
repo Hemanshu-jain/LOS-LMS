@@ -8,6 +8,7 @@
 @inject Microsoft.EntityFrameworkCore.IDbContextFactory<LosDbContext> DbFactory
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Navigation
+@inject GmailSender Gmail
 @inject PasswordVault Vault
 
 <PageTitle>Create administrator · LOS/LMS</PageTitle>
@@ -109,7 +110,7 @@
             await SignInManager.SignInAsync(user, isPersistent: false);
         }
 
-        Navigation.NavigateTo("/settings", forceLoad: true);
+        Navigation.NavigateTo(Gmail.AfterSignup("/settings"), forceLoad: true);
     }
 
     private sealed class SetupInput
