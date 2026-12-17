@@ -414,9 +414,9 @@ else
         await Tenant.EnsureLoadedAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         var account = await db.LoanAccounts.FirstAsync(a => a.Id == _account.Id);
-        var receipt = await ReceiptService.RecordManualAsync(db, account, _mInstalment == 0 ? null : _mInstalment, _mSource ?? "Cash", _mAmount, _mDate, _mRef, Tenant.UserId);
         try
         {
+            var receipt = await ReceiptService.RecordManualAsync(db, account, _mInstalment == 0 ? null : _mInstalment, _mSource ?? "Cash", _mAmount, _mDate, _mRef, Tenant.UserId);
             await db.SaveChangesAsync();
             _mAmount = 0;
             _mRef = null;
@@ -425,6 +425,10 @@ else
         catch (DbUpdateConcurrencyException)
         {
             _notice = "A payment on this loan was saved at the same moment. Reload and try again."; // an Admin receipt changes the EMI too
+        }
+        catch (ReceiptRefusedException refused)
+        {
+            _notice = refused.Message; // the form keeps what was typed, to correct
         }
 
         await LoadAsync();

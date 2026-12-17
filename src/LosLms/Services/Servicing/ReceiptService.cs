@@ -44,7 +44,8 @@ public static class ReceiptService
 
     /// <summary>
     /// A manual cash / cheque receipt. From staff it counts for nothing until an Admin approves it; an Admin's own receipt
-    /// (decided here from the signed-in user, never by the page) is approved and applied at once, exactly as approval would.
+    /// (decided here from the signed-in user, never by the page) is approved and applied at once, exactly as approval would,
+    /// and refused the same way (<see cref="ReceiptRefusedException"/>, nothing saved).
     /// </summary>
     public static async Task<Receipt> RecordManualAsync(
         LosDbContext db, LoanAccount account, int? instalmentId, string source, decimal amount, DateOnly receivedOn, string? reference, string? userId, DateTime? nowUtc = null)
@@ -60,6 +61,11 @@ public static class ReceiptService
             ReceivedOn = receivedOn, Reference = reference?.Trim(), Status = "Pending", RecordedByUserId = userId,
             ReceiptNo = await NextNumberAsync(db, account.CompanyId, receivedOn), CreatedAt = nowUtc ?? DateTime.UtcNow,
         };
+        if (db.IsElevatedUser && await RefusalAsync(db, receipt) is { } refused)
+        {
+            throw new ReceiptRefusedException(refused);
+        }
+
         db.Receipts.Add(receipt);
         if (db.IsElevatedUser)
         {
@@ -86,6 +92,11 @@ public static class ReceiptService
             return "Only an Admin can approve a manual receipt.";
         }
 
+        if (await RefusalAsync(db, receipt) is { } refused)
+        {
+            return refused;
+        }
+
         await ApproveAsync(db, receipt, adminUserId);
         try
         {
@@ -94,6 +105,34 @@ public static class ReceiptService
         catch (DbUpdateConcurrencyException)
         {
             return "That receipt was already approved or cancelled. Reload to see it.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Why a manual receipt cannot count against its EMI right now, or null. "On account" receipts (no EMI) always can.
+    /// The EMI's own concurrency check catches a debit starting between this read and the save.
+    /// </summary>
+    private static async Task<string?> RefusalAsync(LosDbContext db, Receipt receipt)
+    {
+        if (receipt.InstalmentId is not { } id || await db.Instalments.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id) is not { } instalment)
+        {
+            return null;
+        }
+
+        var debits = await db.Presentations.IgnoreQueryFilters().Where(p => p.InstalmentId == id).Select(p => p.Status).ToListAsync();
+        if (instalment.Status == "Presented" || debits.Any(status => !CollectLifecycle.IsFinal(status)))
+        {
+            return $"An auto-debit is in progress for instalment {instalment.No}. Wait for it to finish.";
+        }
+
+        var due = instalment.Status == "Waived" ? 0 : Math.Max(0, instalment.Emi - instalment.PaidAmount);
+        if (receipt.Amount > due)
+        {
+            return due == 0
+                ? $"Nothing is still due on instalment {instalment.No}."
+                : $"The amount is more than the Rs {due:0.00} still due on instalment {instalment.No}.";
         }
 
         return null;
@@ -349,3 +388,6 @@ public static class ReceiptService
             page.Footer().AlignCenter().Text("System-generated receipt.").FontSize(8).FontColor("#93999a");
         })).GeneratePdf();
 }
+
+/// <summary>A manual receipt that cannot count against its EMI now; the message says why, for the person who entered it.</summary>
+public sealed class ReceiptRefusedException(string message) : Exception(message);
