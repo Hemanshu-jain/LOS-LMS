@@ -42,7 +42,11 @@ public static class ReceiptService
         return receipt;
     }
 
-    /// <summary>A manual cash / cheque receipt. It counts for nothing until an Admin approves it.</summary>
+    /// <summary>
+    /// A manual cash / cheque receipt. From staff it counts for nothing until an Admin approves it; an Admin's own receipt
+    /// (decided here from the signed-in user, never by the page) is approved and applied at once, exactly as approval would,
+    /// and refused the same way (<see cref="ReceiptRefusedException"/>, nothing saved).
+    /// </summary>
     public static async Task<Receipt> RecordManualAsync(
         LosDbContext db, LoanAccount account, int? instalmentId, string source, decimal amount, DateOnly receivedOn, string? reference, string? userId, DateTime? nowUtc = null)
     {
@@ -57,13 +61,23 @@ public static class ReceiptService
             ReceivedOn = receivedOn, Reference = reference?.Trim(), Status = "Pending", RecordedByUserId = userId,
             ReceiptNo = await NextNumberAsync(db, account.CompanyId, receivedOn), CreatedAt = nowUtc ?? DateTime.UtcNow,
         };
+        if (db.IsElevatedUser && await RefusalAsync(db, receipt) is { } refused)
+        {
+            throw new ReceiptRefusedException(refused);
+        }
+
         db.Receipts.Add(receipt);
+        if (db.IsElevatedUser)
+        {
+            await ApproveAsync(db, receipt, userId ?? "");
+        }
+
         return receipt;
     }
 
     /// <summary>
-    /// Admin approval of a manual receipt. Refused unless the caller is an Admin, and never by whoever recorded it (the same
-    /// segregation of duties as the Admin Inbox). Returns null when approved, else the reason.
+    /// Admin approval of a manual receipt. Refused unless the caller is an Admin. An Admin may approve one they recorded
+    /// themselves (their own receipts count at once anyway). Returns null when approved, else the reason.
     /// </summary>
     public static async Task<string?> ApproveManualAsync(LosDbContext db, int receiptId, string adminUserId, bool isElevated)
     {
@@ -78,18 +92,12 @@ public static class ReceiptService
             return "Only an Admin can approve a manual receipt.";
         }
 
-        if (string.Equals(receipt.RecordedByUserId, adminUserId, StringComparison.Ordinal))
+        if (await RefusalAsync(db, receipt) is { } refused)
         {
-            return "Whoever recorded a receipt cannot approve it.";
+            return refused;
         }
 
-        receipt.Status = "Approved";
-        receipt.ApprovedByUserId = adminUserId;
-        if (receipt.InstalmentId is { } id && await db.Instalments.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id) is { } instalment)
-        {
-            ApplyToInstalment(instalment, receipt.Amount, receipt.ReceivedOn);
-        }
-
+        await ApproveAsync(db, receipt, adminUserId);
         try
         {
             await db.SaveChangesAsync();
@@ -100,6 +108,45 @@ public static class ReceiptService
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Why a manual receipt cannot count against its EMI right now, or null. "On account" receipts (no EMI) always can.
+    /// The EMI's own concurrency check catches a debit starting between this read and the save.
+    /// </summary>
+    private static async Task<string?> RefusalAsync(LosDbContext db, Receipt receipt)
+    {
+        if (receipt.InstalmentId is not { } id || await db.Instalments.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id) is not { } instalment)
+        {
+            return null;
+        }
+
+        var debits = await db.Presentations.IgnoreQueryFilters().Where(p => p.InstalmentId == id).Select(p => p.Status).ToListAsync();
+        if (instalment.Status == "Presented" || debits.Any(status => !CollectLifecycle.IsFinal(status)))
+        {
+            return $"An auto-debit is in progress for instalment {instalment.No}. Wait for it to finish.";
+        }
+
+        var due = instalment.Status == "Waived" ? 0 : Math.Max(0, instalment.Emi - instalment.PaidAmount);
+        if (receipt.Amount > due)
+        {
+            return due == 0
+                ? $"Nothing is still due on instalment {instalment.No}."
+                : $"The amount is more than the Rs {due:0.00} still due on instalment {instalment.No}.";
+        }
+
+        return null;
+    }
+
+    /// <summary>Marks a manual receipt approved and applies it to its instalment, if it has one. The caller saves.</summary>
+    private static async Task ApproveAsync(LosDbContext db, Receipt receipt, string adminUserId)
+    {
+        receipt.Status = "Approved";
+        receipt.ApprovedByUserId = adminUserId;
+        if (receipt.InstalmentId is { } id && await db.Instalments.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == id) is { } instalment)
+        {
+            ApplyToInstalment(instalment, receipt.Amount, receipt.ReceivedOn);
+        }
     }
 
     /// <summary>
@@ -341,3 +388,6 @@ public static class ReceiptService
             page.Footer().AlignCenter().Text("System-generated receipt.").FontSize(8).FontColor("#93999a");
         })).GeneratePdf();
 }
+
+/// <summary>A manual receipt that cannot count against its EMI now; the message says why, for the person who entered it.</summary>
+public sealed class ReceiptRefusedException(string message) : Exception(message);

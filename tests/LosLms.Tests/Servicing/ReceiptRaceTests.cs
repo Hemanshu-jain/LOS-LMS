@@ -1,6 +1,9 @@
 using LosLms.Data;
 using LosLms.Models;
 using LosLms.Services;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -84,9 +87,13 @@ public sealed class ReceiptRaceTests : IDisposable
             await db.SaveChangesAsync();
         }
 
+        // recorded by staff, so it waits (an Admin's own receipt would count at once)
+        var tenant = new TenantContext(new Staff(), new HttpContextAccessor(), new ActingCompanyStore());
+        await tenant.EnsureLoadedAsync();
+        using var staff = new LosDbContext(_options, tenant);
         var receipt = await ReceiptService.RecordManualAsync(
-            db, account!, onAccount ? null : account!.Instalments.Single(i => i.No == 1).Id, "Cash", 500m, new DateOnly(2026, 11, 5), null, "officer");
-        await db.SaveChangesAsync();
+            staff, account!, onAccount ? null : account!.Instalments.Single(i => i.No == 1).Id, "Cash", 500m, new DateOnly(2026, 11, 5), null, "officer");
+        await staff.SaveChangesAsync();
         return receipt.Id;
     }
 
@@ -94,6 +101,12 @@ public sealed class ReceiptRaceTests : IDisposable
     {
         using var db = Ctx();
         return (await db.Instalments.SingleAsync(i => i.No == 1)).PaidAmount;
+    }
+
+    private sealed class Staff : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(new ClaimsPrincipal(
+            new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, "officer"), new Claim(TenantContext.CompanyIdClaim, "1") }, "test"))));
     }
 
     public void Dispose()

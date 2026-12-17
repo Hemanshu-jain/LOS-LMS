@@ -174,7 +174,7 @@ public sealed partial class PartnerSyncApiTests : IAsyncLifetime
             var account = db.LoanAccounts.IgnoreQueryFilters().Single(a => a.LoanAccountNo == Acc);
             var cash = await ReceiptService.RecordManualAsync(db, account, null, "Cash", 50m, new DateOnly(2026, 7, 2), null, "maker");
             await db.SaveChangesAsync();
-            Assert.Null(await ReceiptService.ApproveManualAsync(db, cash.Id, "checker", true)); // pending raised nothing; approval does
+            Assert.Equal("Approved", cash.Status); // an Admin's own cash receipt counts at once, so it is reported
             db.LoanCharges.Add(new LoanCharge { CompanyId = A, LoanAccountId = account.Id, Amount = 500m, Gst = 90m, CreatedAt = DateTime.UtcNow });
             account.Status = "Closed";
             account.ClosedAt = DateTime.UtcNow;
