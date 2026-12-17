@@ -174,7 +174,8 @@ public sealed class GmailSender(PasswordVault vault, IHttpClientFactory httpFact
                 }
             }
 
-            context.Response.Redirect("/account/email?notice=" + notice);
+            var back = items?.TryGetValue("next", out var next) == true && SafeNext(next) is { } safe ? "&next=" + Uri.EscapeDataString(safe) : "";
+            context.Response.Redirect("/account/email?notice=" + notice + back);
             context.HandleResponse();
         };
         o.Events.OnRemoteFailure = context =>
@@ -185,11 +186,19 @@ public sealed class GmailSender(PasswordVault vault, IHttpClientFactory httpFact
         };
     }
 
+    /// <summary>A same-site path to come back to, or null: never another site, never a protocol-relative link.</summary>
+    public static string? SafeNext(string? next) =>
+        next is { Length: > 1 and <= 300 } && next[0] == '/' && next[1] is not ('/' or '\\') && !next.Any(char.IsControl) ? next : null;
+
+    /// <summary>Where a new account goes after it is created: the optional Connect Gmail step (when Google is set up), then on to <paramref name="landing"/>.</summary>
+    public string AfterSignup(string landing) =>
+        Enabled ? "/account/email?welcome=1&next=" + Uri.EscapeDataString(landing) : landing;
+
     public static int? CompanyOf(ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(TenantContext.CompanyIdClaim), out var id) ? id : null;
 
     public static void MapConnect(WebApplication app) =>
-        app.MapGet("/account/gmail/connect", (HttpContext http, GmailSender gmail) =>
+        app.MapGet("/account/gmail/connect", (HttpContext http, GmailSender gmail, string? next) =>
         {
             if (!gmail.Enabled || http.User.FindFirstValue(ClaimTypes.NameIdentifier) is not { } userId)
             {
@@ -197,8 +206,9 @@ public sealed class GmailSender(PasswordVault vault, IHttpClientFactory httpFact
             }
 
             // "consent" every time: without it Google leaves out the refresh token on a reconnect.
-            var properties = new GoogleChallengeProperties { RedirectUri = "/account/email", Prompt = "consent" };
+            var properties = new GoogleChallengeProperties { RedirectUri = "/account/email", Prompt = "consent" }; // RedirectUri is only a fallback: the ticket handler redirects
             properties.Items["user"] = userId;
+            properties.Items["next"] = SafeNext(next);
             return Results.Challenge(properties, [Scheme]);
         }).RequireAuthorization();
 }

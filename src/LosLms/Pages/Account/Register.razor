@@ -13,6 +13,7 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @inject IOptions<WebOptions> WebOptions
 @inject NavigationManager Navigation
+@inject GmailSender Gmail
 @inject IOptions<GoogleLoginOptions> Google
 
 <PageTitle>Create your company · LOS/LMS</PageTitle>
@@ -173,7 +174,7 @@
         // Sign the new admin in, then send them to Company Setup to add their branch(es) and vehicle caps
         // — the same first-run any company does. The setup gate would route them there anyway.
         await SignInManager.SignInAsync(result.User, isPersistent: false);
-        Navigation.NavigateTo("/settings", forceLoad: true);
+        Navigation.NavigateTo(Gmail.AfterSignup("/settings"), forceLoad: true);
     }
 
     private sealed class RegisterInput

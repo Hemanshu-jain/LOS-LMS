@@ -5,7 +5,7 @@
 @inject GmailSender Gmail
 @inject AuditService Audit
 
-<PageTitle>My email · LOS/LMS</PageTitle>
+<PageTitle>@(Welcome ? "Connect your Gmail" : "My email") · LOS/LMS</PageTitle>
 
 <RequireStaticRender />
 
@@ -13,8 +13,8 @@
     <div class="auth-card">
         <div class="auth-head">
             <span class="auth-system">LOS/LMS</span>
-            <h1 class="auth-title">My email</h1>
-            <p class="auth-sub">Send loan documents to borrowers from your own Gmail address.</p>
+            <h1 class="auth-title">@(Welcome ? "Connect your Gmail" : "My email")</h1>
+            <p class="auth-sub">Send loan documents to borrowers from your own Gmail address.@(Welcome ? " Optional: you can also do this later in Settings." : "")</p>
         </div>
 
         @if (Notice == "connected" && _address is not null)
@@ -36,19 +36,26 @@
         }
         else if (_address is null)
         {
-            <a class="auth-google" href="/account/gmail/connect"><span>Connect Gmail</span></a>
+            <a class="auth-google" href="@ConnectUrl" autofocus><span>Connect Gmail</span></a>
             <span class="auth-hint">LOS/LMS can only send email you ask it to send. It cannot read your mailbox. <a href="/legal/privacy.html#gmail">Privacy</a></span>
         }
         else
         {
             <p class="auth-hint">Connected: <strong>@_address</strong></p>
-            <a class="auth-secondary" href="/account/gmail/connect">Reconnect</a>
+            <a class="auth-secondary" href="@ConnectUrl">Reconnect</a>
             <EditForm Model="this" method="post" OnValidSubmit="DisconnectAsync" FormName="gmail-disconnect">
                 <button type="submit" class="auth-submit">Disconnect Gmail</button>
             </EditForm>
         }
 
-        <a class="auth-secondary" href="/applications">Back to applications</a>
+        @if (Welcome && _address is not null)
+        {
+            <a class="auth-submit" href="@Back" autofocus>Continue</a>
+        }
+        else
+        {
+            <a class="auth-secondary" href="@Back">@(Welcome ? "Do this later" : "Back")</a>
+        }
     </div>
 </div>
 
@@ -56,6 +63,17 @@
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "notice")] private string? Notice { get; set; }
+
+    /// <summary>Set by sign-up: this is the optional Connect Gmail step, and it must lead on to <see cref="Next"/>.</summary>
+    [SupplyParameterFromQuery(Name = "welcome")] private string? WelcomeFlag { get; set; }
+
+    [SupplyParameterFromQuery(Name = "next")] private string? Next { get; set; }
+
+    private bool Welcome => WelcomeFlag == "1";
+
+    private string Back => GmailSender.SafeNext(Next) ?? "/applications";
+
+    private string ConnectUrl => "/account/gmail/connect" + (GmailSender.SafeNext(Next) is { } n ? "?next=" + Uri.EscapeDataString(n) : "");
 
     private string? _address;
 

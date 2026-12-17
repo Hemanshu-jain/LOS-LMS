@@ -10,6 +10,7 @@
 @inject IDbContextFactory<LosDbContext> DbFactory
 @inject TenantContext Tenant
 @inject IFileStore Files
+@inject GmailSender Gmail
 
 @* Server-side enforcement, not a hidden nav link. AuthorizeRouteView refuses to instantiate this
    component for Staff and renders the access-denied card in Routes.razor instead — none of the code
@@ -27,6 +28,21 @@
             </div>
             <a class="setup-back" href="/applications">← Applications</a>
         </div>
+
+        @if (Gmail.Enabled)
+        {
+            <p class="setup-note" role="status">
+                Your Gmail (documents go to borrowers from your own address):
+                @if (_gmail is null)
+                {
+                    <text>not connected. </text><a href="/account/email?next=%2Fsettings">Connect Gmail</a>
+                }
+                else
+                {
+                    <strong>Connected as @_gmail.</strong> <a href="/account/email?next=%2Fsettings">Manage</a>
+                }
+            </p>
+        }
 
         @if (_loading)
         {
@@ -458,6 +474,7 @@
 
     private string _activeTab = ProfileTab;
     private Company? _company;
+    private string? _gmail;
     private bool _setupComplete;
     private bool _loading = true;
     private string? _profileError;
@@ -486,6 +503,7 @@
         // CompanyId BEFORE it needs a context, so it has to ask for the claims itself — otherwise an
         // Admin with a perfectly good company reads as having none.
         await Tenant.EnsureLoadedAsync();
+        _gmail = Gmail.ConnectedAddress(Tenant.UserId);
 
         if (Tenant.CompanyId is not { } companyId)
         {

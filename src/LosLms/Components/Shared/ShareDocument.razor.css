@@ -1,6 +1,8 @@
 .share { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 4px; }
 
-.row-action { white-space: nowrap; }
+.row-action { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.share-icon { width: 12px; height: 12px; flex: none; }
+.share .row-action { padding: 3px 6px; gap: 3px; }
 .row-action:disabled { color: var(--c-text-muted); cursor: not-allowed; }
 
 .share-status { font-size: 10.5px; color: var(--c-text-muted); }

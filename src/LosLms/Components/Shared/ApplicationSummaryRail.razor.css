@@ -94,12 +94,13 @@
 
 .cam-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
 }
 
 .cam-row > .quick-action {
-    flex: 1;
+    flex: 1 1 100%; /* CAM.pdf on its own line, Email and WhatsApp (with their logos) side by side under it */
     white-space: nowrap;
     padding: 0 5px;
 }
