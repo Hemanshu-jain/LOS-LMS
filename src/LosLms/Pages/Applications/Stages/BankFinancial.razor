@@ -299,7 +299,7 @@ else
                                             @onclick="DownloadCamAsync">CAM.pdf</button>
                                     @if (HasRecalculated)
                                     {
-                                        <ShareDocument ApplicationId="@ApplicationId" Document="CAM" Load="CamFileAsync" />
+                                        <ShareDocument ApplicationId="@ApplicationId" Document="CAM" Internal="true" Load="CamFileAsync" />
                                     }
                                 </div>
                             </Right>

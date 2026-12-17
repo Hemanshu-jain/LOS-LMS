@@ -9,6 +9,7 @@
 .share-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .35); }
 
 .share-dialog { display: flex; flex-direction: column; gap: 8px; width: 320px; padding: 14px; background: #fff; border: 1px solid #c4c4c4; font-size: 12px; text-align: left; white-space: normal; }
+.share-internal { color: var(--c-danger); }
 .share-file { overflow-wrap: anywhere; color: var(--c-text-muted); }
 .share-dialog label { display: flex; flex-direction: column; gap: 3px; }
 .share-dialog input { height: 28px; padding: 0 7px; border: 1px solid #c4c4c4; font: inherit; }

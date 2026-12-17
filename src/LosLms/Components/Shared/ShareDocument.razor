@@ -9,7 +9,7 @@
         <button type="button" class="row-action" disabled="@(!CanEmail || _busy)" aria-label="@($"Email {Document}")" @onclick="OpenAsync">Email</button>
     </span>
     <button type="button" class="row-action" @ref="_whatsApp" aria-label="@($"WhatsApp {Document}")"
-            data-number="@_contact?.WhatsAppNumber" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">WhatsApp</button>
+            data-number="@(Internal ? null : _contact?.WhatsAppNumber)" data-text="@DocumentShare.Message(_contact?.Company ?? "", Document)">WhatsApp</button>
     @if (_status is not null && !_open)
     {
         <span class="share-status @(_failed ? "is-failed" : null)" role="status">@_status</span>
@@ -21,6 +21,10 @@
     <div class="share-backdrop" @onkeydown="OnKeyDown">
         <form class="share-dialog" role="dialog" aria-modal="true" aria-label="@($"Email {Document}")" @onsubmit="SendAsync" @onsubmit:preventDefault>
             <strong>Email @DocumentShare.Lower(Document)</strong>
+            @if (Internal)
+            {
+                <strong class="share-internal">Internal document</strong>
+            }
             <span class="share-file">Attachment: @_fileName</span>
             @if (_contact is not null)
             {
@@ -56,6 +60,9 @@
 
     private bool CanEmail => Share.EmailReady || _contact?.Gmail is not null;
 
+    /// <summary>An internal paper (the CAM): never aimed at the borrower, so the address starts empty and no number is copied.</summary>
+    [Parameter] public bool Internal { get; set; }
+
     private ShareContact? _contact;
     private ElementReference _input, _whatsApp;
     private DotNetObjectReference<ShareDocument>? _self;
@@ -88,7 +95,7 @@
             return;
         }
 
-        (_fileName, _to, _open, _focus, _status, _failed) = (file.FileName, _contact?.Email ?? "", true, true, null, false);
+        (_fileName, _to, _open, _focus, _status, _failed) = (file.FileName, Internal ? "" : _contact?.Email ?? "", true, true, null, false);
     }
 
     private async Task SendAsync()
